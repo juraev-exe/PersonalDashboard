@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useSettingsStore } from '../stores/settingsStore';
 import { pomodoroPresets } from '../data/seed';
 import { exportAllData, importAllData, clearAllData } from '../services/storage';
-import { Settings, Sun, Moon, Bell, Volume2, Download, Upload, Trash2, ShieldAlert, Plug, GitBranch, Code, CalendarDays, FileSpreadsheet, CheckCircle, Database, Copy, ExternalLink } from 'lucide-react';
+import { Settings, Sun, Moon, Bell, Volume2, Download, Upload, Trash2, ShieldAlert, Plug, GitBranch, Code, CalendarDays, FileSpreadsheet, CheckCircle, Database, Copy, ExternalLink, Pin, LayoutDashboard } from 'lucide-react';
 
 import type { AppSettings } from '../types';
 import { supabase, configureSupabase, testSupabaseConnection, isSupabaseConfigured } from '../services/supabase';
@@ -42,6 +42,8 @@ export default function SettingsPage() {
 
 
   const setTheme = useSettingsStore((s) => s.setTheme);
+  const sidebarAutoHide = useSettingsStore((s) => s.sidebarAutoHide);
+  const setSidebarAutoHide = useSettingsStore((s) => s.setSidebarAutoHide);
   const setPreset = useSettingsStore((s) => s.setPomodoroPreset);
   const setAutoStartBreaks = useSettingsStore((s) => s.setAutoStartBreaks);
   const setAutoStartFocus = useSettingsStore((s) => s.setAutoStartFocus);
@@ -244,21 +246,48 @@ export default function SettingsPage() {
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Sun size={16} /> Appearance Theme
           </h3>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <button
-              onClick={() => setTheme('dark')}
-              className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, gap: 8 }}
-            >
-              <Moon size={14} /> Dark Theme
-            </button>
-            <button
-              onClick={() => setTheme('light')}
-              className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, gap: 8 }}
-            >
-              <Sun size={14} /> Light Theme
-            </button>
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8 }}>
+              Theme
+            </label>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                onClick={() => setTheme('dark')}
+                className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ flex: 1, gap: 8 }}
+              >
+                <Moon size={14} /> Dark Theme
+              </button>
+              <button
+                onClick={() => setTheme('light')}
+                className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ flex: 1, gap: 8 }}
+              >
+                <Sun size={14} /> Light Theme
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8 }}>
+              Sidebar Mode
+            </label>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                onClick={() => setSidebarAutoHide(false)}
+                className={`btn ${!sidebarAutoHide ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ flex: 1, gap: 8 }}
+              >
+                <Pin size={14} /> Always Visible (Pinned)
+              </button>
+              <button
+                onClick={() => setSidebarAutoHide(true)}
+                className={`btn ${sidebarAutoHide ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ flex: 1, gap: 8 }}
+              >
+                <LayoutDashboard size={14} /> Auto-Hide on Hover
+              </button>
+            </div>
           </div>
         </motion.div>
 

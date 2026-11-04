@@ -18,6 +18,7 @@ interface SettingsState extends AppSettings {
   setSidebarCollapsed: (v: boolean) => void;
   toggleSidebar: () => void;
   toggleSidebarAutoHide: () => void;
+  setSidebarAutoHide: (v: boolean) => void;
   setIntegrationKey: (key: keyof AppSettings, value: string) => void;
   integrationsModalOpen: boolean;
   openIntegrationsModal: () => void;
@@ -124,6 +125,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
 
   toggleSidebarAutoHide: () => set((s) => {
     const sidebarAutoHide = !s.sidebarAutoHide;
+    const next = { ...s, sidebarAutoHide };
+    setValue('settings', next);
+    return { sidebarAutoHide };
+  }),
+
+  setSidebarAutoHide: (sidebarAutoHide) => set((s) => {
     const next = { ...s, sidebarAutoHide };
     setValue('settings', next);
     return { sidebarAutoHide };
