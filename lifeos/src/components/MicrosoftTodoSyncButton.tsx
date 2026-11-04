@@ -3,7 +3,9 @@
 // ============================================
 
 import { useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Zap } from 'lucide-react';
+import { useProStore } from '../stores/proStore';
+import { useNavigate } from 'react-router-dom';
 
 interface Props {
   /** Runs the sync and reports what changed. */
@@ -16,8 +18,14 @@ type Result = { ok: true; text: string } | { ok: false; text: string };
 export default function MicrosoftTodoSyncButton({ onSync, label = 'Sync Microsoft To Do' }: Props) {
   const [syncing, setSyncing] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const isPro = useProStore((s) => s.isPro());
+  const navigate = useNavigate();
 
   const handleClick = async () => {
+    if (!isPro) {
+      navigate('/pricing');
+      return;
+    }
     setSyncing(true);
     setResult(null);
     try {
@@ -64,6 +72,9 @@ export default function MicrosoftTodoSyncButton({ onSync, label = 'Sync Microsof
           cursor: syncing ? 'wait' : 'pointer',
           borderColor: 'rgba(56, 189, 248, 0.3)',
           color: '#38bdf8',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
         }}
       >
         <RefreshCw
@@ -71,6 +82,22 @@ export default function MicrosoftTodoSyncButton({ onSync, label = 'Sync Microsof
           style={syncing ? { animation: 'spin 1s linear infinite' } : undefined}
         />
         {syncing ? 'Syncing…' : label}
+        {!isPro && (
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 2,
+            padding: '1px 5px',
+            borderRadius: 4,
+            fontSize: 9,
+            fontWeight: 700,
+            background: 'linear-gradient(135deg, rgba(92, 103, 245, 0.2), rgba(168, 85, 247, 0.2))',
+            color: 'var(--color-accent)',
+            border: '1px solid rgba(92, 103, 245, 0.3)',
+          }}>
+            <Zap size={8} fill="currentColor" /> PRO
+          </span>
+        )}
       </button>
     </div>
   );

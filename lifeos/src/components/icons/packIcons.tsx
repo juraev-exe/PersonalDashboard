@@ -285,3 +285,39 @@ export const Copy = (props: LucideProps) => (
   </svg>
 );
 
+export const Wand2 = (props: LucideProps) => (
+  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+    <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"></path>
+    <path d="m14 7 3 3"></path>
+    <path d="M5 6v4"></path>
+    <path d="M19 14v4"></path>
+    <path d="M10 2v2"></path>
+    <path d="M7 8H3"></path>
+    <path d="M21 16h-4"></path>
+    <path d="M11 3H9"></path>
+  </svg>
+);
+
+export const FileDown = (props: LucideProps) => (
+  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+    <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+    <path d="M12 18v-6"></path>
+    <path d="m9 15 3 3 3-3"></path>
+  </svg>
+);
+
+export const Paintbrush = (props: LucideProps) => (
+  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+    <path d="m14 12-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"></path>
+    <path d="M18.8 3.2a4.5 4.5 0 0 1 2 2c.4.8.2 1.8-.5 2.5l-2.3 2.3-4-4 2.3-2.3c.7-.7 1.7-.9 2.5-.5Z"></path>
+  </svg>
+);
+
+export const InfinityIcon = (props: LucideProps) => (
+  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+    <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"></path>
+  </svg>
+);
+export const Infinity = InfinityIcon;
+

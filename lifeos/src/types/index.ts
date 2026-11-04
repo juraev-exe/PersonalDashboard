@@ -68,6 +68,11 @@ export interface User {
   xp: number;
   totalXp: number;
   createdAt: string;
+  /** Subscription plan: 'free' | 'pro' */
+  plan?: 'free' | 'pro';
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+  planExpiresAt?: string;
 }
 
 export interface PomodoroSession {

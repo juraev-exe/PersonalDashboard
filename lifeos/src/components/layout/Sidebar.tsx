@@ -3,8 +3,9 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useTaskStore } from '../../stores/taskStore';
+import { useProStore } from '../../stores/proStore';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, LogOut, Pin, Plug, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LogOut, Pin, Plug, RefreshCw, Zap } from 'lucide-react';
 import { navGroups } from './navConfig';
 
 export default function Sidebar() {
@@ -23,6 +24,7 @@ export default function Sidebar() {
   const user = useAuthStore((s) => s.user);
   const isGuest = useAuthStore((s) => s.isGuest);
   const signOut = useAuthStore((s) => s.signOut);
+  const isPro = useProStore((s) => s.isPro());
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -67,46 +69,66 @@ export default function Sidebar() {
           boxSizing: 'border-box',
         }}
       >
-        {/* Brand / Logo - perfectly aligned with TopNav height */}
-        <div style={{
-          height: 'var(--spacing-topnav)',
-          minHeight: 'var(--spacing-topnav)',
-          maxHeight: 'var(--spacing-topnav)',
-          boxSizing: 'border-box',
-          padding: collapsed ? '0' : '0 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'flex-start',
-          gap: 10,
-          borderBottom: '1px solid var(--color-border)',
-          flexShrink: 0,
-        }}>
+          {/* Brand / Logo + Pro badge */}
           <div style={{
-            width: 26,
-            height: 26,
-            borderRadius: 6,
-            background: 'var(--color-text-primary)',
-            color: 'var(--color-bg-primary)',
+            height: 'var(--spacing-topnav)',
+            minHeight: 'var(--spacing-topnav)',
+            maxHeight: 'var(--spacing-topnav)',
+            boxSizing: 'border-box',
+            padding: collapsed ? '0' : '0 16px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 13,
-            fontWeight: 800,
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            gap: 10,
+            borderBottom: '1px solid var(--color-border)',
             flexShrink: 0,
           }}>
-            L
-          </div>
-          {!collapsed && (
-            <span style={{
-              fontSize: 15,
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-              color: 'var(--color-text-primary)',
+            <div style={{
+              width: 26,
+              height: 26,
+              borderRadius: 6,
+              background: 'var(--color-text-primary)',
+              color: 'var(--color-bg-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 13,
+              fontWeight: 800,
+              flexShrink: 0,
             }}>
-              LifeOS
-            </span>
-          )}
-        </div>
+              L
+            </div>
+            {!collapsed && (
+              <>
+                <span style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  letterSpacing: '-0.02em',
+                  color: 'var(--color-text-primary)',
+                }}>
+                  LifeOS
+                </span>
+                {isPro && (
+                  <span style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: 99,
+                    background: 'linear-gradient(135deg, rgba(92, 103, 245, 0.2), rgba(168, 85, 247, 0.2))',
+                    border: '1px solid rgba(92, 103, 245, 0.35)',
+                    color: 'var(--color-accent)',
+                    letterSpacing: '0.04em',
+                  }}>
+                    <Zap size={8} fill="currentColor" />
+                    PRO
+                  </span>
+                )}
+              </>
+            )}
+          </div>
 
         {/* Nav Items with scrollable overflow and compact density */}
         <nav
@@ -227,6 +249,40 @@ export default function Sidebar() {
               )}
             </div>
           ))}
+
+          {/* Upgrade CTA for free users */}
+          {!isPro && !collapsed && !isGuest && (
+            <button
+              onClick={() => navigate('/pricing')}
+              style={{
+                marginTop: 8,
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: 8,
+                border: '1px solid rgba(92, 103, 245, 0.3)',
+                background: 'linear-gradient(135deg, rgba(92, 103, 245, 0.1), rgba(168, 85, 247, 0.1))',
+                color: 'var(--color-accent)',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(92, 103, 245, 0.18), rgba(168, 85, 247, 0.18))';
+                e.currentTarget.style.borderColor = 'rgba(92, 103, 245, 0.5)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(92, 103, 245, 0.1), rgba(168, 85, 247, 0.1))';
+                e.currentTarget.style.borderColor = 'rgba(92, 103, 245, 0.3)';
+              }}
+            >
+              <Zap size={12} fill="currentColor" />
+              Upgrade to Pro
+            </button>
+          )}
         </nav>
 
         {/* Footer: User profile + Controls (sleek single row) */}

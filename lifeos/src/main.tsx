@@ -31,6 +31,7 @@ const SettingsPage = React.lazy(() => import('./pages/SettingsPage'));
 const FinancePage = React.lazy(() => import('./pages/FinancePage'));
 const DetoxPage = React.lazy(() => import('./pages/DetoxPage'));
 const WidgetGridDemoPage = React.lazy(() => import('./components/ui/demo'));
+const PricingPage = React.lazy(() => import('./pages/PricingPage'));
 
 // Minimal loading fallback for lazy pages
 function PageSpinner() {
@@ -146,10 +147,14 @@ function App() {
             <Route path="/finance" element={<Suspense fallback={<PageSpinner />}><FinancePage /></Suspense>} />
             <Route path="/detox" element={<Suspense fallback={<PageSpinner />}><DetoxPage /></Suspense>} />
             <Route path="/widget-demo" element={<Suspense fallback={<PageSpinner />}><WidgetGridDemoPage /></Suspense>} />
+            <Route path="/pricing" element={<Suspense fallback={<PageSpinner />}><PricingPage /></Suspense>} />
             <Route path="*" element={<DashboardPage />} />
           </Route>
         ) : (
-          <Route path="*" element={<AuthPage />} />
+          <>
+            <Route path="/pricing" element={<Suspense fallback={<PageSpinner />}><PricingPage /></Suspense>} />
+            <Route path="*" element={<AuthPage />} />
+          </>
         )}
       </Routes>
     </BrowserRouter>
