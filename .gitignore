@@ -4,6 +4,8 @@
 # Dependencies and generated analysis output
 node_modules/
 graphify-out/
+supabase/.temp/
+.temp/
 
 # Logs and local tooling
 *.log

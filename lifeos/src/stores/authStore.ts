@@ -140,8 +140,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               xp: profile.xp,
               totalXp: profile.total_xp,
               createdAt: profile.created_at,
+              plan: profile.plan || 'free',
+              stripeCustomerId: profile.stripe_customer_id || undefined,
+              stripeSubscriptionId: profile.stripe_subscription_id || undefined,
+              planExpiresAt: profile.plan_expires_at || undefined,
             };
             set({ user: formattedProfile, session: currentSession, isGuest: false, loading: false, initialized: true });
+            import('./proStore').then(({ useProStore }) => useProStore.getState().syncFromUser(formattedProfile));
           }
         } else {
           // No active Supabase session — check if guest mode is enabled
@@ -201,8 +206,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             xp: profile.xp,
             totalXp: profile.total_xp,
             createdAt: profile.created_at,
+            plan: profile.plan || 'free',
+            stripeCustomerId: profile.stripe_customer_id || undefined,
+            stripeSubscriptionId: profile.stripe_subscription_id || undefined,
+            planExpiresAt: profile.plan_expires_at || undefined,
           };
           set({ user: formattedProfile, session, isGuest: false, loading: false, initialized: true });
+          // Hydrate proStore
+          import('./proStore').then(({ useProStore }) => useProStore.getState().syncFromUser(formattedProfile));
           return;
         }
       }
@@ -335,8 +346,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             xp: profile.xp,
             totalXp: profile.total_xp,
             createdAt: profile.created_at,
+            plan: profile.plan || 'free',
+            stripeCustomerId: profile.stripe_customer_id || undefined,
+            stripeSubscriptionId: profile.stripe_subscription_id || undefined,
+            planExpiresAt: profile.plan_expires_at || undefined,
           };
           set({ user: formattedProfile, session: data.session, isGuest: false, loading: false });
+          // Hydrate proStore
+          import('./proStore').then(({ useProStore }) => useProStore.getState().syncFromUser(formattedProfile));
         }
         storage.setValue(GUEST_KEY, false);
         return { error: null };
@@ -361,12 +378,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       storage.setValue(GUEST_KEY, false);
       set({ user: null, session: null, isGuest: false, loading: false });
+      import('./proStore').then(({ useProStore }) => useProStore.getState().resetPlan());
     }
   },
 
   continueAsGuest: () => {
     storage.setValue(GUEST_KEY, true);
     set({ user: defaultGuestUser, session: null, isGuest: true, loading: false });
+    import('./proStore').then(({ useProStore }) => useProStore.getState().resetPlan());
   },
 
   updateUserXp: async (level, xp) => {

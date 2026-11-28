@@ -923,12 +923,16 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={t.id}
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (isDone) {
-                          updateTask(t.id, { status: TaskStatus.TODO, completedAt: undefined });
-                        } else {
-                          completeTask(t.id);
+                        try {
+                          if (isDone) {
+                            await updateTask(t.id, { status: TaskStatus.TODO, completedAt: undefined });
+                          } else {
+                            await completeTask(t.id);
+                          }
+                        } catch (err: any) {
+                          console.error('Failed to update task status:', err);
                         }
                       }}
                       className="group flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-foreground/5 cursor-pointer border border-border/30 transition-all text-[12.5px]"

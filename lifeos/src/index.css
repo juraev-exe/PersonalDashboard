@@ -766,13 +766,13 @@ select.input {
   background: var(--color-accent);
   box-shadow: 0 0 8px var(--color-accent);
   border-radius: 99px;
-  opacity: 0.3;
+  opacity: 0;
   transition: opacity 0.2s, height 0.2s;
 }
 
 .sidebar-trigger-zone:hover .sidebar-trigger-strip {
   opacity: 1;
-  height: 100px;
+  height: 72px;
 }
 
 /* ============================================
