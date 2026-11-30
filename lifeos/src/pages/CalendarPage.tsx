@@ -188,11 +188,11 @@ export default function CalendarPage() {
     <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24, alignItems: 'start' }}>
       
       {/* Left Column: Calendar Grid */}
-      <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
         {/* Navigation header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--color-text-primary)' }}>
+            <h2 className="font-display" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-text-primary)' }}>
               {format(currentMonth, 'MMMM yyyy')}
             </h2>
             <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -255,7 +255,7 @@ export default function CalendarPage() {
                     background: isSelected 
                       ? 'var(--color-bg-hover)' 
                       : isToday 
-                        ? 'rgba(108, 99, 255, 0.05)'
+                        ? 'var(--color-accent-soft)'
                         : 'var(--color-bg-card)',
                     color: isCurrentMonth ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
                     cursor: 'pointer',
@@ -323,10 +323,10 @@ export default function CalendarPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         
         {/* Selected Day View */}
-        <div className="glass-card" style={{ padding: '20px', minHeight: 400, display: 'flex', flexDirection: 'column' }}>
+        <div className="tendly-card" style={{ padding: '20px', minHeight: 400, display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: 12, marginBottom: 16 }}>
             <div>
-              <h3 style={{ fontSize: 16, fontWeight: 700 }}>
+              <h3 className="font-display" style={{ fontSize: 17, fontWeight: 600 }}>
                 {format(selectedDate, 'eeee')}
               </h3>
               <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>

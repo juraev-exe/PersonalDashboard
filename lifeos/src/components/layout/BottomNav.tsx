@@ -80,7 +80,6 @@ export default function BottomNav() {
               height: 2,
               borderRadius: 99,
               background: 'var(--color-accent)',
-              boxShadow: 'var(--shadow-glow)',
             }}
           />
         )}
@@ -179,9 +178,8 @@ export default function BottomNav() {
                 <div key={group.title} style={{ padding: '10px 12px 2px' }}>
                   <div
                     style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      letterSpacing: 1,
+                      fontSize: 11,
+                      fontWeight: 500,
                       color: 'var(--color-text-muted)',
                       padding: '0 8px 6px',
                     }}

@@ -9,7 +9,7 @@ import { pomodoroPresets } from '../data/seed';
 
 interface SettingsState extends AppSettings {
   setTheme: (theme: 'dark' | 'light') => void;
-  toggleTheme: () => void;
+  toggleTheme: (origin?: { x: number; y: number }) => void;
   setPomodoroPreset: (preset: PomodoroPreset) => void;
   setAutoStartBreaks: (v: boolean) => void;
   setAutoStartFocus: (v: boolean) => void;
@@ -30,7 +30,7 @@ interface SettingsState extends AppSettings {
 
 
 const defaultSettings: AppSettings = {
-  theme: 'dark',
+  theme: 'light',
   pomodoroPreset: pomodoroPresets[0],
   autoStartBreaks: false,
   autoStartFocus: false,
@@ -62,23 +62,73 @@ const loadSettings = (): AppSettings => {
   };
 };
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+const applyThemeToDom = (theme: 'dark' | 'light') => {
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', theme === 'dark' ? '#0E130F' : '#F6F4EE');
+  }
+};
+
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   ...loadSettings(),
 
   setTheme: (theme) => set((s) => {
     const next = { ...s, theme };
     setValue('settings', next);
-    document.documentElement.setAttribute('data-theme', theme);
+    applyThemeToDom(theme);
     return { theme };
   }),
 
-  toggleTheme: () => set((s) => {
-    const theme = s.theme === 'dark' ? 'light' : 'dark';
-    const next = { ...s, theme };
-    setValue('settings', next);
-    document.documentElement.setAttribute('data-theme', theme);
-    return { theme };
-  }),
+  toggleTheme: (origin) => {
+    const current = get().theme;
+    const nextTheme: 'dark' | 'light' = current === 'dark' ? 'light' : 'dark';
+    const commit = () => {
+      set((s) => {
+        const next = { ...s, theme: nextTheme };
+        setValue('settings', next);
+        applyThemeToDom(nextTheme);
+        return { theme: nextTheme };
+      });
+    };
+
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+
+    if (!reduceMotion && typeof doc.startViewTransition === 'function') {
+      const x = origin?.x ?? window.innerWidth - 64;
+      const y = origin?.y ?? 28;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+      const transition = doc.startViewTransition(commit);
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 520,
+              easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+        })
+        .catch(() => {});
+      return;
+    }
+
+    commit();
+  },
 
   setPomodoroPreset: (pomodoroPreset) => set((s) => {
     const next = { ...s, pomodoroPreset };

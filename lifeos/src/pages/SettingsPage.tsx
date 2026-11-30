@@ -234,15 +234,15 @@ export default function SettingsPage() {
     <motion.div variants={container} initial="hidden" animate="show" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 800 }}>
       {/* Header bar */}
       <motion.div variants={item}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 4, color: 'var(--color-text-primary)' }}>Settings</h1>
-        <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Customize your application, manage timer intervals, integrations, and back up your records.</p>
+        <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Settings</h1>
+        <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Customize your application, manage timer intervals, integrations, and back up your records.</p>
       </motion.div>
 
       {/* Main Form */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         
         {/* Section 1: Appearance */}
-        <motion.div variants={item} className="glass-card" style={{ padding: '24px' }}>
+        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Sun size={16} /> Appearance Theme
           </h3>
@@ -292,7 +292,7 @@ export default function SettingsPage() {
         </motion.div>
 
         {/* Section 2: Integrations */}
-        <motion.div variants={item} className="glass-card" style={{ padding: '24px' }}>
+        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Plug size={16} /> Integrations & API Keys
           </h3>
@@ -657,7 +657,7 @@ export default function SettingsPage() {
         </motion.div>
 
         {/* Section 3: Pomodoro defaults */}
-        <motion.div variants={item} className="glass-card" style={{ padding: '24px' }}>
+        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Settings size={16} /> Pomodoro Timer Settings
           </h3>
@@ -717,7 +717,7 @@ export default function SettingsPage() {
         </motion.div>
 
         {/* Section 4: Audio & Notifications */}
-        <motion.div variants={item} className="glass-card" style={{ padding: '24px' }}>
+        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Volume2 size={16} /> Alerts & Notification Preferences
           </h3>
@@ -755,7 +755,7 @@ export default function SettingsPage() {
         </motion.div>
 
         {/* Section 5: Data management */}
-        <motion.div variants={item} className="glass-card" style={{ padding: '24px' }}>
+        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Download size={16} /> Backup & Data Maintenance
           </h3>

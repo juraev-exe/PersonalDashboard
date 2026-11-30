@@ -136,42 +136,42 @@ export default function HabitsPage() {
       {/* Header bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Habit Tracker</h1>
-          <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Build routines, track streaks, and levels up your discipline.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Habits</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Build routines, track streaks, and level up your discipline.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <NotionSyncButton onSync={syncFromNotion} />
           <button onClick={handleOpenAddModal} className="btn btn-primary" style={{ gap: '6px' }}>
-            <Plus size={18} /> New Habit
+            <Plus size={16} /> New habit
           </button>
         </div>
       </div>
 
       {/* Progress Card */}
-      <div className="glass-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'center' }}>
+      <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'center' }}>
         <div style={{ flex: '1 1 200px' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Today's Performance</h3>
+          <h2 className="font-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 6, color: 'var(--color-text-primary)' }}>Today&apos;s performance</h2>
           <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 16 }}>
             {todayProgress === 100 ? "All active habits completed today." : todayProgress > 50 ? "Over halfway there. Keep going." : "Start completing habits to build your streaks."}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div className="progress-bar" style={{ height: 10, flex: 1 }}>
-              <div className="progress-bar-fill" style={{ width: `${todayProgress}%`, background: 'linear-gradient(90deg, var(--color-accent), var(--color-emerald))' }} />
+            <div className="progress-bar" style={{ height: 8, flex: 1 }}>
+              <div className="progress-bar-fill" style={{ width: `${todayProgress}%`, background: 'var(--color-moss)' }} />
             </div>
-            <span style={{ fontSize: 15, fontWeight: 700, minWidth: 42, textAlign: 'right' }}>{todayProgress}%</span>
+            <span className="tabular-nums" style={{ fontSize: 14, fontWeight: 600, minWidth: 42, textAlign: 'right' }}>{todayProgress}%</span>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '16px', flexShrink: 0 }}>
-          <div style={{ background: 'var(--color-bg-tertiary)', padding: '14px 20px', borderRadius: 'var(--radius-lg)', textAlign: 'center', minWidth: 120 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Completed Today</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-text-primary)' }}>
+          <div className="tendly-subtile" style={{ padding: '14px 20px', textAlign: 'center', minWidth: 120 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Completed today</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-text-primary)' }}>
               {activeHabits.filter(h => getHabitCompletionForDate(h.id, todayStr)).length} <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>/ {activeHabits.length}</span>
             </div>
           </div>
-          <div style={{ background: 'var(--color-bg-tertiary)', padding: '14px 20px', borderRadius: 'var(--radius-lg)', textAlign: 'center', minWidth: 120 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Longest Streak</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-amber)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+          <div className="tendly-subtile" style={{ padding: '14px 20px', textAlign: 'center', minWidth: 120 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Longest streak</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-moss)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
               <Flame size={20} fill="currentColor" />
               {Math.max(...habits.map((h) => getStreak(h.id)), 0)}
             </div>
@@ -181,14 +181,14 @@ export default function HabitsPage() {
 
       {/* Habits Grid */}
       <div>
-        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Active Habits</h3>
+        <h3 className="section-label" style={{ marginBottom: 14 }}>Active habits</h3>
         {activeHabits.length === 0 ? (
-          <div className="glass-card" style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+          <div className="tendly-card" style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
             <Repeat size={48} style={{ opacity: 0.3, marginBottom: 12 }} />
             <p style={{ fontSize: 14, fontWeight: 600 }}>No habits created yet.</p>
             <p style={{ fontSize: 12, marginTop: 4 }}>Add study plans, reading, exercise, or hydration to keep going.</p>
             <button onClick={handleOpenAddModal} className="btn btn-secondary btn-sm" style={{ marginTop: 16 }}>
-              Add First Habit
+              Add first habit
             </button>
           </div>
         ) : (
@@ -200,7 +200,7 @@ export default function HabitsPage() {
               show: {
                 opacity: 1,
                 transition: {
-                  staggerChildren: 0.1
+                  staggerChildren: 0.05
                 }
               }
             }}
@@ -214,11 +214,11 @@ export default function HabitsPage() {
               return (
                 <motion.div 
                   variants={{
-                    hidden: { opacity: 0, y: 20 },
+                    hidden: { opacity: 0, y: 12 },
                     show: { opacity: 1, y: 0 }
                   }}
                   key={habit.id} 
-                  className="glass-card" 
+                  className="tendly-card" 
                   style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}
                 >
                   

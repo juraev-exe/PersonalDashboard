@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import NotionSyncButton from '../components/NotionSyncButton';
 import MicrosoftTodoSyncButton from '../components/MicrosoftTodoSyncButton';
 import { useSettingsStore } from '../stores/settingsStore';
+import { PillTabs } from '../components/ui/BotanicalPrimitives';
 
 export default function TasksPage() {
   const tasks = useTaskStore((s) => s.tasks);
@@ -238,8 +239,8 @@ export default function TasksPage() {
         {/* Header bar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Tasks</h1>
-            <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Organize, schedule, and execute your study and work items.</p>
+            <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Tasks</h1>
+            <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Organize, schedule, and execute your study and work items.</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button
@@ -253,13 +254,13 @@ export default function TasksPage() {
             <NotionSyncButton onSync={syncFromNotion} />
             <MicrosoftTodoSyncButton onSync={syncFromMicrosoftTodo} />
             <button onClick={handleOpenAddModal} className="btn btn-primary" style={{ gap: '6px' }}>
-              <Plus size={18} /> New Task
+              <Plus size={16} /> New task
             </button>
           </div>
         </div>
 
       {/* Filter and View toolbar */}
-      <div className="glass-card" style={{ padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div className="tendly-card" style={{ padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
         
         {/* Filters */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', flexGrow: 1 }}>
@@ -281,9 +282,9 @@ export default function TasksPage() {
             className="input"
             style={{ width: 'auto', minWidth: '130px' }}
           >
-            <option value="all">All Categories</option>
+            <option value="all">All categories</option>
             {Object.values(TaskCategory).map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
+              <option key={cat} value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
             ))}
           </select>
 
@@ -293,9 +294,9 @@ export default function TasksPage() {
             className="input"
             style={{ width: 'auto', minWidth: '120px' }}
           >
-            <option value="all">All Priorities</option>
+            <option value="all">All priorities</option>
             {Object.values(TaskPriority).map((p) => (
-              <option key={p} value={p}>{p.toUpperCase()}</option>
+              <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
             ))}
           </select>
 
@@ -306,7 +307,7 @@ export default function TasksPage() {
               className="input"
               style={{ width: 'auto', minWidth: '120px' }}
             >
-              <option value="all">All Statuses</option>
+              <option value="all">All statuses</option>
               <option value="todo">To Do</option>
               <option value="in_progress">In Progress</option>
               <option value="completed">Completed</option>
@@ -319,51 +320,21 @@ export default function TasksPage() {
             className="input"
             style={{ width: 'auto', minWidth: '120px' }}
           >
-            <option value="dueDate">Due Date</option>
+            <option value="dueDate">Due date</option>
             <option value="priority">Priority</option>
-            <option value="createdAt">Date Created</option>
+            <option value="createdAt">Date created</option>
           </select>
         </div>
 
-        {/* View toggles */}
-        <div style={{ display: 'flex', background: 'var(--color-bg-tertiary)', borderRadius: 'var(--radius-md)', padding: 3, border: '1px solid var(--color-border)' }}>
-          <button
-            onClick={() => setViewMode('list')}
-            style={{
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              background: viewMode === 'list' ? 'var(--color-bg-card)' : 'transparent',
-              color: viewMode === 'list' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-              fontWeight: 500,
-            }}
-          >
-            <List size={16} /> List
-          </button>
-          <button
-            onClick={() => setViewMode('kanban')}
-            style={{
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              background: viewMode === 'kanban' ? 'var(--color-bg-card)' : 'transparent',
-              color: viewMode === 'kanban' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-              fontWeight: 500,
-            }}
-          >
-            <Kanban size={16} /> Kanban
-          </button>
-        </div>
+        {/* View toggles with gliding PillTabs */}
+        <PillTabs<'list' | 'kanban'>
+          activeId={viewMode}
+          onChange={setViewMode}
+          tabs={[
+            { id: 'list', label: 'List', count: filteredTasks.length },
+            { id: 'kanban', label: 'Kanban' },
+          ]}
+        />
 
       </div>
 

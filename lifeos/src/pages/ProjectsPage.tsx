@@ -5,6 +5,7 @@ import { ProjectStatus } from '../types';
 import { Plus, FolderKanban, Trash2, Edit3, GitBranch, ExternalLink, Calendar, Code, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
+import { PillTabs } from '../components/ui/BotanicalPrimitives';
 
 export default function ProjectsPage() {
   const projects = useProjectStore((s) => s.projects);
@@ -103,49 +104,39 @@ export default function ProjectsPage() {
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* Header bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Projects</h1>
-          <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Manage your personal, cybersecurity, and coding projects in one central hub.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Projects</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Manage your personal, cybersecurity, and coding projects in one central hub.</p>
         </div>
         <button onClick={handleOpenAddModal} className="btn btn-primary" style={{ gap: 6 }}>
-          <Plus size={18} /> New Project
+          <Plus size={16} /> New project
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="glass-card" style={{ padding: '16px', display: 'flex', gap: 12, alignItems: 'center' }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Layers size={14} /> Filter Status:
-        </span>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {['all', ProjectStatus.PLANNING, ProjectStatus.ACTIVE, ProjectStatus.COMPLETED, ProjectStatus.ARCHIVED].map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className="btn btn-sm"
-              style={{
-                background: statusFilter === s ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-                color: statusFilter === s ? 'white' : 'var(--color-text-secondary)',
-                border: '1px solid var(--color-border)',
-                textTransform: 'capitalize',
-                padding: '6px 12px',
-              }}
-            >
-              {s === 'all' ? 'All Projects' : s}
-            </button>
-          ))}
-        </div>
+      {/* Filters with sliding PillTabs */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <PillTabs<string>
+          activeId={statusFilter}
+          onChange={setStatusFilter}
+          tabs={[
+            { id: 'all', label: 'All', count: projects.length },
+            { id: ProjectStatus.PLANNING, label: 'Planning' },
+            { id: ProjectStatus.ACTIVE, label: 'Active' },
+            { id: ProjectStatus.COMPLETED, label: 'Completed' },
+            { id: ProjectStatus.ARCHIVED, label: 'Archived' },
+          ]}
+        />
       </div>
 
       {/* Projects Grid */}
       {filteredProjects.length === 0 ? (
-        <div className="glass-card" style={{ padding: '60px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+        <div className="tendly-card" style={{ padding: '60px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
           <FolderKanban size={48} style={{ opacity: 0.3, marginBottom: 12 }} />
           <p style={{ fontSize: 14, fontWeight: 600 }}>No projects found.</p>
           <p style={{ fontSize: 12, marginTop: 4 }}>Track your coding milestones, security research, or portfolio development.</p>
           <button onClick={handleOpenAddModal} className="btn btn-secondary btn-sm" style={{ marginTop: 16 }}>
-            Create a Project
+            Create a project
           </button>
         </div>
       ) : (
@@ -166,11 +157,11 @@ export default function ProjectsPage() {
           {filteredProjects.map((project) => (
             <motion.div 
               variants={{
-                hidden: { opacity: 0, y: 20 },
+                hidden: { opacity: 0, y: 12 },
                 show: { opacity: 1, y: 0 }
               }}
               key={project.id} 
-              className="glass-card" 
+              className="tendly-card" 
               style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}
             >
               
@@ -180,7 +171,7 @@ export default function ProjectsPage() {
                   <span className={`badge ${getStatusBadgeClass(project.status)}`} style={{ textTransform: 'capitalize', fontSize: 10, marginBottom: 6 }}>
                     {project.status}
                   </span>
-                  <h4 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-primary)' }}>{project.title}</h4>
+                  <h4 className="font-display" style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{project.title}</h4>
                 </div>
 
                 <div style={{ display: 'flex', gap: 4 }}>
@@ -202,12 +193,12 @@ export default function ProjectsPage() {
 
               {/* Progress */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
-                  <span>Completion Progress</span>
-                  <span>{project.progress}%</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 500, marginBottom: 6 }}>
+                  <span className="text-muted-foreground">Completion</span>
+                  <span className="tabular-nums font-medium text-foreground">{project.progress}%</span>
                 </div>
                 <div className="progress-bar" style={{ height: 8 }}>
-                  <div className="progress-bar-fill" style={{ width: `${project.progress}%` }} />
+                  <div className="progress-bar-fill" style={{ width: `${project.progress}%`, background: 'var(--color-moss)' }} />
                 </div>
               </div>
 

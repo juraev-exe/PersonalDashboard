@@ -94,8 +94,8 @@ export default function FocusPage() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: isTimerActive ? 'radial-gradient(circle at center, #0a0a1f 0%, #020205 100%)' : 'transparent',
-        transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+        background: isTimerActive ? 'var(--color-bg-primary)' : 'transparent',
+        transition: 'background-color 0.3s cubic-bezier(0.23, 1, 0.32, 1)',
         zIndex: isTimerActive ? 100 : 1,
         position: isTimerActive ? 'fixed' : 'relative',
         inset: isTimerActive ? 0 : 'auto',
@@ -107,11 +107,11 @@ export default function FocusPage() {
           // ── SETUP SCREEN ─────────────────────────────────────────────────────
           <motion.div 
             key="setup"
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.3 }}
-            className="glass-card" 
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="tendly-card" 
             style={{ 
               padding: '36px 32px', 
               maxWidth: 520, 
@@ -119,14 +119,10 @@ export default function FocusPage() {
               display: 'flex', 
               flexDirection: 'column', 
               gap: 24,
-              borderRadius: '16px',
-              border: '1px solid var(--color-border)',
-              background: 'var(--color-bg-card)',
-              boxShadow: 'var(--shadow-card)',
             }}
           >
             <div style={{ textAlign: 'center' }}>
-              <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 6, color: 'var(--color-text-primary)' }}>Enter Focus Mode</h2>
+              <h2 className="font-display" style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: 'var(--color-text-primary)' }}>Enter focus mode</h2>
               <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Mute notifications and lock your focus on a single objective.</p>
             </div>
 
@@ -227,7 +223,7 @@ export default function FocusPage() {
                     cy="180"
                     r={radius}
                     fill="transparent"
-                    stroke="rgba(255,255,255,0.03)"
+                    stroke="var(--color-moss-track)"
                     strokeWidth="5"
                   />
                   <motion.circle
@@ -235,39 +231,36 @@ export default function FocusPage() {
                     cy="180"
                     r={radius}
                     fill="transparent"
-                    stroke={mode === TimerMode.FOCUS ? 'var(--color-accent)' : 'var(--color-emerald)'}
+                    stroke={mode === TimerMode.FOCUS ? 'var(--primary)' : 'var(--color-moss)'}
                     strokeWidth="6"
                     strokeDasharray={circumference}
                     initial={{ strokeDashoffset: circumference }}
                     animate={{ strokeDashoffset }}
                     transition={{ duration: 1, ease: 'linear' }}
                     strokeLinecap="round"
-                    style={{
-                      filter: isRunning ? `drop-shadow(0 0 10px ${mode === TimerMode.FOCUS ? 'var(--color-accent-glow)' : 'var(--color-emerald-glow)'})` : 'none',
-                    }}
                   />
                 </svg>
 
                 <div style={{ position: 'absolute', textAlign: 'center' }}>
                   <motion.div
                     key={timeRemaining}
-                    initial={{ opacity: 0.85, scale: 0.97 }}
+                    initial={{ opacity: 0.85, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
+                    className="tabular-nums font-display"
                     style={{ 
                       fontSize: 84, 
-                      fontWeight: 200, 
-                      letterSpacing: '-0.05em', 
+                      fontWeight: 300, 
+                      letterSpacing: '-0.04em', 
                       color: 'var(--color-text-primary)', 
-                      fontFamily: 'var(--font-mono)', 
                       lineHeight: 1 
                     }}
                   >
                     {formatTime(timeRemaining)}
                   </motion.div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.25em', textTransform: 'uppercase', marginTop: 12 }}>
+                  <div className="section-label" style={{ marginTop: 10 }}>
                     {mode === TimerMode.FOCUS ? 'Focusing' : 'Break'}
                   </div>
-                  <div className="badge badge-accent" style={{ marginTop: 12 }}>
+                  <div className="badge badge-accent mt-2.5">
                     {currentCategory}
                   </div>
                 </div>
@@ -276,8 +269,8 @@ export default function FocusPage() {
               {/* Active Objective Statement */}
               {currentNotes && (
                 <div style={{ textAlign: 'center', maxWidth: 460 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
-                    Current Objective
+                  <div className="section-label mb-1.5">
+                    Current objective
                   </div>
                   <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.4 }}>
                     "{currentNotes}"
@@ -291,7 +284,7 @@ export default function FocusPage() {
                 <button 
                   onClick={() => setIsMuted(!isMuted)} 
                   className="btn btn-icon btn-ghost" 
-                  style={{ color: 'var(--color-text-muted)', border: '1px solid rgba(255,255,255,0.05)' }} 
+                  style={{ color: 'var(--color-text-muted)' }} 
                   title={isMuted ? 'Unmute alerts' : 'Mute alerts'}
                 >
                   {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
@@ -300,22 +293,17 @@ export default function FocusPage() {
                 {/* Main Play/Pause Button */}
                 <button
                   onClick={handleToggleTimer}
+                  className="btn btn-primary active:scale-[0.96]"
                   style={{
                     width: 58,
                     height: 58,
                     borderRadius: '50%',
-                    background: 'var(--color-text-primary)',
-                    color: 'var(--color-bg-primary)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    border: 'none',
-                    boxShadow: '0 4px 20px rgba(255, 255, 255, 0.25)',
-                    transition: 'transform 0.15s ease',
+                    boxShadow: 'var(--shadow-card)',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
-                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
                 >
                   {isRunning ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" style={{ marginLeft: 3 }} />}
                 </button>

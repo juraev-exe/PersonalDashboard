@@ -12,7 +12,7 @@ import { usePomodoroStore } from '../../stores/pomodoroStore';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useAutoSync } from '../../hooks/useAutoSync';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 export default function MainLayout() {
   const collapsed = useSettingsStore((s) => s.sidebarCollapsed);
@@ -22,13 +22,13 @@ export default function MainLayout() {
   const isRunning = usePomodoroStore((s) => s.isRunning);
   const isMobile = useIsMobile();
   const location = useLocation();
+  const reduceMotion = useReducedMotion();
   useKeyboardShortcuts();
   useAutoSync();
 
   const hideNavigation = location.pathname === '/focus' && isRunning;
   const showBottomNav = isMobile && !hideNavigation;
 
-  // On mobile the sidebar is replaced by the bottom bar, so the content never shifts right.
   const marginLeft =
     isMobile || hideNavigation || sidebarAutoHide
       ? 0
@@ -36,10 +36,10 @@ export default function MainLayout() {
         ? 'var(--spacing-sidebar-collapsed)'
         : 'var(--spacing-sidebar)';
 
-  const mainPadding = hideNavigation ? 0 : isMobile ? '16px' : '24px';
+  const mainPadding = hideNavigation ? 0 : isMobile ? '16px' : '20px 32px 40px';
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--color-bg-primary)' }}>
       {!hideNavigation && !isMobile && <Sidebar />}
       <IntegrationsModal
         isOpen={integrationsModalOpen}
@@ -50,7 +50,7 @@ export default function MainLayout() {
           flex: 1,
           minWidth: 0,
           marginLeft,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'margin-left 240ms cubic-bezier(0.23, 1, 0.32, 1)',
         }}
       >
         {!hideNavigation && <TopNav />}
@@ -58,20 +58,19 @@ export default function MainLayout() {
           style={{
             marginTop: hideNavigation ? 0 : 'var(--spacing-topnav)',
             padding: mainPadding,
-            // Keep the last rows of content clear of the fixed bottom bar.
             paddingBottom: showBottomNav
               ? 'calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px) + 16px)'
-              : mainPadding,
+              : undefined,
             minHeight: hideNavigation ? '100vh' : 'calc(100vh - var(--spacing-topnav))',
           }}
         >
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
-              transition={{ duration: 0.15, ease: 'easeOut' }}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(6px)' }}
+              animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
+              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
             >
               <Outlet />
             </motion.div>

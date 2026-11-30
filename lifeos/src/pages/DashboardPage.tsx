@@ -1,15 +1,24 @@
 // ============================================
-// LifeOS — Executive Dashboard
-// Industrial Precision Design System
+// LifeOS — Organic Botanical Executive Dashboard
+// Inspired by the reference video's calm warm-minimal aesthetic & fluid micro-interactions
 // ============================================
 
-import React, { useMemo, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { format, subDays, isToday, parseISO } from 'date-fns';
+import {
+  format,
+  subDays,
+  startOfMonth,
+  getDaysInMonth,
+  getDay,
+  parseISO,
+} from 'date-fns';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Timer,
   CheckSquare,
   Check,
+  CheckCircle2,
   Flame,
   Cloud,
   Sun,
@@ -18,37 +27,58 @@ import {
   CloudLightning,
   RefreshCw,
   FolderKanban,
-  Zap,
-  ChevronRight,
   ArrowRight,
   ExternalLink,
   Calendar,
   Volume2,
-  VolumeX,
   Play,
   Square,
   Activity,
-  Settings,
   Music,
   Plus,
+  Smile,
+  Meh,
+  Frown,
+  Leaf,
+  Clock,
+  BookOpen,
+  Target,
+  AlertTriangle,
 } from 'lucide-react';
 import DraggableWidgetGrid, {
   type WidgetItem,
   type WidgetSize,
 } from '@/components/ui/draggable-widget-grid';
+import {
+  AnimatedNumber,
+  PillTabs,
+  FloatingUndoToast,
+  type UndoToastState,
+} from '@/components/ui/BotanicalPrimitives';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useHabitStore } from '../stores/habitStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useCalendarStore } from '../stores/calendarStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { TaskStatus, TaskPriority, ProjectStatus, TaskCategory, type CalendarEvent } from '../types';
+import { useAuthStore } from '../stores/authStore';
+import { useJournalStore } from '../stores/journalStore';
+import {
+  TaskStatus,
+  TaskPriority,
+  ProjectStatus,
+  TaskCategory,
+  type CalendarEvent,
+} from '../types';
 import { getUpcomingEvents } from '../services/googleCalendarService';
 import { getRandomQuote } from '../data/quotes';
 
 /* ------------------------------------------------------------------ *
- * Widget Definitions & Default Arrangement
+ * Constants & Helpers
  * ------------------------------------------------------------------ */
+
+type DashboardTab = 'overview' | 'plan' | 'customize';
+type MoodChoice = 'great' | 'okay' | 'tough';
 
 export type DashboardWidgetKind =
   | 'performance'
@@ -69,66 +99,46 @@ export interface DashboardWidget extends WidgetItem {
 }
 
 const DEFAULT_WIDGETS: DashboardWidget[] = [
-  { id: 'performance', kind: 'performance', size: 'wide', label: 'Performance Summary' },
-  { id: 'calendar-event', kind: 'calendar-event', size: 'sm', label: 'Upcoming Schedule' },
+  { id: 'performance', kind: 'performance', size: 'wide', label: 'Weekly Momentum' },
+  { id: 'calendar-event', kind: 'calendar-event', size: 'sm', label: 'Coming Up' },
   { id: 'focus-time', kind: 'focus-time', size: 'sm', label: 'Focus Time' },
   { id: 'tasks-progress', kind: 'tasks-progress', size: 'sm', label: 'Task Execution' },
   { id: 'daily-habits', kind: 'daily-habits', size: 'sm', label: 'Daily Habits' },
   { id: 'ambient-audio', kind: 'ambient-audio', size: 'sm', label: 'Focus Soundscape' },
-  { id: 'data-sync', kind: 'data-sync', size: 'sm', label: 'Data Sync' },
+  { id: 'data-sync', kind: 'data-sync', size: 'sm', label: 'Integrations' },
   { id: 'scratchpad', kind: 'scratchpad', size: 'wide', label: 'Quick Scratchpad' },
   { id: 'today-tasks', kind: 'today-tasks', size: 'wide', label: "Today's Priorities" },
   { id: 'active-projects', kind: 'active-projects', size: 'wide', label: 'Active Projects' },
-  { id: 'weather', kind: 'weather', size: 'sm', label: 'Local Weather' },
+  { id: 'weather', kind: 'weather', size: 'sm', label: 'Local Atmosphere' },
   { id: 'mindset', kind: 'mindset', size: 'sm', label: 'Daily Mindset' },
 ];
 
 const STORAGE_KEY = 'lifeos_dashboard_widgets_v3';
 const SCRATCHPAD_KEY = 'lifeos_dashboard_scratchpad_v1';
+const CHECKIN_STORAGE_KEY = 'lifeos_daily_checkin_v1';
 
-/* ------------------------------------------------------------------ *
- * Architectural Card Shell & Metrics
- * ------------------------------------------------------------------ */
+const PASTEL_ICON_STYLES = [
+  { bg: 'var(--color-pastel-mint)', fg: 'var(--color-pastel-mint-ink)' },
+  { bg: 'var(--color-pastel-blush)', fg: 'var(--color-pastel-blush-ink)' },
+  { bg: 'var(--color-pastel-sand)', fg: 'var(--color-pastel-sand-ink)' },
+  { bg: 'var(--color-pastel-sky)', fg: 'var(--color-pastel-sky-ink)' },
+];
 
-function Shell({
-  title,
-  meta,
-  children,
-}: {
-  title: string;
-  meta?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex h-full flex-col justify-between p-4 sm:p-5 select-none bg-card text-card-foreground">
-      <header className="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-border/40">
-        <span className="text-[12px] font-medium tracking-tight text-foreground/80">
-          {title}
-        </span>
-        {meta && <div className="shrink-0 text-[11px] text-muted-foreground">{meta}</div>}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col justify-between">{children}</div>
-    </section>
-  );
+function loadCheckins(): Record<string, MoodChoice> {
+  try {
+    const raw = localStorage.getItem(CHECKIN_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, MoodChoice>;
+  } catch {
+    return {};
+  }
 }
 
-function MetricNumber({
-  children,
-  unit,
-}: {
-  children: ReactNode;
-  unit?: string;
-}) {
-  return (
-    <div className="flex items-baseline gap-1.5 font-mono text-[26px] font-medium tracking-tight text-foreground tabular-nums">
-      <span>{children}</span>
-      {unit && (
-        <span className="font-sans text-[12px] font-normal text-muted-foreground tracking-normal">
-          {unit}
-        </span>
-      )}
-    </div>
-  );
+function saveCheckins(map: Record<string, MoodChoice>) {
+  try {
+    localStorage.setItem(CHECKIN_STORAGE_KEY, JSON.stringify(map));
+    window.dispatchEvent(new Event('lifeos:checkin-updated'));
+  } catch {}
 }
 
 /* ------------------------------------------------------------------ *
@@ -146,22 +156,18 @@ class AmbientSoundGenerator {
     if (!AudioCtx) return;
     this.ctx = new AudioCtx();
 
-    // Create 4-second looping noise buffer
     const bufferSize = this.ctx.sampleRate * 4;
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
 
     let lastOut = 0.0;
     for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
       if (preset === 'noise') {
-        // Brown noise
-        const white = Math.random() * 2 - 1;
         data[i] = (lastOut + 0.02 * white) / 1.02;
         lastOut = data[i];
         data[i] *= 3.5;
       } else {
-        // Pink / Rain noise
-        const white = Math.random() * 2 - 1;
         data[i] = (lastOut + 0.05 * white) / 1.05;
         lastOut = data[i];
         data[i] *= 2.5;
@@ -172,19 +178,10 @@ class AmbientSoundGenerator {
     noiseSource.buffer = buffer;
     noiseSource.loop = true;
 
-    // Filter
     const filter = this.ctx.createBiquadFilter();
-    if (preset === 'rain') {
-      filter.type = 'lowpass';
-      filter.frequency.value = 900;
-    } else if (preset === 'waves') {
-      filter.type = 'bandpass';
-      filter.frequency.value = 400;
-      filter.Q.value = 1.2;
-    } else {
-      filter.type = 'lowpass';
-      filter.frequency.value = 450;
-    }
+    filter.type = preset === 'waves' ? 'bandpass' : 'lowpass';
+    filter.frequency.value = preset === 'rain' ? 900 : preset === 'waves' ? 400 : 450;
+    if (preset === 'waves') filter.Q.value = 1.2;
 
     this.gainNode = this.ctx.createGain();
     this.gainNode.gain.setValueAtTime(0.2, this.ctx.currentTime);
@@ -212,25 +209,211 @@ class AmbientSoundGenerator {
 const ambientAudio = new AmbientSoundGenerator();
 
 /* ------------------------------------------------------------------ *
- * Main Executive Dashboard
+ * Smooth SVG Momentum Area Chart (Mirrors "MONEY KEPT" chart in video)
+ * ------------------------------------------------------------------ */
+
+function MomentumAreaChart({
+  data,
+  goalTotal,
+}: {
+  data: { label: string; cumulative: number }[];
+  goalTotal: number;
+}) {
+  const reduceMotion = useReducedMotion();
+  const width = 360;
+  const height = 148;
+  const padL = 34;
+  const padR = 12;
+  const padT = 14;
+  const padB = 24;
+  const innerW = width - padL - padR;
+  const innerH = height - padT - padB;
+
+  const maxY = Math.max(goalTotal, ...data.map((d) => d.cumulative), 4);
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(maxY * t * 10) / 10);
+
+  const coords = data.map((d, i) => {
+    const x = padL + (data.length > 1 ? (i / (data.length - 1)) * innerW : innerW);
+    const y = padT + innerH - (d.cumulative / maxY) * innerH;
+    return { x, y, label: d.label, val: d.cumulative };
+  });
+
+  const linePath = coords
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(' ');
+
+  const areaPath =
+    coords.length > 0
+      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`
+      : '';
+
+  const goalYEnd = padT + innerH - (Math.min(goalTotal, maxY) / maxY) * innerH;
+  const goalPath = `M ${padL} ${(padT + innerH).toFixed(1)} L ${(padL + innerW).toFixed(1)} ${goalYEnd.toFixed(1)}`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-full h-auto overflow-visible select-none"
+      role="img"
+      aria-label="Weekly focus momentum chart"
+    >
+      <defs>
+        <linearGradient id="botanicalAreaFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--color-moss)" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="var(--color-moss)" stopOpacity="0.01" />
+        </linearGradient>
+      </defs>
+
+      {/* Subtle dashed horizontal gridlines */}
+      {yTicks.map((tick, idx) => {
+        const y = padT + innerH - (tick / maxY) * innerH;
+        return (
+          <g key={idx}>
+            <line
+              x1={padL}
+              y1={y}
+              x2={padL + innerW}
+              y2={y}
+              stroke="var(--color-border)"
+              strokeDasharray={idx === 0 ? undefined : '2 3'}
+              strokeWidth="1"
+            />
+            <text
+              x={padL - 8}
+              y={y + 3.5}
+              textAnchor="end"
+              fontSize="10"
+              fill="var(--color-text-muted)"
+              className="tabular-nums"
+            >
+              {tick % 1 === 0 ? `${tick}h` : `${tick.toFixed(1)}h`}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Dashed pace reference line */}
+      <path
+        d={goalPath}
+        fill="none"
+        stroke="var(--color-text-muted)"
+        strokeOpacity="0.45"
+        strokeWidth="1.25"
+        strokeDasharray="4 4"
+      />
+
+      {/* Area gradient fill */}
+      {areaPath && (
+        <motion.path
+          d={areaPath}
+          fill="url(#botanicalAreaFill)"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: reduceMotion ? 0.1 : 0.65, ease: [0.23, 1, 0.32, 1] }}
+        />
+      )}
+
+      {/* Smooth draw-in momentum line */}
+      {linePath && (
+        <motion.path
+          d={linePath}
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reduceMotion ? { opacity: 1 } : { pathLength: 0, opacity: 0.4 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: reduceMotion ? 0.1 : 0.75, ease: [0.23, 1, 0.32, 1] }}
+        />
+      )}
+
+      {/* End dot */}
+      {coords.length > 0 && (
+        <motion.circle
+          cx={coords[coords.length - 1].x}
+          cy={coords[coords.length - 1].y}
+          r="3.5"
+          fill="var(--primary)"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: reduceMotion ? 0 : 0.55, duration: 0.2 }}
+        />
+      )}
+
+      {/* X axis labels */}
+      {coords.map((p, idx) =>
+        idx === 0 || idx === 3 || idx === coords.length - 1 ? (
+          <text
+            key={idx}
+            x={p.x}
+            y={height - 4}
+            textAnchor={idx === 0 ? 'start' : idx === coords.length - 1 ? 'end' : 'middle'}
+            fontSize="10"
+            fill="var(--color-text-muted)"
+          >
+            {p.label}
+          </text>
+        ) : null
+      )}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Compact Widget Shell (Used in Customize Grid tab)
+ * ------------------------------------------------------------------ */
+
+function Shell({
+  title,
+  meta,
+  children,
+}: {
+  title: string;
+  meta?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex h-full flex-col justify-between p-4 sm:p-5 select-none bg-card text-card-foreground">
+      <header className="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-border/60">
+        <span className="section-label">{title}</span>
+        {meta && <div className="shrink-0 text-[11px] text-muted-foreground">{meta}</div>}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col justify-between">{children}</div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Main Botanical Dashboard Page
  * ------------------------------------------------------------------ */
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const reduceMotion = useReducedMotion();
+  const now = new Date();
+  const today = format(now, 'yyyy-MM-dd');
+  const dayOfMonth = now.getDate();
+  const daysInMonth = getDaysInMonth(now);
+  const daysLeft = Math.max(0, daysInMonth - dayOfMonth);
+  const monthName = format(now, 'MMMM');
 
   // Stores
+  const user = useAuthStore((s) => s.user);
+  const isGuest = useAuthStore((s) => s.isGuest);
   const sessions = usePomodoroStore((s) => s.sessions);
   const tasks = useTaskStore((s) => s.tasks);
   const addTask = useTaskStore((s) => s.addTask);
+  const updateTask = useTaskStore((s) => s.updateTask);
+  const completeTask = useTaskStore((s) => s.completeTask);
   const habits = useHabitStore((s) => s.habits);
   const habitLogs = useHabitStore((s) => s.logs);
   const toggleHabitDay = useHabitStore((s) => s.toggleHabitDay);
   const getStreak = useHabitStore((s) => s.getStreak);
   const projects = useProjectStore((s) => s.projects);
   const calendarEvents = useCalendarStore((s) => s.events);
-  const updateTask = useTaskStore((s) => s.updateTask);
-  const completeTask = useTaskStore((s) => s.completeTask);
+  const saveJournalEntry = useJournalStore((s) => s.saveEntry);
+  const getJournalByDate = useJournalStore((s) => s.getEntryByDate);
 
   const notionApiKey = useSettingsStore((s) => s.notionApiKey);
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
@@ -239,6 +422,16 @@ export default function DashboardPage() {
   const syncFromNotion = useTaskStore((s) => s.syncFromNotion);
   const syncFromMicrosoftTodo = useTaskStore((s) => s.syncFromMicrosoftTodo);
   const spotifyPlaylistUrl = useSettingsStore((s) => s.spotifyPlaylistUrl);
+
+  // UI State
+  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const [toast, setToast] = useState<UndoToastState | null>(null);
+  const [checkins, setCheckins] = useState<Record<string, MoodChoice>>(() => loadCheckins());
+  const [streakPop, setStreakPop] = useState(false);
+  const [quickTaskOpen, setQuickTaskOpen] = useState(false);
+  const [quickTaskTitle, setQuickTaskTitle] = useState('');
+  const [recentCompleted, setRecentCompleted] = useState<{ id: string; title: string; category: string; time: string }[]>([]);
+  const [justCompletedDelta, setJustCompletedDelta] = useState<string | null>(null);
 
   const [googleEvents, setGoogleEvents] = useState<CalendarEvent[]>([]);
   const [nowTime, setNowTime] = useState(() => Date.now());
@@ -254,8 +447,7 @@ export default function DashboardPage() {
       .then((items) => {
         const mapped: CalendarEvent[] = (items || []).map((item: any) => {
           let eventDate = today;
-          let eventTime: string | undefined = undefined;
-
+          let eventTime: string | undefined;
           if (item.start?.dateTime) {
             const d = new Date(item.start.dateTime);
             eventDate = format(d, 'yyyy-MM-dd');
@@ -263,7 +455,6 @@ export default function DashboardPage() {
           } else if (item.start?.date) {
             eventDate = item.start.date;
           }
-
           return {
             id: `google-${item.id}`,
             title: item.summary || 'Untitled Event',
@@ -271,16 +462,16 @@ export default function DashboardPage() {
             date: eventDate,
             startTime: eventTime,
             type: 'event',
-            color: '#4285F4',
+            color: '#486640',
           };
         });
         setGoogleEvents(mapped);
       })
-      .catch((err) => console.warn('Could not load Google Calendar events for dashboard:', err));
+      .catch((err) => console.warn('Could not load Google Calendar events:', err));
   }, [googleCalendarToken, today]);
 
-  // Layout State
-  const [editable, setEditable] = useState(false);
+  // Customizable widget grid state (for Customize Grid tab)
+  const [editable, setEditable] = useState(true);
   const [widgets, setWidgets] = useState<DashboardWidget[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -288,9 +479,7 @@ export default function DashboardPage() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch (e) {
-      console.warn('Failed to parse dashboard widgets from storage:', e);
-    }
+    } catch {}
     return DEFAULT_WIDGETS;
   });
 
@@ -299,58 +488,45 @@ export default function DashboardPage() {
     setWidgets(updated);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.warn('Failed to save dashboard widgets:', e);
-    }
+    } catch {}
   }, []);
 
   const resetLayout = useCallback(() => {
     setWidgets(DEFAULT_WIDGETS);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_WIDGETS));
-    } catch (e) {
-      console.warn('Failed to reset dashboard widgets:', e);
-    }
+    } catch {}
   }, []);
 
-  // Quick Scratchpad State
-  const [scratchpadText, setScratchpadText] = useState(() => {
-    return localStorage.getItem(SCRATCHPAD_KEY) || '';
-  });
-  const [scratchpadFeedback, setScratchpadFeedback] = useState<string | null>(null);
-
+  // Quick Scratchpad
+  const [scratchpadText, setScratchpadText] = useState(() => localStorage.getItem(SCRATCHPAD_KEY) || '');
   const handleScratchpadChange = (text: string) => {
     setScratchpadText(text);
     localStorage.setItem(SCRATCHPAD_KEY, text);
   };
-
   const handleConvertToTask = async () => {
     const trimmed = scratchpadText.trim();
     if (!trimmed) return;
     const firstLine = trimmed.split('\n')[0].substring(0, 80);
-    try {
-      await addTask({
-        title: firstLine,
-        description: trimmed,
-        priority: TaskPriority.MEDIUM,
-        category: TaskCategory.PERSONAL,
-        status: TaskStatus.TODO,
-        recurring: false,
-        dueDate: today,
-      });
-      setScratchpadText('');
-      localStorage.removeItem(SCRATCHPAD_KEY);
-      setScratchpadFeedback('Converted to task in Inbox');
-      setTimeout(() => setScratchpadFeedback(null), 3000);
-    } catch (err: any) {
-      setScratchpadFeedback(err?.message || 'Failed to create task');
-      setTimeout(() => setScratchpadFeedback(null), 3000);
-    }
+    await addTask({
+      title: firstLine,
+      description: trimmed,
+      priority: TaskPriority.MEDIUM,
+      category: TaskCategory.PERSONAL,
+      status: TaskStatus.TODO,
+      recurring: false,
+      dueDate: today,
+    });
+    setScratchpadText('');
+    localStorage.removeItem(SCRATCHPAD_KEY);
+    setToast({
+      id: `scratch-${Date.now()}`,
+      message: `Added "${firstLine}" to Today's priorities.`,
+    });
   };
 
-  // Ambient Audio State
+  // Ambient Audio
   const [activeSound, setActiveSound] = useState<'rain' | 'noise' | 'waves' | null>(null);
-
   const toggleSound = (sound: 'rain' | 'noise' | 'waves') => {
     if (activeSound === sound) {
       ambientAudio.stop();
@@ -360,22 +536,16 @@ export default function DashboardPage() {
       setActiveSound(sound);
     }
   };
-
-  useEffect(() => {
-    return () => ambientAudio.stop();
-  }, []);
+  useEffect(() => () => ambientAudio.stop(), []);
 
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
-
   const handleQuickSync = async () => {
     if (!notionApiKey && !microsoftAccessToken) {
       openIntegrationsModal();
       return;
     }
     setIsSyncing(true);
-    setSyncFeedback(null);
     let imported = 0;
     let updated = 0;
     try {
@@ -389,16 +559,21 @@ export default function DashboardPage() {
         imported += res.imported;
         updated += res.updated;
       }
-      setSyncFeedback(`Synced: ${imported} added, ${updated} updated`);
+      setToast({
+        id: `sync-${Date.now()}`,
+        message: `Synced workspace — ${imported} added, ${updated} updated.`,
+      });
     } catch (err: any) {
-      setSyncFeedback(err?.message || 'Sync failed');
+      setToast({
+        id: `sync-err-${Date.now()}`,
+        message: err?.message || 'Sync failed — check integration settings.',
+      });
     } finally {
       setIsSyncing(false);
-      setTimeout(() => setSyncFeedback(null), 4000);
     }
   };
 
-  // Weather data
+  // Weather
   const [weather, setWeather] = useState<{ temp: number; text: string; code: number } | null>(null);
   useEffect(() => {
     fetch('https://api.open-meteo.com/v1/forecast?latitude=38.56&longitude=68.79&current_weather=true')
@@ -417,15 +592,24 @@ export default function DashboardPage() {
           setWeather({ temp, text, code });
         }
       })
-      .catch((err) => console.error('Failed to load weather:', err));
+      .catch(() => {});
   }, []);
 
   const randomQuote = useMemo(() => getRandomQuote(), []);
 
-  // Aggregated Metrics
-  const todaySessions = useMemo(() => sessions.filter((s) => s.date === today), [sessions, today]);
-  const focusMinutesToday = useMemo(() => todaySessions.reduce((acc, s) => acc + s.duration, 0), [todaySessions]);
-  const focusHoursToday = (focusMinutesToday / 60).toFixed(1);
+  /* ------------------------------------------------------------------ *
+   * Derived Real Metrics from LifeOS Stores
+   * ------------------------------------------------------------------ */
+
+  const firstName = useMemo(() => {
+    if (isGuest || !user?.name) return 'friend';
+    return user.name.trim().split(/\s+/)[0];
+  }, [isGuest, user]);
+
+  const greetingWord =
+    now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
+
+  const todayMood = checkins[today] || null;
 
   const activeHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
   const habitsCompletedToday = useMemo(
@@ -435,308 +619,318 @@ export default function DashboardPage() {
       ).length,
     [activeHabits, habitLogs, today]
   );
-  const longestStreak = useMemo(() => {
+
+  const baseLongestStreak = useMemo(() => {
     if (activeHabits.length === 0) return 0;
     return Math.max(...activeHabits.map((h) => getStreak(h.id)), 0);
   }, [activeHabits, getStreak]);
 
+  const displayedStreak = baseLongestStreak + (todayMood ? 1 : 0);
+
+  const todaySessions = useMemo(() => sessions.filter((s) => s.date === today), [sessions, today]);
+  const focusMinutesToday = useMemo(
+    () => todaySessions.reduce((acc, s) => acc + s.duration, 0),
+    [todaySessions]
+  );
+  const focusHoursToday = parseFloat((focusMinutesToday / 60).toFixed(1));
+
   const todayTasks = useMemo(
-    () => tasks.filter((t) => t.dueDate === today || t.status === TaskStatus.IN_PROGRESS),
+    () =>
+      tasks.filter(
+        (t) =>
+          t.dueDate === today ||
+          t.status === TaskStatus.IN_PROGRESS ||
+          t.status === TaskStatus.TODO
+      ),
     [tasks, today]
   );
-  const completedTodayTasksCount = useMemo(
-    () => todayTasks.filter((t) => t.status === TaskStatus.COMPLETED).length,
-    [todayTasks]
+  const pendingTasks = useMemo(
+    () => tasks.filter((t) => t.status !== TaskStatus.COMPLETED),
+    [tasks]
   );
-  const pendingTodayTasksCount = todayTasks.length - completedTodayTasksCount;
-  const tasksCompletionRate = todayTasks.length > 0
-    ? Math.round((completedTodayTasksCount / todayTasks.length) * 100)
-    : 0;
+  const completedTodayTasks = useMemo(
+    () =>
+      tasks.filter(
+        (t) =>
+          t.status === TaskStatus.COMPLETED &&
+          t.completedAt &&
+          t.completedAt.startsWith(today)
+      ),
+    [tasks, today]
+  );
+  const tasksCompletionRate =
+    todayTasks.length > 0
+      ? Math.round(
+          (todayTasks.filter((t) => t.status === TaskStatus.COMPLETED).length / todayTasks.length) *
+            100
+        )
+      : 0;
 
   const activeProjects = useMemo(
     () => projects.filter((p) => p.status === ProjectStatus.ACTIVE),
     [projects]
   );
 
-  // Next Calendar Event
-  const nextEvent = useMemo(() => {
-    const now = new Date(nowTime);
-    const currentTime = format(now, 'HH:mm');
-    const combined = [...calendarEvents, ...googleEvents];
-    const sorted = combined
-      .filter((e) => e.date > today || (e.date === today && (!e.startTime || e.startTime >= currentTime)))
-      .sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || '')));
-    return sorted[0] || null;
-  }, [calendarEvents, googleEvents, today, nowTime]);
+  // Build 30/31-day monthly progress grid from real habit logs, focus sessions, and check-ins
+  const monthCalendar = useMemo(() => {
+    const first = startOfMonth(now);
+    // Monday-first offset: Sun(0) -> 6, Mon(1) -> 0 ... Sat(6) -> 5
+    const leadingBlanks = (getDay(first) + 6) % 7;
 
-  // 7-day performance history
+    const habitDates = new Map<string, number>();
+    for (const log of habitLogs) {
+      if (log.completed) {
+        habitDates.set(log.date, (habitDates.get(log.date) || 0) + 1);
+      }
+    }
+    const sessionDates = new Set(sessions.map((s) => s.date));
+
+    const cells: {
+      day: number;
+      dateStr: string;
+      status: 'clean' | 'partial' | 'today' | 'future';
+    }[] = [];
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = format(new Date(now.getFullYear(), now.getMonth(), d), 'yyyy-MM-dd');
+      const isFuture = d > dayOfMonth;
+      const isCurrentDay = d === dayOfMonth;
+      const hCount = habitDates.get(dateStr) || 0;
+      const hasSession = sessionDates.has(dateStr);
+      const hasCheckin = Boolean(checkins[dateStr]);
+
+      let status: 'clean' | 'partial' | 'today' | 'future' = 'future';
+      if (isFuture) {
+        status = 'future';
+      } else if (isCurrentDay) {
+        status = hasCheckin || (activeHabits.length > 0 && hCount >= activeHabits.length) ? 'clean' : 'today';
+      } else if (hasCheckin || hCount >= Math.max(1, Math.ceil(activeHabits.length * 0.6)) || hasSession) {
+        status = 'clean';
+      } else if (hCount > 0) {
+        status = 'partial';
+      } else {
+        // Past day with no logs shows soft partial/missed dot
+        status = 'partial';
+      }
+      cells.push({ day: d, dateStr, status });
+    }
+
+    const cleanCount = cells.filter((c) => c.status === 'clean').length;
+    return { leadingBlanks, cells, cleanCount };
+  }, [now, daysInMonth, dayOfMonth, habitLogs, sessions, checkins, activeHabits.length]);
+
+  const monthPct = Math.round((dayOfMonth / daysInMonth) * 100);
+
+  // 7-day cumulative focus momentum for the area chart
   const weekHistory = useMemo(() => {
-    const list = [];
-    const todayObj = new Date();
+    const list: { dayLabel: string; dateStr: string; hours: number; doneTasks: number; cumulative: number }[] = [];
+    let running = 0;
     for (let i = 6; i >= 0; i--) {
-      const d = subDays(todayObj, i);
+      const d = subDays(now, i);
       const dateStr = format(d, 'yyyy-MM-dd');
-      const dayLabel = format(d, 'EEE');
-      const daySessions = sessions.filter((s) => s.date === dateStr);
-      const mins = daySessions.reduce((acc, s) => acc + s.duration, 0);
+      const mins = sessions.filter((s) => s.date === dateStr).reduce((acc, s) => acc + s.duration, 0);
       const hours = parseFloat((mins / 60).toFixed(1));
-      const doneTasks = tasks.filter((t) => {
-        if (!t.completedAt || t.status !== TaskStatus.COMPLETED) return false;
-        try {
-          return format(new Date(t.completedAt), 'yyyy-MM-dd') === dateStr;
-        } catch {
-          return false;
-        }
-      }).length;
-      list.push({ dayLabel, dateStr, hours, doneTasks });
+      running = parseFloat((running + hours).toFixed(1));
+      const doneTasks = tasks.filter(
+        (t) => t.status === TaskStatus.COMPLETED && t.completedAt?.startsWith(dateStr)
+      ).length;
+      list.push({
+        dayLabel: i === 0 ? 'Today' : format(d, 'EEE'),
+        dateStr,
+        hours,
+        doneTasks,
+        cumulative: running,
+      });
     }
     return list;
-  }, [sessions, tasks]);
+  }, [sessions, tasks, now]);
 
-  const weekFocusTotal = useMemo(
-    () => weekHistory.reduce((sum, d) => sum + d.hours, 0).toFixed(1),
-    [weekHistory]
-  );
-  const maxDayHours = useMemo(
-    () => Math.max(...weekHistory.map((d) => d.hours), 4),
-    [weekHistory]
-  );
+  const weekFocusTotal = weekHistory[weekHistory.length - 1]?.cumulative ?? 0;
+  const weekTasksDone = weekHistory.reduce((s, d) => s + d.doneTasks, 0);
+  const projectedMonthHours = Math.round((weekFocusTotal / 7) * daysInMonth * 10) / 10;
+
+  // Coming up events & dated tasks
+  const upcomingSchedule = useMemo(() => {
+    const nowCur = new Date(nowTime);
+    const currentTime = format(nowCur, 'HH:mm');
+    const combinedEvents = [...calendarEvents, ...googleEvents]
+      .filter((e) => e.date > today || (e.date === today && (!e.startTime || e.startTime >= currentTime)))
+      .map((e) => ({
+        id: e.id,
+        title: e.title,
+        subtitle: e.description || (e.date === today ? 'Today · Scheduled' : 'Calendar event'),
+        date: e.date,
+        rightLabel: e.startTime || 'All day',
+        path: '/calendar',
+      }));
+
+    const datedTasks = pendingTasks
+      .filter((t) => t.dueDate && t.dueDate >= today)
+      .map((t) => ({
+        id: `task-${t.id}`,
+        title: t.title,
+        subtitle: `${t.category} · ${t.priority}`,
+        date: t.dueDate!,
+        rightLabel: t.dueDate === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
+        path: '/tasks',
+      }));
+
+    return [...combinedEvents, ...datedTasks]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 4);
+  }, [calendarEvents, googleEvents, pendingTasks, today, nowTime]);
+
+  // Weekly 7-day habit strip for bottom of Daily Check-In card
+  const last7DaysStrip = useMemo(() => {
+    const out = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = subDays(now, i);
+      const dateStr = format(d, 'yyyy-MM-dd');
+      const done =
+        Boolean(checkins[dateStr]) ||
+        habitLogs.some((l) => l.date === dateStr && l.completed);
+      out.push({
+        label: format(d, 'EEEEE'),
+        dateStr,
+        done,
+        isToday: i === 0,
+      });
+    }
+    return out;
+  }, [now, checkins, habitLogs]);
 
   /* ------------------------------------------------------------------ *
-   * Widget Views
+   * Interactive Handlers (with Undo Toast & Micro-feedback)
    * ------------------------------------------------------------------ */
 
-  const renderWidget = (item: DashboardWidget, size: WidgetSize) => {
+  const handleDailyCheckin = async (mood: MoodChoice) => {
+    const previousMood = checkins[today] || null;
+    const nextMap = { ...checkins, [today]: mood };
+    setCheckins(nextMap);
+    saveCheckins(nextMap);
+
+    if (!previousMood) {
+      setStreakPop(true);
+      setTimeout(() => setStreakPop(false), 1400);
+    }
+
+    // Also sync gently to journal entry if none exists or update mood
+    try {
+      const existing = getJournalByDate(today);
+      await saveJournalEntry(
+        today,
+        existing?.content || `Daily check-in: feeling ${mood}.`,
+        mood,
+        existing?.tags || ['check-in']
+      );
+    } catch {}
+
+    setToast({
+      id: `checkin-${Date.now()}`,
+      message: `Checked in — day ${dayOfMonth} is logged (${mood}).`,
+      onUndo: () => {
+        const reverted = { ...loadCheckins() };
+        if (previousMood) {
+          reverted[today] = previousMood;
+        } else {
+          delete reverted[today];
+        }
+        setCheckins(reverted);
+        saveCheckins(reverted);
+      },
+    });
+  };
+
+  const handleCompleteTaskWithUndo = async (taskId: string, title: string, category: string) => {
+    try {
+      await completeTask(taskId);
+      setRecentCompleted((prev) => [
+        { id: taskId, title, category, time: format(new Date(), 'HH:mm') },
+        ...prev.filter((item) => item.id !== taskId),
+      ].slice(0, 6));
+      setJustCompletedDelta('+1 done');
+      setTimeout(() => setJustCompletedDelta(null), 1300);
+
+      setToast({
+        id: `done-${taskId}-${Date.now()}`,
+        message: `Completed "${title}".`,
+        onUndo: async () => {
+          await updateTask(taskId, { status: TaskStatus.TODO, completedAt: undefined });
+          setRecentCompleted((prev) => prev.filter((item) => item.id !== taskId));
+        },
+      });
+    } catch (err) {
+      console.error('Failed to complete task:', err);
+    }
+  };
+
+  const handleQuickAddTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickTaskTitle.trim();
+    if (!trimmed) return;
+    await addTask({
+      title: trimmed,
+      description: '',
+      priority: TaskPriority.MEDIUM,
+      category: TaskCategory.PERSONAL,
+      status: TaskStatus.TODO,
+      recurring: false,
+      dueDate: today,
+    });
+    setQuickTaskTitle('');
+    setQuickTaskOpen(false);
+    setToast({
+      id: `added-${Date.now()}`,
+      message: `Added "${trimmed}" to today's plan.`,
+    });
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Customize Grid Widget Renderer (Preserves Drag-and-Drop Mode)
+   * ------------------------------------------------------------------ */
+
+  const renderGridWidget = (item: DashboardWidget, _size: WidgetSize) => {
     switch (item.kind) {
       case 'performance':
         return (
-          <Shell
-            title="Weekly performance"
-            meta={<span className="font-mono">{weekFocusTotal}h total</span>}
-          >
+          <Shell title="Weekly momentum" meta={<span className="tabular-nums">{weekFocusTotal}h total</span>}>
             <div className="flex items-baseline justify-between mb-2">
-              <MetricNumber unit="hours focused this week">{weekFocusTotal}</MetricNumber>
-              <span className="text-[12px] text-muted-foreground font-mono">
-                {weekHistory.reduce((sum, d) => sum + d.doneTasks, 0)} tasks finished
-              </span>
+              <div className="font-display text-[28px] font-semibold tracking-tight text-foreground tabular-nums">
+                {weekFocusTotal} <span className="text-[13px] font-normal text-muted-foreground">hrs</span>
+              </div>
+              <span className="text-[12px] text-muted-foreground tabular-nums">{weekTasksDone} tasks done</span>
             </div>
-
-            {/* Precision 7-day slot bars */}
-            <div className="mt-auto flex h-14 items-end gap-2 pt-2 border-t border-border/30">
+            <div className="mt-auto flex h-14 items-end gap-2 pt-2 border-t border-border/50">
               {weekHistory.map((d, i) => {
-                const heightPct = Math.max(14, Math.round((d.hours / maxDayHours) * 100));
+                const maxH = Math.max(...weekHistory.map((w) => w.hours), 3);
+                const heightPct = Math.max(14, Math.round((d.hours / maxH) * 100));
                 const isCurrent = i === weekHistory.length - 1;
                 return (
-                  <div key={d.dateStr} className="group relative flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-5 text-[10px] font-mono text-foreground bg-popover px-1.5 py-0.5 rounded shadow-sm border border-border">
-                      {d.hours}h · {d.doneTasks}t
-                    </span>
+                  <div key={d.dateStr} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
                     <div
-                      className={`w-full rounded transition-all duration-300 ${
-                        isCurrent
-                          ? 'bg-primary shadow-sm'
-                          : d.hours > 0
-                          ? 'bg-foreground/20 hover:bg-foreground/35'
-                          : 'bg-foreground/5'
-                      }`}
-                      style={{ height: `${heightPct}%` }}
+                      className="w-full rounded-full transition-all duration-300"
+                      style={{
+                        height: `${heightPct}%`,
+                        background: isCurrent ? 'var(--primary)' : d.hours > 0 ? 'var(--color-moss)' : 'var(--color-moss-track)',
+                      }}
                     />
-                    <span className={`text-[11px] font-mono ${isCurrent ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>
-                      {d.dayLabel}
-                    </span>
+                    <span className="text-[10.5px] text-muted-foreground">{d.dayLabel.slice(0, 3)}</span>
                   </div>
                 );
               })}
             </div>
           </Shell>
         );
-
-      case 'calendar-event':
-        return (
-          <Shell
-            title="Upcoming schedule"
-            meta={
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate('/calendar');
-                }}
-                className="text-[11px] text-primary hover:underline flex items-center gap-1"
-              >
-                Calendar <ArrowRight size={11} />
-              </button>
-            }
-          >
-            {nextEvent ? (
-              <div className="flex flex-col justify-between h-full">
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary/10 text-primary border border-primary/20">
-                      {nextEvent.startTime || 'All day'}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground font-mono">
-                      {nextEvent.date === today ? 'Today' : nextEvent.date}
-                    </span>
-                  </div>
-                  <h4 className="text-[13.5px] font-medium text-foreground line-clamp-2 leading-snug">
-                    {nextEvent.title}
-                  </h4>
-                </div>
-
-                <div className="mt-auto pt-2 border-t border-border/30 flex items-center justify-between text-[11.5px] text-muted-foreground">
-                  <span className="truncate">{nextEvent.description || 'Google Calendar event'}</span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate('/calendar');
-                    }}
-                    className="p-1 rounded hover:bg-foreground/5 text-foreground"
-                    title="Open calendar"
-                  >
-                    <ExternalLink size={12} />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                <Calendar size={18} className="mb-1 opacity-50 text-blue-500" />
-                <span className="text-[12px] font-medium text-foreground">Schedule clear</span>
-                <span className="text-[11px]">No upcoming events today</span>
-              </div>
-            )}
-          </Shell>
-        );
-
-      case 'ambient-audio':
-        return (
-          <Shell
-            title="Focus soundscape"
-            meta={
-              <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                {activeSound ? (
-                  <span className="flex items-center gap-1 text-blue-500 font-medium">
-                    <Activity size={12} className="animate-pulse" /> Live
-                  </span>
-                ) : (
-                  'Standby'
-                )}
-              </span>
-            }
-          >
-            <div className="space-y-1.5 my-auto">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleSound('rain');
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12px] transition-colors border ${
-                  activeSound === 'rain'
-                    ? 'bg-blue-500/15 border-blue-500/30 text-blue-400 font-medium'
-                    : 'bg-foreground/[0.03] border-border/40 text-foreground hover:bg-foreground/5'
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <CloudRain size={13} className={activeSound === 'rain' ? 'text-blue-400' : 'text-muted-foreground'} />
-                  <span>Rain & Storm</span>
-                </span>
-                {activeSound === 'rain' ? <Square size={11} fill="currentColor" /> : <Play size={11} />}
-              </button>
-
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleSound('noise');
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12px] transition-colors border ${
-                  activeSound === 'noise'
-                    ? 'bg-blue-500/15 border-blue-500/30 text-blue-400 font-medium'
-                    : 'bg-foreground/[0.03] border-border/40 text-foreground hover:bg-foreground/5'
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <Volume2 size={13} className={activeSound === 'noise' ? 'text-blue-400' : 'text-muted-foreground'} />
-                  <span>Deep Brown Noise</span>
-                </span>
-                {activeSound === 'noise' ? <Square size={11} fill="currentColor" /> : <Play size={11} />}
-              </button>
-            </div>
-
-            <div className="mt-auto pt-2 border-t border-border/30 flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Offline Web Audio</span>
-              {spotifyPlaylistUrl && (
-                <a
-                  href={spotifyPlaylistUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex items-center gap-1 text-emerald-500 hover:underline"
-                >
-                  <Music size={11} /> Spotify
-                </a>
-              )}
-            </div>
-          </Shell>
-        );
-
-      case 'scratchpad':
-        return (
-          <Shell
-            title="Quick scratchpad"
-            meta={
-              scratchpadFeedback ? (
-                <span className="text-blue-500 font-medium">{scratchpadFeedback}</span>
-              ) : (
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {scratchpadText.length} chars
-                </span>
-              )
-            }
-          >
-            <div className="flex flex-col h-full gap-2">
-              <textarea
-                value={scratchpadText}
-                onChange={(e) => handleScratchpadChange(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-                placeholder="Type quick thoughts, phone numbers, or raw notes... Autosaves locally."
-                className="w-full flex-1 resize-none bg-transparent font-mono text-[12.5px] leading-relaxed text-foreground placeholder:text-muted-foreground/50 border-0 outline-none p-1"
-                rows={3}
-              />
-              <div className="flex items-center justify-between pt-2 border-t border-border/30">
-                <span className="text-[11px] text-muted-foreground">
-                  Press convert to send directly to your Task Inbox
-                </span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleConvertToTask();
-                  }}
-                  disabled={!scratchpadText.trim()}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors border border-border/50 disabled:opacity-40"
-                >
-                  <Plus size={12} />
-                  <span>Turn into Task</span>
-                </button>
-              </div>
-            </div>
-          </Shell>
-        );
-
       case 'focus-time':
         return (
-          <Shell
-            title="Focus session"
-            meta={<span className="font-mono">{todaySessions.length} logged</span>}
-          >
-            <MetricNumber unit="hrs today">{focusHoursToday}</MetricNumber>
-
+          <Shell title="Focus session" meta={<span className="tabular-nums">{todaySessions.length} logged</span>}>
+            <div className="font-display text-[28px] font-semibold tracking-tight text-foreground tabular-nums">
+              {focusHoursToday} <span className="text-[13px] font-normal text-muted-foreground">hrs today</span>
+            </div>
             <div className="mt-auto space-y-2">
-              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-                <span>Daily target (3h)</span>
-                <span className="font-mono">{Math.round((focusMinutesToday / 180) * 100)}%</span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-foreground/10 overflow-hidden">
+              <div className="progress-bar">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  className="progress-bar-fill"
                   style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 180) * 100))}%` }}
                 />
               </div>
@@ -745,433 +939,1178 @@ export default function DashboardPage() {
                   e.stopPropagation();
                   navigate('/focus');
                 }}
-                className="w-full flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3 text-[12px] font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors border border-border/60"
+                className="btn btn-secondary btn-sm w-full"
               >
-                <Timer size={13} className="text-primary" />
-                <span>Enter Focus Mode</span>
-                <ChevronRight size={13} className="opacity-60 ml-auto" />
+                <Timer size={13} />
+                Enter Focus Mode
               </button>
             </div>
           </Shell>
         );
-
       case 'tasks-progress':
         return (
-          <Shell
-            title="Task execution"
-            meta={<span className="font-mono">{completedTodayTasksCount}/{todayTasks.length}</span>}
-          >
-            <MetricNumber unit="completed">{tasksCompletionRate}%</MetricNumber>
-
+          <Shell title="Task execution" meta={<span className="tabular-nums">{tasksCompletionRate}%</span>}>
+            <div className="font-display text-[28px] font-semibold tracking-tight text-foreground tabular-nums">
+              {pendingTasks.length} <span className="text-[13px] font-normal text-muted-foreground">open</span>
+            </div>
             <div className="mt-auto space-y-2">
-              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-                <span>Pending today</span>
-                <span className="font-mono">{pendingTodayTasksCount} tasks</span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-foreground/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-500"
-                  style={{ width: `${tasksCompletionRate}%` }}
-                />
+              <div className="progress-bar">
+                <div className="progress-bar-fill" style={{ width: `${tasksCompletionRate}%` }} />
               </div>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   navigate('/tasks');
                 }}
-                className="w-full flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3 text-[12px] font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors border border-border/60"
+                className="btn btn-secondary btn-sm w-full"
               >
-                <CheckSquare size={13} className="text-primary" />
-                <span>Task Board</span>
-                <ChevronRight size={13} className="opacity-60 ml-auto" />
+                <CheckSquare size={13} />
+                Open Tasks
               </button>
             </div>
           </Shell>
         );
-
       case 'daily-habits':
         return (
           <Shell
             title="Daily habits"
             meta={
-              <span className="flex items-center gap-1 font-mono text-amber-500 text-[11px]">
-                <Flame size={12} fill="currentColor" /> {longestStreak}d
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Flame size={12} /> {displayedStreak}d
               </span>
             }
           >
-            <MetricNumber unit="completed">{habitsCompletedToday}/{activeHabits.length}</MetricNumber>
-
-            <div className="mt-auto space-y-1.5">
-              <div className="flex flex-col gap-1">
-                {activeHabits.slice(0, 3).map((h) => {
-                  const isDone = habitLogs.some((l) => l.habitId === h.id && l.date === today && l.completed);
-                  return (
-                    <div
-                      key={h.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleHabitDay(h.id, today);
-                      }}
-                      className="flex items-center justify-between gap-2 p-1 rounded-md hover:bg-foreground/5 cursor-pointer transition-colors text-[12px]"
-                    >
-                      <span className="truncate text-foreground flex items-center gap-1.5">
-                        <span
-                          className={`size-3.5 rounded flex items-center justify-center border text-[9px] transition-colors ${
-                            isDone
-                              ? 'bg-primary border-primary text-white'
-                              : 'border-border/80 text-transparent hover:border-foreground/50'
-                          }`}
-                        >
-                          <Check size={10} strokeWidth={3} />
-                        </span>
-                        <span className={isDone ? 'line-through text-muted-foreground' : ''}>{h.name}</span>
-                      </span>
-                      <span className="text-[11px] font-mono text-muted-foreground">{getStreak(h.id)}d</span>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="font-display text-[26px] font-semibold text-foreground tabular-nums">
+              {habitsCompletedToday}/{activeHabits.length}
+            </div>
+            <div className="mt-auto space-y-1">
+              {activeHabits.slice(0, 3).map((h) => {
+                const isDone = habitLogs.some((l) => l.habitId === h.id && l.date === today && l.completed);
+                return (
+                  <div
+                    key={h.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleHabitDay(h.id, today);
+                    }}
+                    className="flex items-center justify-between gap-2 py-1 px-1.5 rounded-lg hover:bg-[var(--color-bg-hover)] cursor-pointer text-[12.5px]"
+                  >
+                    <span className={isDone ? 'line-through text-muted-foreground truncate' : 'truncate'}>
+                      {h.name}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">{getStreak(h.id)}d</span>
+                  </div>
+                );
+              })}
             </div>
           </Shell>
         );
-
-      case 'data-sync': {
-        const hasNotion = Boolean(notionApiKey);
-        const hasMicrosoft = Boolean(microsoftAccessToken);
-        const activeCount = (hasNotion ? 1 : 0) + (hasMicrosoft ? 1 : 0);
-
+      case 'calendar-event':
         return (
-          <Shell
-            title="Integrations & Sync"
-            meta={<span className="font-mono text-[11px] text-muted-foreground">{activeCount} connected</span>}
-          >
-            <MetricNumber unit="services">{activeCount > 0 ? `${activeCount} Active` : 'Offline'}</MetricNumber>
-
-            <div className="mt-auto space-y-1.5">
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-muted-foreground">Notion database</span>
-                <span className={`font-mono text-[11px] ${hasNotion ? 'text-primary' : 'text-muted-foreground'}`}>
-                  {hasNotion ? 'Active' : 'Unconfigured'}
-                </span>
+          <Shell title="Coming up">
+            {upcomingSchedule[0] ? (
+              <div className="my-auto">
+                <div className="text-[11px] text-muted-foreground mb-1">{upcomingSchedule[0].date}</div>
+                <div className="text-[14px] font-semibold text-foreground">{upcomingSchedule[0].title}</div>
+                <div className="text-[12px] text-muted-foreground mt-1">{upcomingSchedule[0].rightLabel}</div>
               </div>
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-muted-foreground">Microsoft To Do</span>
-                <span className={`font-mono text-[11px] ${hasMicrosoft ? 'text-primary' : 'text-muted-foreground'}`}>
-                  {hasMicrosoft ? 'Active' : 'Unconfigured'}
-                </span>
-              </div>
-
-              {syncFeedback && (
-                <div className="text-[11px] font-mono text-primary truncate pt-0.5">
-                  {syncFeedback}
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-1">
+            ) : (
+              <div className="my-auto text-[12.5px] text-muted-foreground">Schedule clear today.</div>
+            )}
+          </Shell>
+        );
+      case 'ambient-audio':
+        return (
+          <Shell title="Focus soundscape" meta={activeSound ? 'Live' : 'Standby'}>
+            <div className="space-y-1.5 my-auto">
+              {(['rain', 'noise'] as const).map((preset) => (
                 <button
+                  key={preset}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleQuickSync();
+                    toggleSound(preset);
                   }}
-                  disabled={isSyncing}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-2 text-[12px] font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors border border-border/60 disabled:opacity-50"
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12px] border cursor-pointer transition-colors ${
+                    activeSound === preset
+                      ? 'bg-[var(--color-accent-soft)] border-primary/30 text-foreground font-medium'
+                      : 'bg-muted/60 border-border text-foreground hover:bg-muted'
+                  }`}
                 >
-                  <RefreshCw size={12} className={isSyncing ? 'animate-spin text-primary' : ''} />
-                  <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+                  <span>{preset === 'rain' ? 'Rain & Storm' : 'Deep Brown Noise'}</span>
+                  {activeSound === preset ? <Square size={11} /> : <Play size={11} />}
                 </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openIntegrationsModal();
-                  }}
-                  className="rounded-lg py-1.5 px-2 text-[12px] font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors border border-border/60"
-                  title="Configure Keys"
-                >
-                  Keys
-                </button>
-              </div>
+              ))}
             </div>
+          </Shell>
+        );
+      case 'scratchpad':
+        return (
+          <Shell title="Quick scratchpad" meta={<span className="tabular-nums">{scratchpadText.length} chars</span>}>
+            <textarea
+              value={scratchpadText}
+              onChange={(e) => handleScratchpadChange(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              placeholder="Capture a quick note..."
+              className="w-full flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-foreground placeholder:text-muted-foreground border-0 outline-none"
+              rows={3}
+            />
+          </Shell>
+        );
+      case 'data-sync': {
+        const activeCount = (notionApiKey ? 1 : 0) + (microsoftAccessToken ? 1 : 0);
+        return (
+          <Shell title="Sync & Data" meta={`${activeCount} active`}>
+            <div className="text-[13px] text-muted-foreground my-auto">
+              {activeCount > 0 ? 'Connected to Notion / Microsoft To Do.' : 'Connect Notion or Microsoft To Do.'}
+            </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleQuickSync();
+              }}
+              className="btn btn-secondary btn-sm w-full mt-2"
+            >
+              <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
+              {isSyncing ? 'Syncing...' : 'Sync Now'}
+            </button>
           </Shell>
         );
       }
-
       case 'today-tasks':
         return (
-          <Shell
-            title="Today's priorities"
-            meta={
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate('/tasks');
-                }}
-                className="text-[11px] text-primary hover:underline flex items-center gap-1"
-              >
-                Board <ArrowRight size={11} />
-              </button>
-            }
-          >
-            <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1">
-              {todayTasks.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center p-4 text-muted-foreground text-[12px]">
-                  <CheckSquare size={18} className="mb-1 opacity-40" />
-                  <span>No tasks due today. Everything clear!</span>
+          <Shell title="Today's priorities" meta={`${pendingTasks.length} open`}>
+            <div className="space-y-1.5 overflow-y-auto">
+              {pendingTasks.slice(0, 3).map((t) => (
+                <div
+                  key={t.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCompleteTaskWithUndo(t.id, t.title, t.category);
+                  }}
+                  className="flex items-center justify-between gap-2 p-2 rounded-xl bg-muted/50 hover:bg-muted cursor-pointer text-[12.5px]"
+                >
+                  <span className="truncate font-medium">{t.title}</span>
+                  <span className="text-[11px] text-muted-foreground capitalize">{t.priority}</span>
                 </div>
-              ) : (
-                todayTasks.slice(0, 4).map((t) => {
-                  const isDone = t.status === TaskStatus.COMPLETED;
-                  return (
-                    <div
-                      key={t.id}
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        try {
-                          if (isDone) {
-                            await updateTask(t.id, { status: TaskStatus.TODO, completedAt: undefined });
-                          } else {
-                            await completeTask(t.id);
-                          }
-                        } catch (err: any) {
-                          console.error('Failed to update task status:', err);
-                        }
-                      }}
-                      className="group flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-foreground/5 cursor-pointer border border-border/30 transition-all text-[12.5px]"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`size-4 rounded flex items-center justify-center border text-[10px] shrink-0 transition-colors ${
-                            isDone
-                              ? 'bg-primary border-primary text-white'
-                              : 'border-border/80 text-transparent group-hover:border-foreground/50'
-                          }`}
-                        >
-                          <Check size={11} strokeWidth={3} />
-                        </span>
-                        <span className={`truncate font-medium text-foreground ${isDone ? 'line-through text-muted-foreground' : ''}`}>
-                          {t.title}
-                        </span>
-                      </div>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase ${
-                          t.priority === TaskPriority.URGENT
-                            ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30'
-                            : t.priority === TaskPriority.HIGH
-                            ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
-                            : 'bg-foreground/5 text-muted-foreground border border-border/50'
-                        }`}
-                      >
-                        {t.priority}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
+              ))}
             </div>
           </Shell>
         );
-
       case 'active-projects':
         return (
-          <Shell
-            title="Active projects"
-            meta={
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate('/projects');
-                }}
-                className="text-[11px] text-blue-500 hover:underline flex items-center gap-1"
-              >
-                All ({activeProjects.length}) <ArrowRight size={11} />
-              </button>
-            }
-          >
-            <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1">
-              {activeProjects.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center p-4 text-muted-foreground text-[12px]">
-                  <FolderKanban size={18} className="mb-1 opacity-40" />
-                  <span>No active projects</span>
+          <Shell title="Active projects" meta={`${activeProjects.length}`}>
+            <div className="space-y-2 my-auto">
+              {activeProjects.slice(0, 2).map((p) => (
+                <div key={p.id}>
+                  <div className="flex justify-between text-[12px] mb-1">
+                    <span className="truncate font-medium">{p.title}</span>
+                    <span className="tabular-nums text-muted-foreground">{p.progress || 0}%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-bar-fill" style={{ width: `${p.progress || 0}%` }} />
+                  </div>
                 </div>
-              ) : (
-                activeProjects.slice(0, 3).map((p) => {
-                  const progress = p.progress || 0;
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate('/projects');
-                      }}
-                      className="p-2 rounded-lg bg-foreground/[0.02] hover:bg-foreground/5 border border-border/40 cursor-pointer transition-colors"
-                    >
-                      <div className="flex items-center justify-between text-[12px] font-medium text-foreground mb-1">
-                        <span className="truncate">{p.title}</span>
-                        <span className="font-mono text-muted-foreground text-[11px]">{progress}%</span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-foreground/10 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-blue-500 transition-all duration-500"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+              ))}
             </div>
           </Shell>
         );
-
-      case 'weather': {
-        const WeatherIcon =
-          weather?.code === 0
-            ? Sun
-            : [1, 2, 3].includes(weather?.code ?? -1)
-            ? Cloud
-            : [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(weather?.code ?? -1)
-            ? CloudRain
-            : [71, 73, 75, 77, 85, 86].includes(weather?.code ?? -1)
-            ? CloudSnow
-            : [95, 96, 99].includes(weather?.code ?? -1)
-            ? CloudLightning
-            : Sun;
-
+      case 'weather':
         return (
-          <Shell
-            title="Local atmosphere"
-            meta={<span className="text-[11px] font-mono text-muted-foreground">Dushanbe</span>}
-          >
-            <div className="flex items-center justify-between my-auto">
-              <MetricNumber unit="°C">{weather ? weather.temp : '--'}</MetricNumber>
-              <div className="size-9 rounded-lg bg-foreground/5 border border-border/50 flex items-center justify-center text-amber-500">
-                <WeatherIcon size={20} />
-              </div>
+          <Shell title="Local atmosphere" meta="Dushanbe">
+            <div className="font-display text-[28px] font-semibold tabular-nums my-auto">
+              {weather ? `${weather.temp}°C` : '--'}
             </div>
-
-            <div className="mt-auto pt-2 border-t border-border/30 text-[12px] text-muted-foreground flex justify-between">
-              <span>Condition</span>
-              <span className="font-medium text-foreground">{weather ? weather.text : 'Updating...'}</span>
-            </div>
+            <div className="text-[12px] text-muted-foreground">{weather ? weather.text : 'Updating...'}</div>
           </Shell>
         );
-      }
-
       case 'mindset':
         return (
-          <Shell
-            title="Daily mindset"
-            meta={<span className="text-[11px] font-mono text-muted-foreground">{randomQuote.category}</span>}
-          >
-            <div className="flex flex-col justify-center h-full py-1">
-              <blockquote className="text-[13px] font-normal leading-relaxed text-foreground italic line-clamp-3">
-                "{randomQuote.text}"
-              </blockquote>
-              <div className="mt-2 text-[11px] font-mono text-muted-foreground text-right">
-                — {randomQuote.author}
-              </div>
-            </div>
+          <Shell title="Daily mindset">
+            <p className="text-[12.5px] leading-relaxed text-foreground line-clamp-3 my-auto">
+              "{randomQuote.text}"
+            </p>
+            <div className="text-[11px] text-muted-foreground text-right">— {randomQuote.author}</div>
           </Shell>
         );
-
-      default:
-        return <div>Widget {item.id}</div>;
     }
   };
 
+  const WeatherIcon =
+    weather?.code === 0
+      ? Sun
+      : [1, 2, 3].includes(weather?.code ?? -1)
+        ? Cloud
+        : [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(weather?.code ?? -1)
+          ? CloudRain
+          : [71, 73, 75, 77, 85, 86].includes(weather?.code ?? -1)
+            ? CloudSnow
+            : [95, 96, 99].includes(weather?.code ?? -1)
+              ? CloudLightning
+              : Sun;
+
   return (
-    <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-5 pb-12 antialiased">
-      {/* ── Top Executive Header Bar ── */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/40 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono bg-primary/10 text-primary border border-primary/20 font-medium">
-              <Zap size={10} fill="currentColor" /> {format(new Date(), 'EEEE, MMMM d')}
-            </span>
-            <span className="text-xs text-muted-foreground font-mono">
-              Industrial Precision OS
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground">
-            Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}
+    <div className="w-full max-w-[1220px] mx-auto flex flex-col gap-6 pb-16">
+      {/* ── Hero Context Header (Unslop: Period & context instead of generic greeting) ── */}
+      <header className="flex flex-wrap items-end justify-between gap-4 pt-1">
+        <div className="min-w-0">
+          <h1 className="font-display text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-[1.15] text-foreground">
+            {monthName} {now.getFullYear()}
           </h1>
-          <p className="text-[13px] text-muted-foreground mt-0.5">
-            You have <strong className="text-foreground font-medium">{pendingTodayTasksCount}</strong> tasks pending and{' '}
-            <strong className="text-foreground font-medium">{activeHabits.length - habitsCompletedToday}</strong> habits remaining today.
+          <p className="text-[13.5px] text-muted-foreground mt-1 leading-relaxed max-w-[65ch] tabular-nums">
+            Day <strong className="font-medium text-foreground">{dayOfMonth}</strong> of {daysInMonth}
+            {displayedStreak > 0 ? (
+              <>
+                {' '}· <strong className="font-medium text-foreground">{displayedStreak}</strong> active {displayedStreak === 1 ? 'day' : 'days'} in a row
+              </>
+            ) : null}
+            {' '}· {todayMood ? `Logged as ${todayMood}` : 'Daily check-in pending'}
           </p>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Hero Actions */}
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
-            onClick={() => setEditable(!editable)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors border ${
-              editable
-                ? 'bg-primary text-white border-primary shadow-sm'
-                : 'bg-card text-foreground hover:bg-muted border-border'
-            }`}
+            onClick={() => setQuickTaskOpen((v) => !v)}
+            className="btn btn-secondary"
+            style={{ height: 40, padding: '0 18px' }}
           >
-            <Settings size={13} />
-            <span>{editable ? 'Done Rearranging' : 'Customize Layout'}</span>
-          </button>
-
-          {editable && (
-            <button
-              onClick={resetLayout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-card text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-colors"
-              title="Reset layout to default"
-            >
-              <RefreshCw size={13} />
-              <span>Reset</span>
-            </button>
-          )}
-
-          <button
-            onClick={openIntegrationsModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-card text-foreground hover:bg-muted border border-border transition-colors"
-          >
-            <CheckSquare size={13} />
-            <span>Integrations</span>
+            <Plus size={14} />
+            <span>Add task</span>
           </button>
 
           <button
-            onClick={() => navigate('/focus')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-medium bg-primary hover:opacity-90 text-white transition-all shadow-sm"
+            onClick={() => {
+              if (todayMood) {
+                navigate('/focus');
+              } else {
+                handleDailyCheckin('great');
+              }
+            }}
+            className="btn btn-primary"
+            style={{ height: 40, padding: '0 20px' }}
           >
-            <Timer size={13} fill="currentColor" />
-            <span>Start Focus</span>
+            {todayMood ? <Timer size={14} /> : <CheckCircle2 size={15} />}
+            <span>{todayMood ? 'Start focus' : 'Check in'}</span>
           </button>
         </div>
       </header>
 
-      {/* ── Edit Mode Helper ── */}
-      {editable && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-[12.5px]">
-          <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-primary animate-pulse" />
-            <span>Drag tiles to rearrange your dashboard. Positions save automatically.</span>
-          </div>
-          <button
-            onClick={() => setEditable(false)}
-            className="text-[12px] font-medium underline underline-offset-2 hover:opacity-80"
+      {/* Inline Smooth Quick-Log Drawer */}
+      <AnimatePresence>
+        {quickTaskOpen && (
+          <motion.form
+            onSubmit={handleQuickAddTask}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px) scale(0.99)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px) scale(1)' }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px) scale(0.99)' }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="tendly-card p-4 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
           >
-            Done
-          </button>
-        </div>
-      )}
+            <input
+              type="text"
+              value={quickTaskTitle}
+              onChange={(e) => setQuickTaskTitle(e.target.value)}
+              placeholder="Task title"
+              autoFocus
+              className="input flex-1"
+            />
+            <div className="flex items-center gap-2">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={!quickTaskTitle.trim()}>
+                <Plus size={13} /> Add task
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickTaskOpen(false)}
+                className="btn btn-ghost btn-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
 
-      {/* ── Precision Draggable Widget Grid ── */}
-      <section aria-label="Executive Dashboard Grid" className="w-full">
-        <DraggableWidgetGrid
-          items={widgets}
-          editable={editable}
-          onChange={handleWidgetsChange}
-          renderItem={(item, size) => renderWidget(item as DashboardWidget, size)}
-          maxColumns={4}
-          cellSize={220}
-          gap={14}
-          radius={18}
+      {/* ── Sliding Pill Tabs (Mirrors "Rules | Calendar | Waiting list 3" from video) ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PillTabs<DashboardTab>
+          activeId={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'overview', label: 'Overview' },
+            { id: 'plan', label: 'Plan & Focus', count: pendingTasks.length },
+            { id: 'customize', label: 'Customize Grid' },
+          ]}
         />
-      </section>
+
+        {activeTab === 'customize' && (
+          <div className="flex items-center gap-2">
+            <button onClick={() => setEditable((v) => !v)} className="btn btn-secondary btn-sm">
+              {editable ? 'Lock Layout' : 'Unlock Dragging'}
+            </button>
+            <button onClick={resetLayout} className="btn btn-ghost btn-sm">
+              <RefreshCw size={12} /> Reset
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ── Tab Content ── */}
+      <AnimatePresence mode="wait">
+        {activeTab === 'overview' && (
+          <motion.div
+            key="tab-overview"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="flex flex-col gap-5"
+          >
+            {/* ── ROW 1: Asymmetric 7:5 Bento (Monthly Progress + Weekly Momentum Chart) ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Left Wide Hero Card: MONTHLY PROGRESS (mirrors CHALLENGE PROGRESS) */}
+              <section className="lg:col-span-7 tendly-card p-6 sm:p-7 flex flex-col justify-between gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
+                  {/* Left Metric Column */}
+                  <div className="sm:col-span-5 flex flex-col gap-5">
+                    <div>
+                      <span className="section-label">Monthly progress</span>
+                      <div className="mt-2.5 flex items-baseline gap-1.5 font-display">
+                        <span className="text-[20px] font-medium text-foreground">Day</span>
+                        <AnimatedNumber
+                          value={dayOfMonth}
+                          className="text-[40px] font-semibold tracking-[-0.03em] leading-none text-foreground"
+                        />
+                        <span className="text-[19px] text-muted-foreground font-normal tabular-nums">
+                          / {daysInMonth}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Moss Progress Bar */}
+                    <div className="flex items-center gap-3">
+                      <div className="progress-bar flex-1 h-2">
+                        <motion.div
+                          className="progress-bar-fill"
+                          initial={{ width: 0 }}
+                          animate={{ width: `${monthPct}%` }}
+                          transition={{ duration: reduceMotion ? 0.1 : 0.7, ease: [0.23, 1, 0.32, 1] }}
+                        />
+                      </div>
+                      <span className="text-[12px] font-semibold text-foreground tabular-nums">
+                        {monthPct}%
+                      </span>
+                    </div>
+
+                    {/* Best Streak + Days To Go */}
+                    <div className="flex items-center gap-5 pt-2">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="size-11 rounded-full flex items-center justify-center shrink-0"
+                          style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
+                        >
+                          <Flame size={19} />
+                        </div>
+                        <div>
+                          <div className="font-display text-[18px] font-semibold text-foreground leading-tight tabular-nums">
+                            <AnimatedNumber value={displayedStreak} suffix=" days" />
+                          </div>
+                          <div className="text-[12px] text-muted-foreground mt-0.5">
+                            Best streak
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pl-2 border-l border-border">
+                        <div className="font-display text-[18px] font-semibold text-foreground leading-tight tabular-nums">
+                          {daysLeft}
+                        </div>
+                        <div className="text-[12px] text-muted-foreground mt-0.5">Days remaining</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 30/31-Day Circular Calendar Grid */}
+                  <div className="sm:col-span-7">
+                    <div className="grid grid-cols-7 gap-2 text-center mb-2.5">
+                      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[11px] font-semibold text-muted-foreground"
+                        >
+                          {d}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-2">
+                      {Array.from({ length: monthCalendar.leadingBlanks }).map((_, i) => (
+                        <div key={`blank-${i}`} className="aspect-square" />
+                      ))}
+                      {monthCalendar.cells.map((cell, idx) => {
+                        const isClean = cell.status === 'clean';
+                        const isPartial = cell.status === 'partial';
+                        const isTodayCell = cell.status === 'today';
+                        const isFuture = cell.status === 'future';
+
+                        return (
+                          <motion.div
+                            key={cell.dateStr}
+                            initial={
+                              reduceMotion
+                                ? { opacity: 1 }
+                                : { opacity: 0, transform: 'scale(0.92)' }
+                            }
+                            animate={{ opacity: 1, transform: 'scale(1)' }}
+                            transition={{
+                              delay: reduceMotion ? 0 : Math.min(idx * 0.015, 0.36),
+                              duration: 0.22,
+                              ease: [0.23, 1, 0.32, 1],
+                            }}
+                            title={`${cell.dateStr} — ${cell.status}`}
+                            className="aspect-square flex items-center justify-center"
+                          >
+                            {isClean ? (
+                              <motion.span
+                                layout
+                                className="size-8 sm:size-9 rounded-full flex items-center justify-center shadow-xs"
+                                style={{
+                                  background: 'var(--primary)',
+                                  color: 'var(--primary-foreground)',
+                                }}
+                              >
+                                <Check size={14} strokeWidth={2.8} />
+                              </motion.span>
+                            ) : isPartial ? (
+                              <span
+                                className="size-8 sm:size-9 rounded-full flex items-center justify-center"
+                                style={{ background: 'var(--color-amber-soft)' }}
+                              >
+                                <span
+                                  className="size-2 rounded-full"
+                                  style={{ background: 'var(--color-amber-ink)' }}
+                                />
+                              </span>
+                            ) : isTodayCell ? (
+                              <button
+                                onClick={() => handleDailyCheckin('great')}
+                                title="Click to check in today"
+                                className="size-8 sm:size-9 rounded-full flex items-center justify-center text-[12px] font-semibold tabular-nums cursor-pointer transition-transform duration-150 active:scale-[0.93]"
+                                style={{
+                                  border: '2px solid var(--primary)',
+                                  boxShadow: '0 0 0 3px var(--color-accent-soft)',
+                                  color: 'var(--color-text-primary)',
+                                  background: 'var(--color-bg-card)',
+                                }}
+                              >
+                                {cell.day}
+                              </button>
+                            ) : (
+                              <span
+                                className="size-8 sm:size-9 rounded-full flex items-center justify-center text-[11.5px] tabular-nums"
+                                style={{
+                                  border: '1px solid var(--color-border)',
+                                  color: isFuture
+                                    ? 'var(--color-text-muted)'
+                                    : 'var(--color-text-secondary)',
+                                }}
+                              >
+                                {cell.day}
+                              </span>
+                            )}
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Legend */}
+                <div className="flex flex-wrap items-center gap-5 pt-4 border-t border-border/70 text-[12px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="size-2.5 rounded-full" style={{ background: 'var(--primary)' }} />
+                    Clean
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="size-2.5 rounded-full border-2"
+                      style={{
+                        borderColor: 'var(--color-amber-ink)',
+                        background: 'var(--color-amber-soft)',
+                      }}
+                    />
+                    Partial
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="size-2.5 rounded-full border-2"
+                      style={{ borderColor: 'var(--primary)' }}
+                    />
+                    Today
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="size-2.5 rounded-full border"
+                      style={{ borderColor: 'var(--color-border-light)' }}
+                    />
+                    To come
+                  </span>
+                </div>
+              </section>
+
+              {/* Right Hero Card: MOMENTUM & FOCUS (mirrors MONEY KEPT chart card) */}
+              <section className="lg:col-span-5 tendly-card p-6 sm:p-7 flex flex-col justify-between gap-4">
+                <div>
+                  <span className="section-label">Focus momentum</span>
+                  <div className="mt-2 font-display text-[36px] font-semibold tracking-[-0.03em] leading-none text-foreground">
+                    <AnimatedNumber value={weekFocusTotal} decimals={1} suffix=" hrs" />
+                  </div>
+                  <p className="text-[12.5px] text-muted-foreground mt-1.5">
+                    Deep work logged across your last 7 days vs target pace
+                  </p>
+                </div>
+
+                <div className="my-1">
+                  <MomentumAreaChart
+                    data={weekHistory.map((d) => ({ label: d.dayLabel, cumulative: d.cumulative }))}
+                    goalTotal={Math.max(14, weekFocusTotal * 1.15)}
+                  />
+                </div>
+
+                {/* Two Recessed Warm-Stone Sub-Tiles (Concentric radius r_inner = 20 - 8 = 12px, 16px padding) */}
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="tendly-subtile p-4">
+                    <div className="text-[11.5px] text-muted-foreground">Monthly pace</div>
+                    <div className="font-display text-[18px] font-semibold text-foreground mt-0.5 tabular-nums">
+                      <AnimatedNumber value={projectedMonthHours} decimals={1} suffix="h" />
+                    </div>
+                  </div>
+                  <div className="tendly-subtile p-4">
+                    <div className="text-[11.5px] text-muted-foreground">Clean days</div>
+                    <div className="font-display text-[18px] font-semibold text-foreground mt-0.5 tabular-nums">
+                      {monthCalendar.cleanCount} of {dayOfMonth}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* ── ROW 2: 3-Column Equal Bento (Today's Focus · Daily Check-In · Coming Up) ── */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* Card 3: TODAY'S FOCUS (mirrors WHAT YOU'RE SKIPPING) */}
+              <section className="tendly-card p-6 flex flex-col justify-between gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="section-label">Today&apos;s priorities</span>
+                  <button
+                    onClick={() => navigate('/tasks')}
+                    className="text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  >
+                    All tasks
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-3.5 flex-1">
+                  {pendingTasks.length === 0 ? (
+                    <div className="my-auto py-8 text-center">
+                      <div
+                        className="size-10 rounded-full mx-auto mb-2.5 flex items-center justify-center"
+                        style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
+                      >
+                        <Check size={18} />
+                      </div>
+                      <div className="text-[14px] font-medium text-foreground">All caught up</div>
+                      <p className="text-[12px] text-muted-foreground mt-0.5">
+                        Nothing pending for today.
+                      </p>
+                    </div>
+                  ) : (
+                    pendingTasks.slice(0, 4).map((t, idx) => {
+                      const palette = PASTEL_ICON_STYLES[idx % PASTEL_ICON_STYLES.length];
+                      const barWidth =
+                        t.priority === TaskPriority.URGENT
+                          ? 92
+                          : t.priority === TaskPriority.HIGH
+                            ? 72
+                            : t.priority === TaskPriority.MEDIUM
+                              ? 48
+                              : 28;
+                      return (
+                        <button
+                          key={t.id}
+                          onClick={() => handleCompleteTaskWithUndo(t.id, t.title, t.category)}
+                          className="group w-full text-left flex items-center gap-3 p-1.5 -mx-1.5 rounded-2xl hover:bg-[var(--color-bg-hover)] cursor-pointer transition-colors active:scale-[0.99]"
+                        >
+                          <span
+                            className="size-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
+                            style={{ background: palette.bg, color: palette.fg }}
+                          >
+                            <CheckSquare size={16} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[13.5px] font-medium text-foreground truncate">
+                                {t.title}
+                              </span>
+                              <span className="text-[11.5px] font-semibold text-foreground capitalize shrink-0">
+                                {t.priority}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5 mt-1.5">
+                              <span className="text-[11px] text-muted-foreground capitalize truncate max-w-[90px]">
+                                {t.category}
+                              </span>
+                              <div className="progress-bar flex-1 h-1.5">
+                                <div className="progress-bar-fill" style={{ width: `${barWidth}%` }} />
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* Card 4: DAILY CHECK-IN (exact mirror of video's interactive Daily Check-In) */}
+              <section className="tendly-card p-6 flex flex-col justify-between gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="section-label">Daily check-in</span>
+                    <p className="text-[13px] text-muted-foreground mt-1">
+                      How is your day going?
+                    </p>
+                  </div>
+
+                  {/* Streak Badge with floating +1 day pop animation */}
+                  <div className="relative">
+                    <AnimatePresence>
+                      {streakPop && (
+                        <motion.span
+                          initial={{ opacity: 0, transform: 'translateY(6px) scale(0.9)' }}
+                          animate={{ opacity: 1, transform: 'translateY(-18px) scale(1)' }}
+                          exit={{ opacity: 0, transform: 'translateY(-28px) scale(0.95)' }}
+                          transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+                          className="absolute -top-2 right-0 text-[12px] font-bold whitespace-nowrap pointer-events-none"
+                          style={{ color: 'var(--color-moss)' }}
+                        >
+                          +1 day
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    <motion.div
+                      animate={streakPop && !reduceMotion ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                      transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold tabular-nums"
+                      style={{
+                        background: 'var(--color-accent-soft)',
+                        color: 'var(--color-text-primary)',
+                      }}
+                    >
+                      <Flame size={14} style={{ color: 'var(--primary)' }} />
+                      <AnimatedNumber value={displayedStreak} duration={360} />
+                    </motion.div>
+                  </div>
+                </div>
+
+                {/* 3 Tactile Mood Tiles: Great / Okay / Tough */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  {(
+                    [
+                      { id: 'great' as const, label: 'Great', Icon: Smile },
+                      { id: 'okay' as const, label: 'Okay', Icon: Meh },
+                      { id: 'tough' as const, label: 'Tough', Icon: Frown },
+                    ]
+                  ).map(({ id, label, Icon }) => {
+                    const selected = todayMood === id;
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => handleDailyCheckin(id)}
+                        className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-2xl border cursor-pointer transition-all duration-150 active:scale-[0.96]"
+                        style={{
+                          background: selected ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
+                          borderColor: selected ? 'var(--primary)' : 'var(--color-border)',
+                        }}
+                      >
+                        <span
+                          className="size-9 rounded-full flex items-center justify-center transition-colors duration-150"
+                          style={{
+                            background: selected ? 'var(--primary)' : 'transparent',
+                            color: selected ? 'var(--primary-foreground)' : 'var(--color-text-primary)',
+                          }}
+                        >
+                          <Icon size={22} />
+                        </span>
+                        <span
+                          className="text-[12.5px] font-medium"
+                          style={{
+                            color: selected ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                          }}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Weekly M T W T F S S mini rhythm strip */}
+                <div className="pt-3 border-t border-border/70 grid grid-cols-7 gap-1 text-center">
+                  {last7DaysStrip.map((d) => (
+                    <div key={d.dateStr} className="flex flex-col items-center gap-1.5">
+                      <span className="text-[10.5px] font-medium text-muted-foreground">
+                        {d.label}
+                      </span>
+                      <span
+                        className="size-5 rounded-full flex items-center justify-center transition-colors duration-200"
+                        style={{
+                          background: d.done ? 'var(--primary)' : 'var(--color-bg-tertiary)',
+                          color: d.done ? 'var(--primary-foreground)' : 'transparent',
+                          border: d.isToday && !d.done ? '1.5px solid var(--primary)' : 'none',
+                        }}
+                      >
+                        {d.done && <Check size={10} strokeWidth={3} />}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Card 5: COMING UP (exact mirror of video's Coming Up card with date pills) */}
+              <section className="tendly-card p-6 flex flex-col justify-between gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="section-label">Coming up</span>
+                  <button
+                    onClick={() => navigate('/calendar')}
+                    className="text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  >
+                    Calendar
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-3 flex-1">
+                  {upcomingSchedule.length === 0 ? (
+                    <div className="my-auto py-8 text-center">
+                      <Calendar size={20} className="mx-auto mb-2 text-muted-foreground opacity-60" />
+                      <div className="text-[14px] font-medium text-foreground">Schedule clear</div>
+                      <p className="text-[12px] text-muted-foreground mt-0.5">
+                        No upcoming events or deadlines.
+                      </p>
+                    </div>
+                  ) : (
+                    upcomingSchedule.map((ev) => {
+                      const parsed = parseISO(ev.date);
+                      return (
+                        <button
+                          key={ev.id}
+                          onClick={() => navigate(ev.path)}
+                          className="w-full text-left flex items-center justify-between gap-3 p-1.5 -mx-1.5 rounded-2xl hover:bg-[var(--color-bg-hover)] cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="tendly-subtile w-11 h-11 flex flex-col items-center justify-center shrink-0 leading-none">
+                              <span className="font-display text-[14px] font-bold text-foreground tabular-nums">
+                                {format(parsed, 'dd')}
+                              </span>
+                              <span className="text-[10px] font-medium text-muted-foreground mt-0.5">
+                                {format(parsed, 'MMM')}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-[13.5px] font-medium text-foreground truncate">
+                                {ev.title}
+                              </div>
+                              <div className="text-[11.5px] text-muted-foreground truncate mt-0.5">
+                                {ev.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="text-[12.5px] font-semibold text-foreground tabular-nums shrink-0">
+                            {ev.rightLabel}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── TAB 2: PLAN & FOCUS (Mirrors the video's interactive "Waiting list" card morph + tools) ── */}
+        {activeTab === 'plan' && (
+          <motion.div
+            key="tab-plan"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="flex flex-col gap-5"
+          >
+            {/* Top Summary Strip (Mirrors "KEPT BY LETTING GO" + "The 72-hour rule" in video) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-5 tendly-card p-6 relative overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <span className="section-label">Completed this week</span>
+                  <AnimatePresence>
+                    {justCompletedDelta && (
+                      <motion.span
+                        initial={{ opacity: 0, transform: 'translateY(6px)' }}
+                        animate={{ opacity: 1, transform: 'translateY(0px)' }}
+                        exit={{ opacity: 0, transform: 'translateY(-8px)' }}
+                        className="text-[12px] font-semibold"
+                        style={{ color: 'var(--color-moss)' }}
+                      >
+                        {justCompletedDelta}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <div className="mt-2 font-display text-[36px] font-semibold tracking-[-0.03em] leading-none text-foreground">
+                  <AnimatedNumber value={weekTasksDone + completedTodayTasks.length} suffix=" tasks" />
+                </div>
+                <p className="text-[12.5px] text-muted-foreground mt-2 tabular-nums">
+                  {pendingTasks.length} open in queue · {focusHoursToday} hrs focused today
+                </p>
+              </div>
+
+              <div
+                className="lg:col-span-7 tendly-card p-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4"
+                style={{ background: 'var(--color-bg-tertiary)' }}
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <span
+                    className="size-10 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+                    style={{ background: 'var(--color-amber-soft)', color: 'var(--color-amber-ink)' }}
+                  >
+                    <Clock size={18} />
+                  </span>
+                  <p className="text-[13.5px] leading-relaxed text-foreground">
+                    <strong className="font-semibold">The calm execution rule.</strong> Pick one card
+                    below, finish it with a focused timer, or mark it complete to clear mental load
+                    and keep your streak alive.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setQuickTaskOpen(true)}
+                  className="btn btn-primary shrink-0"
+                >
+                  <Plus size={14} /> Add task
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive Action Cards (Mirrors "Let it go / Buy it" morphing grid in video) */}
+            <div>
+              {pendingTasks.length === 0 ? (
+                <div className="tendly-card p-10 text-center">
+                  <div className="font-display text-[18px] font-semibold text-foreground">
+                    Your queue is completely clear
+                  </div>
+                  <p className="text-[13px] text-muted-foreground mt-1">
+                    Add a new task or enjoy a distraction-free focus session.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <AnimatePresence mode="popLayout">
+                    {pendingTasks.slice(0, 6).map((t, idx) => {
+                      const palette = PASTEL_ICON_STYLES[idx % PASTEL_ICON_STYLES.length];
+                      const urgencyPct =
+                        t.priority === TaskPriority.URGENT
+                          ? 100
+                          : t.priority === TaskPriority.HIGH
+                            ? 78
+                            : t.priority === TaskPriority.MEDIUM
+                              ? 52
+                              : 30;
+                      return (
+                        <motion.article
+                          key={t.id}
+                          layout
+                          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.96)' }}
+                          animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'scale(1)' }}
+                          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.94) translateY(-8px)' }}
+                          transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
+                          className="tendly-card p-5 flex flex-col justify-between gap-4"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className="size-10 rounded-xl flex items-center justify-center shrink-0"
+                                  style={{ background: palette.bg, color: palette.fg }}
+                                >
+                                  <Target size={17} />
+                                </span>
+                                <div className="min-w-0">
+                                  <h3 className="text-[14.5px] font-semibold text-foreground truncate">
+                                    {t.title}
+                                  </h3>
+                                  <div className="text-[12px] text-muted-foreground capitalize">
+                                    {t.category} · {t.dueDate ? `due ${t.dueDate}` : 'no deadline'}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="text-[12px] font-medium capitalize text-foreground shrink-0">
+                                {t.priority.toLowerCase()}
+                              </span>
+                            </div>
+
+                            {/* Recessed warm-sand quote / description box */}
+                            <div className="tendly-subtile px-4 py-3 mt-3.5 text-[12.5px] leading-relaxed text-foreground/90 min-h-[54px]">
+                              {t.description ? `"${t.description}"` : 'Ready for a calm, single-threaded focus block.'}
+                            </div>
+
+                            {/* Moss progress indicator */}
+                            <div className="mt-3.5 space-y-1.5">
+                              <div className="progress-bar h-1.5">
+                                <div className="progress-bar-fill" style={{ width: `${urgencyPct}%` }} />
+                              </div>
+                              <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+                                <span>
+                                  {t.dueDate === today ? 'Due today — decide now' : 'Scheduled in queue'}
+                                </span>
+                                {t.priority === TaskPriority.URGENT && (
+                                  <span
+                                    className="inline-flex items-center gap-1 font-medium"
+                                    style={{ color: 'var(--color-amber-ink)' }}
+                                  >
+                                    <AlertTriangle size={11} /> Priority
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Dual Pill Actions (exact mirror of "Let it go" + "Buy it") */}
+                          <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <button
+                              onClick={() => handleCompleteTaskWithUndo(t.id, t.title, t.category)}
+                              className="btn btn-primary w-full"
+                              style={{ height: 38 }}
+                            >
+                              <Leaf size={14} />
+                              <span>Complete</span>
+                            </button>
+                            <button
+                              onClick={() => navigate('/focus')}
+                              className="btn btn-secondary w-full"
+                              style={{ height: 38 }}
+                            >
+                              <span>Focus</span>
+                            </button>
+                          </div>
+                        </motion.article>
+                      );
+                    })}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
+
+            {/* Decided / Recently Completed List (mirrors "Decided" card at bottom of video) */}
+            {recentCompleted.length > 0 && (
+              <section className="tendly-card p-6">
+                <h2 className="font-display text-[15px] font-semibold text-foreground">Completed</h2>
+                <p className="text-[12px] text-muted-foreground mt-0.5 mb-4">
+                  Tasks you finished in this session
+                </p>
+                <div className="flex flex-col gap-2.5">
+                  {recentCompleted.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-2 border-t border-border/60 first:border-t-0"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="size-8 rounded-full flex items-center justify-center shrink-0"
+                          style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
+                        >
+                          <Check size={14} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-medium text-foreground truncate">
+                            {item.title}
+                          </div>
+                          <div className="text-[11.5px] text-muted-foreground capitalize">
+                            {item.category} · {item.time}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="badge badge-emerald">Done</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Supporting LifeOS Tools Row (Projects · Soundscape · Scratchpad · Atmosphere) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {/* Active Projects */}
+              <section className="tendly-card p-5 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="section-label">Active projects</span>
+                  <button
+                    onClick={() => navigate('/projects')}
+                    className="text-[11.5px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    All <ArrowRight size={11} />
+                  </button>
+                </div>
+                <div className="space-y-3 my-auto">
+                  {activeProjects.length === 0 ? (
+                    <div className="text-[12.5px] text-muted-foreground">No active projects</div>
+                  ) : (
+                    activeProjects.slice(0, 3).map((p) => (
+                      <div key={p.id}>
+                        <div className="flex justify-between text-[12.5px] mb-1">
+                          <span className="truncate font-medium text-foreground">{p.title}</span>
+                          <span className="tabular-nums text-muted-foreground">{p.progress || 0}%</span>
+                        </div>
+                        <div className="progress-bar h-1.5">
+                          <div className="progress-bar-fill" style={{ width: `${p.progress || 0}%` }} />
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+
+              {/* Focus Soundscape */}
+              <section className="tendly-card p-5 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="section-label">Focus soundscape</span>
+                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                    {activeSound ? (
+                      <>
+                        <Activity size={11} /> Live
+                      </>
+                    ) : (
+                      'Standby'
+                    )}
+                  </span>
+                </div>
+                <div className="space-y-2 my-auto">
+                  <button
+                    onClick={() => toggleSound('rain')}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] border cursor-pointer transition-colors"
+                    style={{
+                      background: activeSound === 'rain' ? 'var(--color-accent-soft)' : 'var(--color-bg-tertiary)',
+                      borderColor: activeSound === 'rain' ? 'var(--primary)' : 'transparent',
+                    }}
+                  >
+                    <span className="flex items-center gap-2 font-medium text-foreground">
+                      <CloudRain size={14} /> Rain &amp; Storm
+                    </span>
+                    {activeSound === 'rain' ? <Square size={11} /> : <Play size={11} />}
+                  </button>
+                  <button
+                    onClick={() => toggleSound('noise')}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] border cursor-pointer transition-colors"
+                    style={{
+                      background: activeSound === 'noise' ? 'var(--color-accent-soft)' : 'var(--color-bg-tertiary)',
+                      borderColor: activeSound === 'noise' ? 'var(--primary)' : 'transparent',
+                    }}
+                  >
+                    <span className="flex items-center gap-2 font-medium text-foreground">
+                      <Volume2 size={14} /> Brown Noise
+                    </span>
+                    {activeSound === 'noise' ? <Square size={11} /> : <Play size={11} />}
+                  </button>
+                </div>
+                {spotifyPlaylistUrl && (
+                  <a
+                    href={spotifyPlaylistUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11.5px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+                  >
+                    <Music size={12} /> Open focus playlist <ExternalLink size={10} />
+                  </a>
+                )}
+              </section>
+
+              {/* Quick Scratchpad */}
+              <section className="tendly-card p-5 flex flex-col justify-between gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="section-label">Quick scratchpad</span>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    {scratchpadText.length} chars
+                  </span>
+                </div>
+                <textarea
+                  value={scratchpadText}
+                  onChange={(e) => handleScratchpadChange(e.target.value)}
+                  placeholder="Jot down a thought..."
+                  rows={3}
+                  className="w-full flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-foreground placeholder:text-muted-foreground border-0 outline-none"
+                />
+                <button
+                  onClick={handleConvertToTask}
+                  disabled={!scratchpadText.trim()}
+                  className="btn btn-secondary btn-sm w-full disabled:opacity-40"
+                >
+                  <Plus size={12} /> Turn into task
+                </button>
+              </section>
+
+              {/* Atmosphere & Mindset */}
+              <section className="tendly-card p-5 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="section-label">Local atmosphere</span>
+                  <span className="text-[11px] text-muted-foreground">Dushanbe</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="font-display text-[28px] font-semibold text-foreground tabular-nums">
+                    {weather ? `${weather.temp}°C` : '--'}
+                  </div>
+                  <div
+                    className="size-10 rounded-full flex items-center justify-center"
+                    style={{ background: 'var(--color-amber-soft)', color: 'var(--color-amber-ink)' }}
+                  >
+                    <WeatherIcon size={18} />
+                  </div>
+                </div>
+                <div className="pt-2.5 border-t border-border/70">
+                  <p className="text-[12px] leading-relaxed text-muted-foreground line-clamp-2">
+                    &ldquo;{randomQuote.text}&rdquo;
+                  </p>
+                </div>
+              </section>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── TAB 3: CUSTOMIZE GRID (Full Draggable Widget Grid preserved) ── */}
+        {activeTab === 'customize' && (
+          <motion.div
+            key="tab-customize"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="flex flex-col gap-4"
+          >
+            <div className="tendly-subtile px-4 py-3 flex items-center justify-between text-[13px] text-muted-foreground">
+              <span>Drag tiles to arrange your personal grid. Layout saves automatically.</span>
+              <span className="font-medium text-foreground">{editable ? 'Unlocked' : 'Locked'}</span>
+            </div>
+            <DraggableWidgetGrid
+              items={widgets}
+              editable={editable}
+              onChange={handleWidgetsChange}
+              renderItem={(item, size) => renderGridWidget(item as DashboardWidget, size)}
+              maxColumns={4}
+              cellSize={220}
+              gap={16}
+              radius={20}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Signature Floating Bottom Pill Toast with Undo ── */}
+      <FloatingUndoToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

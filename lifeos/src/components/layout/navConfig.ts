@@ -36,7 +36,7 @@ export interface NavGroup {
 
 export const navGroups: NavGroup[] = [
   {
-    title: 'CORE',
+    title: 'Core',
     items: [
       { path: '/', label: 'Dashboard', icon: LayoutDashboard },
       { path: '/tasks', label: 'Tasks', icon: CheckSquare },
@@ -47,7 +47,7 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: 'PLANNING & LIFE',
+    title: 'Planning & life',
     items: [
       { path: '/calendar', label: 'Calendar', icon: CalendarDays },
       { path: '/prayers', label: 'Prayers', icon: Moon },
@@ -58,7 +58,7 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: 'SYSTEM',
+    title: 'System',
     items: [
       { path: '/analytics', label: 'Analytics', icon: BarChart3 },
       { path: '/settings', label: 'Settings', icon: Settings },
