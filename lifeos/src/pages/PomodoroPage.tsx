@@ -117,7 +117,7 @@ export default function PomodoroPage() {
 
           {/* Circle Ring */}
           <div style={{ position: 'relative', width: 280, height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="270" height="270" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
+            <svg width="270" height="270" aria-hidden="true" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
               {/* Background circle */}
               <circle
                 cx="135"

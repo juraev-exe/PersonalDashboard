@@ -1,3 +1,4 @@
+/* Hallmark · scope: app · genre: modern-minimal · built: the project · redesign: polish */
 @import "tailwindcss";
 
 /* ============================================
@@ -43,6 +44,54 @@
   --color-accent: var(--accent-token);
   --color-accent-hover: var(--accent-hover-token);
   --color-accent-glow: var(--accent-glow-token);
+  --color-accent-ink: var(--accent-foreground);
+
+  /* Surfaces, shadows & status tokens */
+  --color-shadow-sm: rgba(0, 0, 0, 0.08);
+  --color-shadow-md: rgba(0, 0, 0, 0.12);
+  --color-danger-soft: rgba(200, 75, 71, 0.1);
+  --color-danger-border: rgba(200, 75, 71, 0.3);
+  --color-emerald-border: rgba(46, 111, 64, 0.25);
+  --color-rose-border: rgba(200, 75, 71, 0.25);
+  --color-rose-soft: rgba(200, 75, 71, 0.1);
+  --color-amber-border: rgba(180, 123, 43, 0.25);
+  --color-cyan-border: rgba(46, 125, 140, 0.25);
+  --color-cyan-soft: rgba(46, 125, 140, 0.1);
+  --color-overlay-backdrop: rgba(15, 24, 17, 0.55);
+  --color-modal-shadow: rgba(14, 24, 16, 0.35);
+  --color-evergreen-hover-bg: rgba(255, 255, 255, 0.08);
+  --color-evergreen-ink: #F7F5EF;
+  --color-evergreen-ink-soft: #E5EEDB;
+  --color-evergreen-muted: #D5E5BC;
+  --color-evergreen-subtle: #C2D4A6;
+  --color-evergreen-active: #DCEAC5;
+  --color-evergreen-paper: #F4F0E6;
+  --color-evergreen-sage: #E8EFE4;
+  --color-evergreen-badge-text: #EDF2EA;
+  --color-evergreen-deep: #1A311E;
+  --color-scrollbar-light: rgba(255, 255, 255, 0.16);
+  --color-scrollbar-light-hover: rgba(255, 255, 255, 0.28);
+  --color-white: #ffffff;
+  --color-black: #070b08;
+  --color-surface-dark: #12151e;
+  --color-brand-supabase: #3ecf8e;
+  --color-brand-microsoft: #0284c7;
+  --color-brand-microsoft-light: #38bdf8;
+  --color-brand-spotify: #1DB954;
+  --color-brand-pro: #5c67f5;
+  --color-chart-emerald: #3fb950;
+  --color-chart-cyan: #06b6d4;
+  --color-chart-amber: #f59e0b;
+  --color-chart-violet: #8b5cf6;
+  --color-chart-teal: #10b981;
+  --color-chart-purple: #a371f7;
+  --color-status-coral: #D1534B;
+  --color-status-red: #ef4444;
+  --color-toast-shadow: rgba(16, 28, 18, 0.45);
+  --color-fallback-bg: #020206;
+  --color-fallback-ink: #151b23;
+  --color-fallback-muted: #6e7681;
+  --color-fallback-danger: #f85149;
 
   /* Functional status indicators */
   --color-emerald: #2E6F40;
@@ -347,14 +396,20 @@ html {
   font-feature-settings: "kern" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 body {
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 220ms ease, color 220ms ease;
+}
+
+::selection {
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 h1, h2, h3, h4 {
@@ -396,11 +451,11 @@ kbd,
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1;
-  padding: 2px 5px;
+  padding: 4px 8px;
   border-radius: 4px;
   background: var(--color-bg-tertiary);
   border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }
 
 /* Subtle warm scrollbars */
@@ -555,11 +610,11 @@ button.btn:active {
 .btn-primary {
   background: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px var(--color-shadow-sm);
 }
 .btn-primary:hover {
   background: var(--color-accent-hover);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 6px var(--color-shadow-md);
 }
 
 .btn-secondary {
@@ -587,12 +642,12 @@ button.btn:active {
   border: 1px solid var(--color-border);
 }
 .btn-danger:hover {
-  background: rgba(200, 75, 71, 0.1);
-  border-color: rgba(200, 75, 71, 0.3);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
 }
 
 .btn-sm {
-  padding: 6px 13px;
+  padding: 8px 12px;
   font-size: 12px;
 }
 
@@ -608,7 +663,7 @@ button.btn:active {
    ============================================ */
 .input {
   width: 100%;
-  padding: 9px 13px;
+  padding: 8px 12px;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -620,7 +675,8 @@ button.btn:active {
 }
 
 .input:focus {
-  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
   box-shadow: 0 0 0 3px var(--color-accent-glow);
 }
 
@@ -648,7 +704,7 @@ select.input {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 4px 8px;
   border-radius: var(--radius-full);
   font-size: 11px;
   font-weight: 500;
@@ -659,10 +715,10 @@ select.input {
 }
 
 .badge-accent { border-color: var(--color-accent-glow); color: var(--color-accent); background: var(--color-accent-soft); }
-.badge-emerald { border-color: rgba(46, 111, 64, 0.25); color: var(--color-emerald); background: var(--color-emerald-glow); }
-.badge-rose { border-color: rgba(200, 75, 71, 0.25); color: var(--color-rose); background: rgba(200, 75, 71, 0.1); }
-.badge-amber { border-color: rgba(180, 123, 43, 0.25); color: var(--color-amber); background: var(--color-amber-soft); }
-.badge-cyan { border-color: rgba(46, 125, 140, 0.25); color: var(--color-cyan); background: rgba(46, 125, 140, 0.1); }
+.badge-emerald { border-color: var(--color-emerald-border); color: var(--color-emerald); background: var(--color-emerald-glow); }
+.badge-rose { border-color: var(--color-rose-border); color: var(--color-rose); background: var(--color-rose-soft); }
+.badge-amber { border-color: var(--color-amber-border); color: var(--color-amber); background: var(--color-amber-soft); }
+.badge-cyan { border-color: var(--color-cyan-border); color: var(--color-cyan); background: var(--color-cyan-soft); }
 .badge-violet { border-color: var(--color-accent-glow); color: var(--color-accent); background: var(--color-accent-soft); }
 
 /* ============================================
@@ -679,7 +735,7 @@ select.input {
 .progress-bar-fill {
   height: 100%;
   border-radius: var(--radius-full);
-  transition: width 450ms var(--ease-out);
+  transition: transform 450ms var(--ease-out);
   background: var(--color-moss);
 }
 
@@ -689,7 +745,7 @@ select.input {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 24, 17, 0.55);
+  background: var(--color-overlay-backdrop);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   display: flex;
@@ -704,7 +760,7 @@ select.input {
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: 20px;
-  box-shadow: 0 24px 56px -14px rgba(14, 24, 16, 0.35);
+  box-shadow: 0 24px 56px -14px var(--color-modal-shadow);
   max-width: 520px;
   width: 100%;
   max-height: calc(100vh - 48px);
@@ -804,8 +860,8 @@ select.input {
 
 @media (hover: hover) and (pointer: fine) {
   .sidebar-evergreen-link:not(.active):hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #F7F5EF;
+    background: var(--color-evergreen-hover-bg);
+    color: var(--color-evergreen-ink);
   }
 }
 
@@ -816,11 +872,11 @@ select.input {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--color-scrollbar-light);
   border-radius: 99px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--color-scrollbar-light-hover);
 }
 
 /* Auto-Hiding Sidebar */
@@ -854,13 +910,13 @@ select.input {
   background: var(--color-accent);
   box-shadow: 0 0 8px var(--color-accent-glow);
   border-radius: 99px;
-  opacity: 0;
-  transition: opacity 180ms ease, height 180ms ease;
+  opacity: 0.45;
+  transition: opacity 180ms ease, transform 180ms ease;
 }
 
 .sidebar-trigger-zone:hover .sidebar-trigger-strip {
   opacity: 1;
-  height: 72px;
+  transform: translateY(-50%) scaleY(1.2);
 }
 
 /* ============================================
@@ -869,12 +925,12 @@ select.input {
 @media (max-width: 767px) {
   .btn {
     min-height: 44px;
-    padding: 10px 16px;
+    padding: 12px 16px;
   }
 
   .btn-sm {
     min-height: 38px;
-    padding: 8px 13px;
+    padding: 8px 12px;
   }
 
   .btn-icon {

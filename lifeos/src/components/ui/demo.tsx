@@ -141,7 +141,7 @@ function Shell({
 	return (
 		<section className="@container flex h-full flex-col gap-4 p-4 sm:p-[22px]">
 			<header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px] leading-none">
-				<h3 className="truncate text-[12px] tracking-[0.1em] text-muted-foreground uppercase">
+				<h3 className="truncate text-[12px] text-muted-foreground">
 					{title}
 				</h3>
 				{meta && <span className="shrink-0 text-muted-foreground">{meta}</span>}
@@ -426,7 +426,7 @@ function Cost() {
 				{days.map((d, i) => (
 					<span
 						key={i}
-						className={`flex-1 rounded-full transition-[height] duration-700 motion-reduce:transition-none ${
+						className={`flex-1 rounded-full transition-opacity duration-700 motion-reduce:transition-none ${
 							i === days.length - 1 ? ACCENT : 'bg-foreground/15'
 						}`}
 						style={{ height: `${(d / max) * 100}%` }}
@@ -640,7 +640,7 @@ function Tools() {
 									aria-hidden="true"
 									className="block h-[3px] rounded-full bg-foreground/10">
 									<span
-										className={`block h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${
+										className={`block h-full rounded-full transition-opacity duration-700 motion-reduce:transition-none ${
 											i === 0 ? ACCENT : 'bg-foreground/25'
 										}`}
 										style={{ width: `${(r.calls / max) * 100}%` }}

@@ -428,7 +428,7 @@ export default function TasksPage() {
                                 <span title="Synced from Notion" style={{
                                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                   marginLeft: 6, width: 16, height: 16, borderRadius: 4,
-                                  background: 'rgba(163, 113, 247, 0.15)', color: '#a371f7',
+                                  background: 'rgba(163, 113, 247, 0.15)', color: 'var(--color-chart-purple)',
                                   fontSize: 9, fontWeight: 800, lineHeight: 1, verticalAlign: 'middle',
                                 }}>N</span>
                               )}
@@ -436,7 +436,7 @@ export default function TasksPage() {
                                 <span title="Synced from Microsoft To Do" style={{
                                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                   marginLeft: 6, width: 16, height: 16, borderRadius: 4,
-                                  background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8',
+                                  background: 'rgba(56, 189, 248, 0.15)', color: 'var(--color-brand-microsoft-light)',
                                   fontSize: 9, fontWeight: 800, lineHeight: 1, verticalAlign: 'middle',
                                 }}>M</span>
                               )}

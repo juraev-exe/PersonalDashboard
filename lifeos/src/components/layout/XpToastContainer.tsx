@@ -62,7 +62,7 @@ function ToastItem({ toast }: { toast: XpToast }) {
           ? '0 8px 32px rgba(210, 153, 34, 0.3), 0 0 16px rgba(210, 153, 34, 0.2)' 
           : '0 8px 32px rgba(0, 0, 0, 0.4), 0 0 16px rgba(99, 102, 241, 0.1)',
         backdropFilter: 'blur(12px)',
-        color: '#ffffff',
+        color: 'var(--color-white)',
         minWidth: 200
       }}
     >
@@ -79,7 +79,7 @@ function ToastItem({ toast }: { toast: XpToast }) {
         flexShrink: 0
       }}>
         {toast.isLevelUp ? (
-          <Trophy size={16} color="#ffffff" className="animate-bounce" />
+          <Trophy size={16} color="var(--color-white)" />
         ) : (
           <Zap size={16} color="#818cf8" />
         )}
@@ -88,7 +88,7 @@ function ToastItem({ toast }: { toast: XpToast }) {
         <div style={{ 
           fontSize: 13, 
           fontWeight: 700, 
-          color: '#ffffff',
+          color: 'var(--color-white)',
           letterSpacing: '-0.01em'
         }}>
           {toast.isLevelUp ? 'Level Up!' : `+${toast.amount} XP`}

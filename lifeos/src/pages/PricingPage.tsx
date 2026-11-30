@@ -80,7 +80,7 @@ export default function PricingPage() {
           borderRadius: 8,
           background: 'rgba(239, 68, 68, 0.1)',
           border: '1px solid rgba(239, 68, 68, 0.3)',
-          color: '#ef4444',
+          color: 'var(--color-status-red)',
           fontSize: 13,
           display: 'flex',
           alignItems: 'center',
@@ -138,10 +138,10 @@ export default function PricingPage() {
           lineHeight: 1.15,
           marginBottom: 12,
         }}>
-          Unlock your full potential
+          Build lasting daily momentum
         </h1>
         <p style={{ fontSize: 16, color: 'var(--color-text-muted)', maxWidth: 480, margin: '0 auto' }}>
-          Everything you need to build better habits, stay focused, and achieve your goals.
+          Build better habits, stay focused, and track your goals in one place.
         </p>
 
         {/* Billing toggle */}
@@ -168,9 +168,9 @@ export default function PricingPage() {
                 fontWeight: 600,
                 transition: 'all 0.2s ease',
                 background: cycle === c
-                  ? 'linear-gradient(135deg, #5c67f5, #a855f7)'
+                  ? 'var(--color-brand-pro)'
                   : 'transparent',
-                color: cycle === c ? '#fff' : 'var(--color-text-muted)',
+                color: cycle === c ? 'var(--color-white)' : 'var(--color-text-muted)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
@@ -183,7 +183,7 @@ export default function PricingPage() {
                   padding: '2px 6px',
                   borderRadius: 99,
                   background: cycle === 'yearly' ? 'rgba(255,255,255,0.2)' : 'rgba(92, 103, 245, 0.15)',
-                  color: cycle === 'yearly' ? '#fff' : 'var(--color-accent)',
+                  color: cycle === 'yearly' ? 'var(--color-white)' : 'var(--color-accent)',
                   fontWeight: 700,
                 }}>
                   SAVE 38%
@@ -218,7 +218,7 @@ export default function PricingPage() {
                 <span style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>/month</span>
               </div>
               <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                Everything you need to get started.
+                Core tasks, habits, focus timer, and local storage.
               </p>
             </div>
 
@@ -267,7 +267,7 @@ export default function PricingPage() {
             position: 'relative',
             borderRadius: 16,
             padding: 2,
-            background: 'linear-gradient(135deg, #5c67f5, #a855f7)',
+            background: 'var(--color-brand-pro)',
             boxShadow: '0 0 40px rgba(92, 103, 245, 0.25)',
           }}>
             {/* Most popular badge */}
@@ -276,8 +276,8 @@ export default function PricingPage() {
               top: -12,
               left: '50%',
               transform: 'translateX(-50%)',
-              background: 'linear-gradient(135deg, #5c67f5, #a855f7)',
-              color: '#fff',
+              background: 'var(--color-brand-pro)',
+              color: 'var(--color-white)',
               fontSize: 11,
               fontWeight: 700,
               padding: '4px 14px',
@@ -290,7 +290,7 @@ export default function PricingPage() {
               zIndex: 1,
               whiteSpace: 'nowrap',
             }}>
-              <Star size={10} fill="#fff" />
+              <Star size={10} fill="var(--color-white)" />
               Most Popular
             </div>
 
@@ -343,8 +343,8 @@ export default function PricingPage() {
                   border: 'none',
                   background: isPro
                     ? 'rgba(63, 185, 80, 0.15)'
-                    : 'linear-gradient(135deg, #5c67f5, #a855f7)',
-                  color: isPro ? '#3fb950' : '#fff',
+                    : 'var(--color-brand-pro)',
+                  color: isPro ? 'var(--color-chart-emerald)' : 'var(--color-white)',
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: isPro ? 'default' : 'pointer',
@@ -354,7 +354,7 @@ export default function PricingPage() {
                   justifyContent: 'center',
                   gap: 6,
                   boxShadow: isPro ? 'none' : '0 4px 14px rgba(92, 103, 245, 0.4)',
-                  transition: 'all 0.15s ease',
+                  transition: 'transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease',
                   opacity: checkoutLoading ? 0.7 : 1,
                 }}
                 onMouseEnter={(e) => {
@@ -369,9 +369,9 @@ export default function PricingPage() {
                 }}
               >
                 {isPro ? (
-                  <><Check size={13} strokeWidth={3} /> Current Plan — Active</>
+                  <><Check size={13} strokeWidth={3} /> Current Plan: Active</>
                 ) : checkoutLoading ? (
-                  <>Loading...</>
+                  <>Loading…</>
                 ) : (
                   <><Zap size={13} fill="currentColor" /> Start Free 7-Day Trial</>
                 )}

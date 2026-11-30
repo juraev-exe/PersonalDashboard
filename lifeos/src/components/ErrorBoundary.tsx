@@ -46,29 +46,29 @@ export default class ErrorBoundary extends React.Component<Props, State> {
           gap: 14,
           padding: 24,
           textAlign: 'center',
-          background: 'var(--color-bg-primary, #020206)',
-          color: 'var(--color-text-primary, #f0f3f6)',
-          fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+          background: 'var(--color-bg-primary)',
+          color: 'var(--color-text-primary)',
+          fontFamily: 'var(--font-sans)',
         }}
       >
         <h1 style={{ fontSize: 20, fontWeight: 700 }}>Something went wrong</h1>
         <p
           style={{
             fontSize: 13,
-            color: 'var(--color-text-muted, #6e7681)',
+            color: 'var(--color-text-muted)',
             maxWidth: 460,
             lineHeight: 1.6,
           }}
         >
-          LifeOS hit an unexpected error. Your data is saved — reloading usually clears it.
+          LifeOS hit an unexpected error. Your data is saved, and reloading usually clears it.
         </p>
         <pre
           style={{
             fontSize: 11,
-            fontFamily: 'var(--font-mono, monospace)',
-            color: 'var(--color-danger, #f85149)',
-            background: 'rgba(248, 81, 73, 0.08)',
-            border: '1px solid rgba(248, 81, 73, 0.25)',
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--color-danger)',
+            background: 'var(--color-danger-soft)',
+            border: '1px solid var(--color-danger-border)',
             borderRadius: 8,
             padding: '10px 14px',
             maxWidth: 'min(90vw, 640px)',

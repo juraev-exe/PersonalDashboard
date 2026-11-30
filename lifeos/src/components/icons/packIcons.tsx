@@ -228,7 +228,7 @@ export const Square = createIcon('square');
 export const Star = createIcon('star');
 export const StickyNote = createIcon('sticky-note');
 export const Sun = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <circle cx="12" cy="12" r="4"></circle>
     <path d="M12 2v2"></path>
     <path d="M12 20v2"></path>
@@ -276,14 +276,14 @@ export const Music = createIcon('music');
 export const CheckCircle2 = CheckCircle;
 export const AlertCircle = AlertTriangle;
 export const X = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <line x1="18" y1="6" x2="6" y2="18"></line>
     <line x1="6" y1="6" x2="18" y2="18"></line>
   </svg>
 );
 
 export const Database = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
     <path d="M3 5V19A9 3 0 0 0 21 19V5"></path>
     <path d="M3 12A9 3 0 0 0 21 12"></path>
@@ -291,14 +291,14 @@ export const Database = (props: LucideProps) => (
 );
 
 export const Copy = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
     <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2-.9 2 2"></path>
   </svg>
 );
 
 export const Wand2 = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"></path>
     <path d="m14 7 3 3"></path>
     <path d="M5 6v4"></path>
@@ -311,7 +311,7 @@ export const Wand2 = (props: LucideProps) => (
 );
 
 export const FileDown = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
     <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
     <path d="M12 18v-6"></path>
@@ -320,14 +320,14 @@ export const FileDown = (props: LucideProps) => (
 );
 
 export const Paintbrush = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <path d="m14 12-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"></path>
     <path d="M18.8 3.2a4.5 4.5 0 0 1 2 2c.4.8.2 1.8-.5 2.5l-2.3 2.3-4-4 2.3-2.3c.7-.7 1.7-.9 2.5-.5Z"></path>
   </svg>
 );
 
 export const InfinityIcon = (props: LucideProps) => (
-  <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
     <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"></path>
   </svg>
 );

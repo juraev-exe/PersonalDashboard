@@ -165,6 +165,7 @@ export default function Interactive3DOrb({
   return (
     <canvas 
       ref={canvasRef} 
+      aria-hidden="true"
       style={{ 
         width: size, 
         height: size, 

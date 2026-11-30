@@ -313,7 +313,7 @@ export default function SettingsPage() {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Database size={16} style={{ color: '#3ecf8e' }} />
+                  <Database size={16} style={{ color: 'var(--color-brand-supabase)' }} />
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>
                     Supabase Cloud Database &amp; Auth
                   </span>
@@ -325,7 +325,7 @@ export default function SettingsPage() {
                     padding: '3px 8px',
                     borderRadius: 12,
                     background: isSupabaseConfigured ? 'rgba(62, 207, 142, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                    color: isSupabaseConfigured ? '#3ecf8e' : '#eab308',
+                    color: isSupabaseConfigured ? 'var(--color-brand-supabase)' : 'var(--color-warning)',
                   }}
                 >
                   {isSupabaseConfigured ? '● Cloud Connected' : '○ Local Storage Mode'}
@@ -367,7 +367,7 @@ export default function SettingsPage() {
                   borderRadius: 'var(--radius-sm)',
                   fontSize: 12,
                   background: supabaseStatusMessage.success ? 'rgba(62, 207, 142, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                  color: supabaseStatusMessage.success ? '#3ecf8e' : '#ef4444',
+                  color: supabaseStatusMessage.success ? 'var(--color-brand-supabase)' : 'var(--color-status-red)',
                   border: `1px solid ${supabaseStatusMessage.success ? 'rgba(62, 207, 142, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`,
                 }}>
                   {supabaseStatusMessage.message}
@@ -524,7 +524,7 @@ export default function SettingsPage() {
             {/* Microsoft To Do */}
             <div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                <span style={{ color: '#0284c7', fontWeight: 'bold' }}>Microsoft</span> To Do Access Token
+                <span style={{ color: 'var(--color-brand-microsoft)', fontWeight: 'bold' }}>Microsoft</span> To Do Access Token
               </label>
               <input
                 type="password"
@@ -535,7 +535,7 @@ export default function SettingsPage() {
               />
               <div style={{ marginTop: 12 }}>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>
-                  To Do List ID (optional — defaults to first list)
+                  To Do List ID (optional, defaults to first list)
                 </label>
                 <input
                   type="text"
@@ -547,7 +547,7 @@ export default function SettingsPage() {
               </div>
               <p style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 8, lineHeight: 1.5 }}>
                 Generate a token from the Microsoft Graph Explorer or an Azure App Registration.
-                Use "Sync Microsoft To Do" on the Tasks page to pull tasks.
+                Use “Sync Microsoft To Do” on the Tasks page to pull tasks.
               </p>
               <div style={{ marginTop: 10 }}>
                 <button
@@ -555,7 +555,7 @@ export default function SettingsPage() {
                   onClick={handleTestMicrosoft}
                   disabled={testingMicrosoft || !useSettingsStore.getState().microsoftAccessToken}
                   className="btn btn-secondary btn-sm"
-                  style={{ gap: 6, color: '#0284c7' }}
+                  style={{ gap: 6, color: 'var(--color-brand-microsoft)' }}
                 >
                   <CheckCircle size={13} />
                   {testingMicrosoft ? 'Testing & Syncing Microsoft...' : 'Test & Sync Microsoft To Do'}
@@ -566,7 +566,7 @@ export default function SettingsPage() {
             {/* Spotify */}
             <div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                <span style={{ color: '#1DB954', fontWeight: 'bold' }}>Spotify</span> Playlist URL or ID
+                <span style={{ color: 'var(--color-brand-spotify)', fontWeight: 'bold' }}>Spotify</span> Playlist URL or ID
               </label>
               <input
                 type="text"
@@ -599,9 +599,9 @@ export default function SettingsPage() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <CheckCircle size={16} style={{ color: '#3fb950', flexShrink: 0 }} />
+                      <CheckCircle size={16} style={{ color: 'var(--color-chart-emerald)', flexShrink: 0 }} />
                       <div>
-                        <p style={{ fontSize: 13, fontWeight: 600, color: '#3fb950', margin: 0 }}>Google Connected</p>
+                        <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-chart-emerald)', margin: 0 }}>Google Connected</p>
                         {googleUserEmail && (
                           <p style={{ fontSize: 11, color: 'var(--color-text-muted)', margin: 0 }}>{googleUserEmail}</p>
                         )}

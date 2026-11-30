@@ -198,11 +198,12 @@ export function FloatingUndoToast({
               duration: 0.28,
               ease: [0.23, 1, 0.32, 1],
             }}
-            className="pointer-events-auto flex items-center gap-3 pl-2.5 pr-2 py-2 rounded-full shadow-[0_14px_34px_-10px_rgba(16,28,18,0.45)] border"
+            className="pointer-events-auto flex items-center gap-3 pl-2.5 pr-2 py-2 rounded-full border"
             style={{
               background: 'var(--color-toast-bg)',
               color: 'var(--color-toast-text)',
               borderColor: 'var(--color-toast-border)',
+              boxShadow: '0 14px 34px -10px var(--color-toast-shadow)',
             }}
           >
             <span

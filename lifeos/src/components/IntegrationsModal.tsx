@@ -215,7 +215,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'supabase' ? '2px solid #3ecf8e' : '2px solid transparent',
+              borderBottom: activeTab === 'supabase' ? '2px solid var(--color-brand-supabase)' : '2px solid transparent',
               color: activeTab === 'supabase' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
               fontWeight: activeTab === 'supabase' ? 600 : 500,
               fontSize: 13,
@@ -225,13 +225,13 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               gap: 8,
             }}
           >
-            <Database size={14} style={{ color: '#3ecf8e' }} /> Supabase
+            <Database size={14} style={{ color: 'var(--color-brand-supabase)' }} /> Supabase
             <span
               style={{
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: isSupabaseConfigured ? '#3ecf8e' : 'var(--color-border-light)',
+                background: isSupabaseConfigured ? 'var(--color-brand-supabase)' : 'var(--color-border-light)',
               }}
             />
           </button>
@@ -269,7 +269,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'microsoft' ? '2px solid #0284c7' : '2px solid transparent',
+              borderBottom: activeTab === 'microsoft' ? '2px solid var(--color-brand-microsoft)' : '2px solid transparent',
               color: activeTab === 'microsoft' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
               fontWeight: activeTab === 'microsoft' ? 600 : 500,
               fontSize: 13,
@@ -279,13 +279,13 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               gap: 8,
             }}
           >
-            <span style={{ color: '#0284c7', fontWeight: 'bold' }}>MS</span> To Do
+            <span style={{ color: 'var(--color-brand-microsoft)', fontWeight: 'bold' }}>MS</span> To Do
             <span
               style={{
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: isMicrosoftConnected ? '#0284c7' : 'var(--color-border-light)',
+                background: isMicrosoftConnected ? 'var(--color-brand-microsoft)' : 'var(--color-border-light)',
               }}
             />
           </button>
@@ -305,7 +305,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                 marginBottom: 18,
                 background: statusMessage.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(225, 29, 72, 0.1)',
                 border: `1px solid ${statusMessage.type === 'success' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(225, 29, 72, 0.25)'}`,
-                color: statusMessage.type === 'success' ? '#3ecf8e' : 'var(--color-rose)',
+                color: statusMessage.type === 'success' ? 'var(--color-brand-supabase)' : 'var(--color-rose)',
               }}
             >
               {statusMessage.type === 'success' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
@@ -332,7 +332,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                     href="https://supabase.com/dashboard"
                     target="_blank"
                     rel="noreferrer"
-                    style={{ color: '#3ecf8e', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 600 }}
+                    style={{ color: 'var(--color-brand-supabase)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 600 }}
                   >
                     Supabase Dashboard <ExternalLink size={10} />
                   </a>
@@ -357,7 +357,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                   onClick={handleConnectSupabase}
                   disabled={testingSupabase || !supabaseUrlInput || !supabaseKeyInput}
                   className="btn btn-primary"
-                  style={{ flex: 1, gap: 6, background: '#3ecf8e', borderColor: '#3ecf8e', color: '#000', fontWeight: 600 }}
+                  style={{ flex: 1, gap: 6, background: 'var(--color-brand-supabase)', borderColor: 'var(--color-brand-supabase)', color: 'var(--color-black)', fontWeight: 600 }}
                 >
                   <RefreshCw size={14} className={testingSupabase ? 'animate-spin' : ''} />
                   {testingSupabase ? 'Connecting...' : 'Connect & Test'}
@@ -452,7 +452,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                     href="https://developer.microsoft.com/graph/graph-explorer"
                     target="_blank"
                     rel="noreferrer"
-                    style={{ color: '#0284c7', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 600 }}
+                    style={{ color: 'var(--color-brand-microsoft)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 600 }}
                   >
                     Microsoft Graph Explorer <ExternalLink size={10} />
                   </a>
@@ -487,7 +487,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                   onClick={handleSyncMicrosoft}
                   disabled={syncing || !msTokenInput}
                   className="btn btn-primary"
-                  style={{ flex: 1, gap: 6, background: '#0284c7', borderColor: '#0284c7' }}
+                  style={{ flex: 1, gap: 6, background: 'var(--color-brand-microsoft)', borderColor: 'var(--color-brand-microsoft)' }}
                 >
                   <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
                   {syncing ? 'Syncing...' : 'Sync Microsoft Tasks'}

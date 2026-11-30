@@ -303,7 +303,7 @@ export default function HabitsPage() {
                     style={{
                       width: '100%',
                       background: completedToday ? 'var(--color-bg-tertiary)' : habit.color,
-                      color: completedToday ? 'var(--color-text-secondary)' : '#ffffff',
+                      color: completedToday ? 'var(--color-text-secondary)' : 'var(--color-white)',
                       border: completedToday ? '1px solid var(--color-border)' : 'none',
                       boxShadow: completedToday ? 'none' : `0 2px 12px ${habit.color}35`,
                       fontWeight: 600,

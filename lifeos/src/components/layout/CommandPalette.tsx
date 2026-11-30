@@ -364,7 +364,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -12 }}
             transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-[#12151e] dark:bg-[#12151e] light:bg-white text-slate-100 border border-slate-700/50 shadow-2xl shadow-black/60"
+            className="relative w-full max-w-xl overflow-hidden rounded-2xl border shadow-2xl shadow-black/60"
             onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--color-bg-secondary)',
@@ -400,7 +400,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
               ) : (
                 Object.entries(groupedCommands).map(([category, items]) => (
                   <div key={category} className="space-y-1">
-                    <div className="px-2.5 py-1 text-[11px] font-medium tracking-wider uppercase text-muted-foreground">
+                    <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                       {category}
                     </div>
                     {items.map((cmd) => {
@@ -465,7 +465,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
                   <span>select</span>
                 </span>
               </div>
-              <span className="font-mono">LifeOS Command Center</span>
+              <span>LifeOS Command Center</span>
             </div>
           </motion.div>
         </div>

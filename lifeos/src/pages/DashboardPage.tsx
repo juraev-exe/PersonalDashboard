@@ -908,7 +908,7 @@ export default function DashboardPage() {
                 return (
                   <div key={d.dateStr} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
                     <div
-                      className="w-full rounded-full transition-all duration-300"
+                      className="w-full rounded-full transition-colors duration-300"
                       style={{
                         height: `${heightPct}%`,
                         background: isCurrent ? 'var(--primary)' : d.hours > 0 ? 'var(--color-moss)' : 'var(--color-moss-track)',
@@ -1129,7 +1129,7 @@ export default function DashboardPage() {
             <p className="text-[12.5px] leading-relaxed text-foreground line-clamp-3 my-auto">
               "{randomQuote.text}"
             </p>
-            <div className="text-[11px] text-muted-foreground text-right">— {randomQuote.author}</div>
+            <div className="text-[11px] text-muted-foreground text-right">by {randomQuote.author}</div>
           </Shell>
         );
     }
@@ -1625,7 +1625,7 @@ export default function DashboardPage() {
                       <button
                         key={id}
                         onClick={() => handleDailyCheckin(id)}
-                        className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-2xl border cursor-pointer transition-all duration-150 active:scale-[0.96]"
+                        className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-2xl border cursor-pointer transition-colors transition-transform duration-150 active:scale-[0.96]"
                         style={{
                           background: selected ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
                           borderColor: selected ? 'var(--primary)' : 'var(--color-border)',

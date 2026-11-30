@@ -52,7 +52,7 @@ export default function MicrosoftTodoSyncButton({ onSync, label = 'Sync Microsof
           role="status"
           style={{
             fontSize: 11,
-            color: result.ok ? '#38bdf8' : 'var(--color-danger)',
+            color: result.ok ? 'var(--color-brand-microsoft-light)' : 'var(--color-danger)',
             maxWidth: 220,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -70,8 +70,8 @@ export default function MicrosoftTodoSyncButton({ onSync, label = 'Sync Microsof
         style={{
           opacity: syncing ? 0.6 : 1,
           cursor: syncing ? 'wait' : 'pointer',
-          borderColor: 'rgba(56, 189, 248, 0.3)',
-          color: '#38bdf8',
+          borderColor: 'var(--color-cyan-border)',
+          color: 'var(--color-brand-microsoft-light)',
           display: 'flex',
           alignItems: 'center',
           gap: 6,

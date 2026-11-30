@@ -176,7 +176,7 @@ export default function AnalyticsPage() {
       <motion.div variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
         
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(63,185,80,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3fb950' }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(63,185,80,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-emerald)' }}>
             <Clock size={20} />
           </div>
           <div>
@@ -186,7 +186,7 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(6,182,212,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#06b6d4' }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(6,182,212,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-cyan)' }}>
             <CheckSquare size={20} />
           </div>
           <div>
@@ -196,7 +196,7 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(245,158,11,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(245,158,11,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-amber)' }}>
             <Target size={20} />
           </div>
           <div>
@@ -206,7 +206,7 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(139,92,246,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b5cf6' }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(139,92,246,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-violet)' }}>
             <Star size={20} />
           </div>
           <div>
@@ -223,7 +223,7 @@ export default function AnalyticsPage() {
         {/* Chart 1: Focus Hours */}
         <div className="glass-card" style={{ padding: '20px' }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={16} style={{ color: '#3fb950' }} /> Focus Sessions Output (Hours)
+            <Clock size={16} style={{ color: 'var(--color-chart-emerald)' }} /> Focus Sessions Output (Hours)
           </h3>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer>
@@ -244,7 +244,7 @@ export default function AnalyticsPage() {
         {/* Chart 2: Task Completion Trend */}
         <div className="glass-card" style={{ padding: '20px' }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckSquare size={16} style={{ color: '#06b6d4' }} /> Task Completion Rate
+            <CheckSquare size={16} style={{ color: 'var(--color-chart-cyan)' }} /> Task Completion Rate
           </h3>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer>
@@ -265,7 +265,7 @@ export default function AnalyticsPage() {
         {/* Chart 3: Habit Streaks Area */}
         <div className="glass-card" style={{ padding: '20px' }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Target size={16} style={{ color: '#10b981' }} /> Habit Completion Trend (%)
+            <Target size={16} style={{ color: 'var(--color-chart-teal)' }} /> Habit Completion Trend (%)
           </h3>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer>
@@ -292,7 +292,7 @@ export default function AnalyticsPage() {
         {/* Chart 4: Focus Pie Distribution */}
         <div className="glass-card" style={{ padding: '20px' }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BarChart3 size={16} style={{ color: '#8b5cf6' }} /> Category Focus Distribution
+            <BarChart3 size={16} style={{ color: 'var(--color-chart-violet)' }} /> Category Focus Distribution
           </h3>
           <div style={{ width: '100%', height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {categoryData.length === 0 ? (

@@ -217,7 +217,7 @@ export default function FocusPage() {
               
               {/* Circular Ring Timer */}
               <div style={{ position: 'relative', width: 360, height: 360, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="360" height="360" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
+                <svg width="360" height="360" aria-hidden="true" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
                   <circle
                     cx="180"
                     cy="180"

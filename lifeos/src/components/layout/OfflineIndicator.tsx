@@ -49,7 +49,7 @@ export default function OfflineIndicator() {
           }}
         >
           <Plug size={14} />
-          You're offline — showing saved data
+          You’re offline, showing saved data
         </motion.div>
       )}
     </AnimatePresence>

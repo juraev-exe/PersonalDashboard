@@ -129,7 +129,7 @@ export default function Sidebar() {
                 borderRadius: 11,
                 background: 'rgba(255, 255, 255, 0.1)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#E5EEDB',
+                color: 'var(--color-evergreen-ink-soft)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -147,7 +147,7 @@ export default function Sidebar() {
                       fontSize: 16,
                       fontWeight: 700,
                       letterSpacing: '-0.025em',
-                      color: '#F7F5EF',
+                      color: 'var(--color-evergreen-ink)',
                       lineHeight: 1.15,
                     }}
                   >
@@ -165,7 +165,7 @@ export default function Sidebar() {
                         borderRadius: 6,
                         background: 'rgba(194, 212, 166, 0.16)',
                         border: '1px solid rgba(194, 212, 166, 0.28)',
-                        color: '#D5E5BC',
+                        color: 'var(--color-evergreen-muted)',
                       }}
                     >
                       <Zap size={8} />
@@ -343,7 +343,7 @@ export default function Sidebar() {
                               background: isActive
                                 ? 'var(--color-sidebar-bg)'
                                 : 'rgba(255, 255, 255, 0.14)',
-                              color: isActive ? '#F7F5EF' : '#EDF2EA',
+                              color: isActive ? 'var(--color-evergreen-ink)' : 'var(--color-evergreen-badge-text)',
                             }}
                           >
                             {badgeCount}
@@ -381,7 +381,7 @@ export default function Sidebar() {
                     size={16}
                     style={{
                       flexShrink: 0,
-                      color: hasActiveIntegrations ? '#C2D4A6' : 'rgba(232, 240, 230, 0.72)',
+                      color: hasActiveIntegrations ? 'var(--color-evergreen-subtle)' : 'rgba(232, 240, 230, 0.72)',
                     }}
                   />
                   {!collapsed && (
@@ -417,7 +417,7 @@ export default function Sidebar() {
                 borderRadius: 12,
                 border: '1px solid rgba(194, 212, 166, 0.28)',
                 background: 'rgba(194, 212, 166, 0.1)',
-                color: '#DCEAC5',
+                color: 'var(--color-evergreen-active)',
                 fontSize: 12.5,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -466,8 +466,8 @@ export default function Sidebar() {
                     width: 30,
                     height: 30,
                     borderRadius: '50%',
-                    background: '#F4F0E6',
-                    color: '#1A311E',
+                    background: 'var(--color-evergreen-paper)',
+                    color: 'var(--color-evergreen-deep)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -484,7 +484,7 @@ export default function Sidebar() {
                     style={{
                       fontSize: 12.5,
                       fontWeight: 600,
-                      color: '#F7F5EF',
+                      color: 'var(--color-evergreen-ink)',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -515,7 +515,7 @@ export default function Sidebar() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: sidebarAutoHide ? '#C2D4A6' : 'rgba(235, 242, 232, 0.55)',
+                    color: sidebarAutoHide ? 'var(--color-evergreen-subtle)' : 'rgba(235, 242, 232, 0.55)',
                     cursor: 'pointer',
                     padding: 5,
                     borderRadius: 6,
@@ -558,7 +558,7 @@ export default function Sidebar() {
                 borderRadius: 10,
                 background: 'var(--color-sidebar-surface)',
                 border: '1px solid var(--color-sidebar-border)',
-                color: '#E8EFE4',
+                color: 'var(--color-evergreen-sage)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
