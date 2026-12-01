@@ -1,0 +1,253 @@
+<?svml using="@hypit/markup@1"?>
+<svml>
+  <import as="time" from="@hypit/timeline-author@1"/>
+  <import as="space" from="@hypit/spatial@1"/>
+  <import as="media" from="@hypit/media@1"/>
+  <import as="mediaop" from="@hypit/media-operations@1"/>
+  <import as="fonts" from="@hypit/fontsource@1"/>
+  <import as="typo" from="@hypit/text-fine@1"/>
+  <import as="visual" from="@hypit/visual-track@1"/>
+  <import as="audio" from="@hypit/audio-track@1"/>
+  <import as="film" from="@hypit/film@1"/>
+  <import as="html" from="@hypit/html-video@1"/>
+  <import as="look" source="../recipes/look.svs"/>
+
+  <!-- 1920x1080 @ 30fps master clock & beat timeline (20.5s total = 615 frames) -->
+  <time:Clock id="clock" frame-rate="30"/>
+  <time:Timeline id="timeline" clock={clock} end="20.5s">
+    <time:Window id="intro" from="start" until="2.6s"/>
+    <time:Window id="beat1" from="2.4s" until="9.9s"/>
+    <time:Window id="beat1a" from="2.5s" until="6.2s"/>
+    <time:Window id="beat1b" from="6.2s" until="9.9s"/>
+    <time:Window id="beat2" from="9.9s" until="17.0s"/>
+    <time:Window id="beat2a" from="9.9s" until="13.7s"/>
+    <time:Window id="beat2b" from="13.7s" until="17.0s"/>
+    <time:Window id="outro" from="17.0s" until="end"/>
+  </time:Timeline>
+
+  <space:Canvas id="canvas" width="1920" height="1080"/>
+
+  <!-- Spatial layout zones -->
+  <space:AnchoredFrame id="intro-eyebrow-frame" within={canvas.bounds}
+    x="50%" y="37%" width="1000px" height="40px" anchor="center"/>
+  <space:AnchoredFrame id="intro-title-frame" within={canvas.bounds}
+    x="50%" y="48%" width="1400px" height="130px" anchor="center"/>
+  <space:AnchoredFrame id="intro-sub-frame" within={canvas.bounds}
+    x="50%" y="60%" width="1200px" height="60px" anchor="center"/>
+
+  <!-- Exact 1440x900 native UI pixel frame centered cleanly above bottom caption rail -->
+  <space:Frame id="screen-frame" within={canvas.bounds}
+    left="240px" top="48px" right="1680px" bottom="948px"/>
+
+  <space:Frame id="caption-left" within={canvas.bounds}
+    left="240px" top="974px" right="1320px" bottom="1042px"/>
+  <space:Frame id="caption-right" within={canvas.bounds}
+    left="1320px" top="984px" right="1680px" bottom="1032px"/>
+
+  <space:AnchoredFrame id="outro-eyebrow-frame" within={canvas.bounds}
+    x="50%" y="38%" width="1000px" height="40px" anchor="center"/>
+  <space:AnchoredFrame id="outro-title-frame" within={canvas.bounds}
+    x="50%" y="48%" width="1200px" height="120px" anchor="center"/>
+  <space:AnchoredFrame id="outro-list-frame" within={canvas.bounds}
+    x="50%" y="59%" width="1300px" height="56px" anchor="center"/>
+
+  <!-- Plus Jakarta Sans typography faces & stacks -->
+  <fonts:Face id="jakarta-700" package="@fontsource-variable/plus-jakarta-sans" weight="700" style="normal"/>
+  <fonts:Face id="jakarta-600" package="@fontsource-variable/plus-jakarta-sans" weight="600" style="normal"/>
+  <fonts:Face id="jakarta-500" package="@fontsource-variable/plus-jakarta-sans" weight="500" style="normal"/>
+  <media:FontStack id="stack-display" primary={jakarta-700}/>
+  <media:FontStack id="stack-ui" primary={jakarta-600}/>
+  <media:FontStack id="stack-body" primary={jakarta-500}/>
+
+  <typo:Style id="style-eyebrow" recipe={look.text.eyebrow} font={stack-ui}>
+    <typo:Fill color="#C2D4A6"/>
+  </typo:Style>
+  <typo:Style id="style-hero-title" recipe={look.text.hero-title} font={stack-display}>
+    <typo:Fill color="#F6F4EE"/>
+  </typo:Style>
+  <typo:Style id="style-hero-sub" recipe={look.text.hero-sub} font={stack-body}>
+    <typo:Fill color="#D5E2C2"/>
+  </typo:Style>
+  <typo:Style id="style-caption-title" recipe={look.text.caption-title} font={stack-ui}>
+    <typo:Fill color="#F6F4EE"/>
+  </typo:Style>
+  <typo:Style id="style-caption-meta" recipe={look.text.caption-meta} font={stack-body}>
+    <typo:Fill color="#B8CBA0"/>
+  </typo:Style>
+  <typo:Style id="style-beat-tag" recipe={look.text.beat-tag} font={stack-ui}>
+    <typo:Fill color="#9DB684"/>
+  </typo:Style>
+  <typo:Style id="style-outro-title" recipe={look.text.outro-title} font={stack-display}>
+    <typo:Fill color="#F6F4EE"/>
+  </typo:Style>
+  <typo:Style id="style-outro-list" recipe={look.text.outro-list} font={stack-body}>
+    <typo:Fill color="#C2D4A6"/>
+  </typo:Style>
+
+  <!-- Captured Live UI Videos & Ambient Audio -->
+  <media:Video id="raw-overview" src="../assets/clip-overview.mp4"/>
+  <media:Video id="raw-views-dark" src="../assets/clip-views-dark.mp4"/>
+  <media:Audio id="raw-ambient" src="../assets/ambient-warm-pad.wav"/>
+
+  <mediaop:Normalize id="overview-norm" source={raw-overview} clock={clock}
+    video="primary-moving" audio="none" span-authority="video"/>
+
+  <mediaop:Normalize id="views-ready" source={raw-views-dark} clock={clock}
+    video="primary-moving" audio="none" span-authority="video"/>
+
+  <mediaop:Normalize id="ambient-norm" source={raw-ambient} clock={clock}
+    video="none" audio="default" span-authority="audio"/>
+
+  <!-- Screen Motion Curves -->
+  <visual:Motion id="screen-enter-exit">
+    <visual:Pose at="start" y="16" scale="0.985" opacity="0" easing="ease-out"/>
+    <visual:Pose at="12f" y="0" scale="1" opacity="1"/>
+    <visual:Pose at="end-8f" y="0" scale="1" opacity="1" easing="ease-in"/>
+    <visual:Pose at="end" y="-8" scale="0.992" opacity="0"/>
+  </visual:Motion>
+
+  <visual:Motion id="screen-cross-in">
+    <visual:Pose at="start" opacity="0" easing="ease-out"/>
+    <visual:Pose at="8f" opacity="1"/>
+    <visual:Pose at="end-10f" opacity="1" easing="ease-in"/>
+    <visual:Pose at="end" y="12" scale="0.988" opacity="0"/>
+  </visual:Motion>
+
+  <!-- Typography Motion Curves -->
+  <typo:Motion id="intro-fade">
+    <typo:ItemKeyframe at="0" y="18" opacity="0" easing="ease-out"/>
+    <typo:ItemKeyframe at="14" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="66" y="0" opacity="1" easing="ease-in"/>
+    <typo:ItemKeyframe at="78" y="-12" opacity="0"/>
+  </typo:Motion>
+
+  <typo:Motion id="caption-fade-111">
+    <typo:ItemKeyframe at="0" y="10" opacity="0" easing="ease-out"/>
+    <typo:ItemKeyframe at="10" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="103" y="0" opacity="1" easing="ease-in"/>
+    <typo:ItemKeyframe at="111" y="0" opacity="0"/>
+  </typo:Motion>
+
+  <typo:Motion id="caption-fade-114">
+    <typo:ItemKeyframe at="0" y="10" opacity="0" easing="ease-out"/>
+    <typo:ItemKeyframe at="10" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="106" y="0" opacity="1" easing="ease-in"/>
+    <typo:ItemKeyframe at="114" y="0" opacity="0"/>
+  </typo:Motion>
+
+  <typo:Motion id="caption-fade-99">
+    <typo:ItemKeyframe at="0" y="10" opacity="0" easing="ease-out"/>
+    <typo:ItemKeyframe at="10" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="91" y="0" opacity="1" easing="ease-in"/>
+    <typo:ItemKeyframe at="99" y="0" opacity="0"/>
+  </typo:Motion>
+
+  <typo:Motion id="outro-fade">
+    <typo:ItemKeyframe at="0" y="16" opacity="0" easing="ease-out"/>
+    <typo:ItemKeyframe at="14" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="105" y="0" opacity="1"/>
+  </typo:Motion>
+
+  <!-- Visual Track: Live LifeOS Application Captures -->
+  <visual:Track id="screens" timeline={timeline.timeline}>
+    <visual:Clip id="clip-overview" media={overview-norm.media}
+      during={timeline.beat1} frame={screen-frame} z="10" fit="contain"
+      treatment={look.visual.showcase} motion={screen-enter-exit}/>
+    <visual:Clip id="clip-views-dark" media={views-ready.media}
+      during={timeline.beat2} frame={screen-frame} z="20" fit="contain"
+      treatment={look.visual.showcase} motion={screen-cross-in}>
+      <visual:Map target-at="start" source-at="21f" rate="1"/>
+    </visual:Clip>
+  </visual:Track>
+
+  <!-- Fine Typography: Intro Title Card -->
+  <typo:Flow id="intro-eyebrow" timeline={timeline.timeline} within={intro-eyebrow-frame}
+    style={style-eyebrow} z="40" align="center" block-align="center"
+    during={timeline.intro} motion={intro-fade}>BOTANICAL PERSONAL WORKSPACE</typo:Flow>
+
+  <typo:Flow id="intro-title" timeline={timeline.timeline} within={intro-title-frame}
+    style={style-hero-title} z="40" align="center" block-align="center"
+    during={timeline.intro} motion={intro-fade}>LifeOS</typo:Flow>
+
+  <typo:Flow id="intro-sub" timeline={timeline.timeline} within={intro-sub-frame}
+    style={style-hero-sub} z="40" align="center" block-align="center"
+    during={timeline.intro} motion={intro-fade}>Calm clarity for your day.</typo:Flow>
+
+  <!-- Fine Typography: Beat Captions under Showcase Frame -->
+  <typo:Flow id="cap-1a" timeline={timeline.timeline} within={caption-left}
+    style={style-caption-title} z="40" align="start" block-align="center"
+    during={timeline.beat1a} motion={caption-fade-111}>
+    <typo:P>Daily Check-In &amp; Streak  <typo:Span style={style-caption-meta}>Click any mood to log +1 active day with floating undo</typo:Span></typo:P>
+  </typo:Flow>
+  <typo:Flow id="tag-1a" timeline={timeline.timeline} within={caption-right}
+    style={style-beat-tag} z="40" align="end" block-align="center"
+    during={timeline.beat1a} motion={caption-fade-111}>01 / 04 · OVERVIEW</typo:Flow>
+
+  <typo:Flow id="cap-1b" timeline={timeline.timeline} within={caption-left}
+    style={style-caption-title} z="40" align="start" block-align="center"
+    during={timeline.beat1b} motion={caption-fade-111}>
+    <typo:P>Plan &amp; Focus Queue  <typo:Span style={style-caption-meta}>Zero-clutter execution cards inside unified pill tabs</typo:Span></typo:P>
+  </typo:Flow>
+  <typo:Flow id="tag-1b" timeline={timeline.timeline} within={caption-right}
+    style={style-beat-tag} z="40" align="end" block-align="center"
+    during={timeline.beat1b} motion={caption-fade-111}>02 / 04 · FOCUS QUEUE</typo:Flow>
+
+  <typo:Flow id="cap-2a" timeline={timeline.timeline} within={caption-left}
+    style={style-caption-title} z="40" align="start" block-align="center"
+    during={timeline.beat2a} motion={caption-fade-114}>
+    <typo:P>Tasks List &amp; Kanban  <typo:Span style={style-caption-meta}>Switch seamlessly between table filters and workflow boards</typo:Span></typo:P>
+  </typo:Flow>
+  <typo:Flow id="tag-2a" timeline={timeline.timeline} within={caption-right}
+    style={style-beat-tag} z="40" align="end" block-align="center"
+    during={timeline.beat2a} motion={caption-fade-114}>03 / 04 · TASKS KANBAN</typo:Flow>
+
+  <typo:Flow id="cap-2b" timeline={timeline.timeline} within={caption-left}
+    style={style-caption-title} z="40" align="start" block-align="center"
+    during={timeline.beat2b} motion={caption-fade-99}>
+    <typo:P>Deep Forest Obsidian  <typo:Span style={style-caption-meta}>Origin-aware circular theme reveal across the workspace</typo:Span></typo:P>
+  </typo:Flow>
+  <typo:Flow id="tag-2b" timeline={timeline.timeline} within={caption-right}
+    style={style-beat-tag} z="40" align="end" block-align="center"
+    during={timeline.beat2b} motion={caption-fade-99}>04 / 04 · DARK MODE</typo:Flow>
+
+  <!-- Fine Typography: Closing Wordmark Lockup -->
+  <typo:Flow id="outro-eyebrow" timeline={timeline.timeline} within={outro-eyebrow-frame}
+    style={style-eyebrow} z="40" align="center" block-align="center"
+    during={timeline.outro} motion={outro-fade}>DESIGNED FOR STEADY DAILY MOMENTUM</typo:Flow>
+
+  <typo:Flow id="outro-title" timeline={timeline.timeline} within={outro-title-frame}
+    style={style-outro-title} z="40" align="center" block-align="center"
+    during={timeline.outro} motion={outro-fade}>LifeOS</typo:Flow>
+
+  <typo:Flow id="outro-list" timeline={timeline.timeline} within={outro-list-frame}
+    style={style-outro-list} z="40" align="center" block-align="center"
+    during={timeline.outro} motion={outro-fade}>Dashboard · Tasks · Habits · Focus · Calendar · Analytics</typo:Flow>
+
+  <!-- Calm Botanical Ambient Audio Track -->
+  <audio:Track id="soundtrack" timeline={timeline.timeline}>
+    <audio:Clip id="warm-pad" source={ambient-norm.media} during={timeline.window}
+      gain="0.34" fade-in="24f" fade-out="45f"/>
+  </audio:Track>
+
+  <!-- Master Film Assembly -->
+  <film:Film id="main" canvas={canvas.canvas} timeline={timeline.timeline} appearance={look.film.main}>
+    <film:Track source={screens.visual}/>
+    <film:Track source={intro-eyebrow.visual}/>
+    <film:Track source={intro-title.visual}/>
+    <film:Track source={intro-sub.visual}/>
+    <film:Track source={cap-1a.visual}/>
+    <film:Track source={tag-1a.visual}/>
+    <film:Track source={cap-1b.visual}/>
+    <film:Track source={tag-1b.visual}/>
+    <film:Track source={cap-2a.visual}/>
+    <film:Track source={tag-2a.visual}/>
+    <film:Track source={cap-2b.visual}/>
+    <film:Track source={tag-2b.visual}/>
+    <film:Track source={outro-eyebrow.visual}/>
+    <film:Track source={outro-title.visual}/>
+    <film:Track source={outro-list.visual}/>
+    <film:Track source={soundtrack.audio}/>
+  </film:Film>
+
+  <html:Video id="final" composition={main.composition} timeline={timeline.timeline}/>
+</svml>

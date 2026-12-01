@@ -1,0 +1,12 @@
+{
+  "name": "lifeos-showcase-video",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "hypit": {
+    "project": true
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "latest"
+  }
+}
