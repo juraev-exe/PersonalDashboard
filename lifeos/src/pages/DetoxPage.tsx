@@ -248,7 +248,7 @@ export default function DetoxPage() {
                           fontSize: 12,
                           height: '32px',
                           background: !occurredToday ? 'var(--color-moss)' : 'var(--color-bg-tertiary)',
-                          color: !occurredToday ? '#FFFFFF' : 'var(--color-text-secondary)',
+                          color: !occurredToday ? 'var(--color-white)' : 'var(--color-text-secondary)',
                           border: occurredToday ? '1px solid var(--color-border)' : 'none',
                         }}
                       >
@@ -262,7 +262,7 @@ export default function DetoxPage() {
                           fontSize: 12,
                           height: '32px',
                           background: occurredToday ? 'var(--color-rose)' : 'var(--color-bg-tertiary)',
-                          color: occurredToday ? '#FFFFFF' : 'var(--color-text-secondary)',
+                          color: occurredToday ? 'var(--color-white)' : 'var(--color-text-secondary)',
                           border: !occurredToday ? '1px solid var(--color-border)' : 'none',
                         }}
                       >

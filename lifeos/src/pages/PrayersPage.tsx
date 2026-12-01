@@ -88,7 +88,7 @@ export default function PrayersPage() {
 
       {/* Prayers Cards Grid */}
       <div>
-        <h3 className="section-label" style={{ marginBottom: 14 }}>Daily prayers</h3>
+        <h2 className="font-display" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 14 }}>Daily prayers</h2>
         <motion.div 
           initial="hidden"
           animate="show"

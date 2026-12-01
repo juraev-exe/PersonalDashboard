@@ -18,12 +18,13 @@ import { useTaskStore } from '../stores/taskStore';
 import { useHabitStore } from '../stores/habitStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export default function SettingsPage() {
+  const shouldReduceMotion = useReducedMotion();
   const theme = useSettingsStore((s) => s.theme);
   const selectedPreset = useSettingsStore((s) => s.pomodoroPreset);
   const autoStartBreaks = useSettingsStore((s) => s.autoStartBreaks);
@@ -231,7 +232,13 @@ export default function SettingsPage() {
   };
 
   return (
-    <motion.div variants={container} initial="hidden" animate="show" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 800 }}>
+    <motion.div
+      variants={container}
+      initial={shouldReduceMotion ? false : 'hidden'}
+      animate="show"
+      className="motion-reduce:transition-none"
+      style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 800 }}
+    >
       {/* Header bar */}
       <motion.div variants={item}>
         <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Settings</h1>
@@ -250,18 +257,20 @@ export default function SettingsPage() {
             <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8 }}>
               Theme
             </label>
-            <div style={{ display: 'flex', gap: 12 }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <button
+                type="button"
                 onClick={() => setTheme('dark')}
                 className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: 1, gap: 8 }}
+                style={{ flex: '1 1 160px', gap: 8 }}
               >
                 <Moon size={14} /> Dark Theme
               </button>
               <button
+                type="button"
                 onClick={() => setTheme('light')}
                 className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: 1, gap: 8 }}
+                style={{ flex: '1 1 160px', gap: 8 }}
               >
                 <Sun size={14} /> Light Theme
               </button>
@@ -272,18 +281,20 @@ export default function SettingsPage() {
             <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8 }}>
               Sidebar Mode
             </label>
-            <div style={{ display: 'flex', gap: 12 }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <button
+                type="button"
                 onClick={() => setSidebarAutoHide(false)}
                 className={`btn ${!sidebarAutoHide ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: 1, gap: 8 }}
+                style={{ flex: '1 1 180px', gap: 8 }}
               >
                 <Pin size={14} /> Always Visible (Pinned)
               </button>
               <button
+                type="button"
                 onClick={() => setSidebarAutoHide(true)}
                 className={`btn ${sidebarAutoHide ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: 1, gap: 8 }}
+                style={{ flex: '1 1 180px', gap: 8 }}
               >
                 <LayoutDashboard size={14} /> Auto-Hide on Hover
               </button>
@@ -328,7 +339,7 @@ export default function SettingsPage() {
                     color: isSupabaseConfigured ? 'var(--color-brand-supabase)' : 'var(--color-warning)',
                   }}
                 >
-                  {isSupabaseConfigured ? '● Cloud Connected' : '○ Local Storage Mode'}
+                  {isSupabaseConfigured ? 'Cloud Connected' : 'Local Storage Mode'}
                 </span>
               </div>
               <p style={{ fontSize: 11, color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>
@@ -398,7 +409,7 @@ export default function SettingsPage() {
                   href="https://supabase.com/dashboard/new"
                   target="_blank"
                   rel="noreferrer"
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-secondary btn-sm whitespace-nowrap"
                   style={{ gap: 6, textDecoration: 'none' }}
                 >
                   <ExternalLink size={13} />
@@ -685,7 +696,7 @@ export default function SettingsPage() {
                     >
                       <span style={{ fontWeight: 600, fontSize: 13 }}>{preset.label}</span>
                       <span style={{ fontSize: 11, opacity: 0.8 }}>
-                        Focus: {preset.focusMinutes}m • Break: {preset.breakMinutes}m
+                        Focus {preset.focusMinutes}m / Break {preset.breakMinutes}m
                       </span>
                     </button>
                   );
@@ -693,7 +704,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginTop: 8 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
@@ -721,7 +732,7 @@ export default function SettingsPage() {
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
             <Volume2 size={16} /> Alerts & Notification Preferences
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
               <input
                 type="checkbox"
@@ -745,7 +756,7 @@ export default function SettingsPage() {
                 {notifPermission === 'unsupported'
                   ? 'This browser does not support notifications.'
                   : notifPermission === 'denied'
-                    ? 'Blocked by the browser — re-allow notifications for this site in your browser settings.'
+                    ? 'Blocked by the browser: re-allow notifications for this site in your browser settings.'
                     : notifPermission === 'granted'
                       ? 'Reminders fire ~10 minutes before an event, while LifeOS is open.'
                       : 'You will be asked for permission when you enable this.'}
