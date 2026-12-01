@@ -10,6 +10,7 @@ import {
 import { format, subDays, startOfWeek } from 'date-fns';
 import { BarChart3, TrendingUp, Calendar, Clock, CheckSquare, Target, Star, Flame } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { PillTabs } from '../components/ui/BotanicalPrimitives';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
@@ -147,71 +148,63 @@ export default function AnalyticsPage() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* Header bar */}
-      <motion.div variants={item} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <motion.div variants={item} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Productivity Insights</h1>
-          <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Visualize your performance trends, productivity metrics, and logs.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Insights</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Visualize your performance trends, productivity metrics, and logs.</p>
         </div>
 
         {/* Time selector */}
-        <div style={{ display: 'flex', background: 'var(--color-bg-tertiary)', borderRadius: 'var(--radius-md)', padding: 3, border: '1px solid var(--color-border)' }}>
-          <button
-            onClick={() => setTimeRange('7days')}
-            className={`btn btn-sm ${timeRange === '7days' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ padding: '6px 12px', fontSize: 12, borderRadius: 'var(--radius-sm)' }}
-          >
-            Last 7 Days
-          </button>
-          <button
-            onClick={() => setTimeRange('30days')}
-            className={`btn btn-sm ${timeRange === '30days' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ padding: '6px 12px', fontSize: 12, borderRadius: 'var(--radius-sm)' }}
-          >
-            Last 30 Days
-          </button>
-        </div>
+        <PillTabs<'7days' | '30days'>
+          activeId={timeRange}
+          onChange={setTimeRange}
+          tabs={[
+            { id: '7days', label: 'Last 7 days' },
+            { id: '30days', label: 'Last 30 days' },
+          ]}
+        />
       </motion.div>
 
       {/* Numerical widgets row */}
       <motion.div variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
         
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(63,185,80,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-emerald)' }}>
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-pastel-mint)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-mint-ink)' }}>
             <Clock size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 2 }}>Total Focus Time</div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{totalFocusHours} <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)' }}>hrs</span></div>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Total focus time</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{totalFocusHours} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--color-text-muted)' }}>hrs</span></div>
           </div>
         </div>
 
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(6,182,212,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-cyan)' }}>
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-pastel-sky)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-sky-ink)' }}>
             <CheckSquare size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 2 }}>Tasks Completed</div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{totalTasksCompleted}</div>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Tasks completed</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{totalTasksCompleted}</div>
           </div>
         </div>
 
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(245,158,11,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-amber)' }}>
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-pastel-sand)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-sand-ink)' }}>
             <Target size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 2 }}>Habit Logs</div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{habitLogs.filter(l => l.completed).length}</div>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Habit logs</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{habitLogs.filter(l => l.completed).length}</div>
           </div>
         </div>
 
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(139,92,246,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-chart-violet)' }}>
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
             <Star size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 2 }}>Prayers Complete</div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{prayerCompletionRate}% <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)' }}>today</span></div>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Prayers complete</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{prayerCompletionRate}% <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)' }}>today</span></div>
           </div>
         </div>
 
@@ -221,9 +214,9 @@ export default function AnalyticsPage() {
       <motion.div variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: 20 }}>
         
         {/* Chart 1: Focus Hours */}
-        <div className="glass-card" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={16} style={{ color: 'var(--color-chart-emerald)' }} /> Focus Sessions Output (Hours)
+        <div className="tendly-card" style={{ padding: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Clock size={16} style={{ color: 'var(--color-moss)' }} /> Focus sessions output (hours)
           </h3>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer>
@@ -232,19 +225,19 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="label" stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
                 <YAxis stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-secondary)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
+                  contentStyle={{ background: 'var(--color-bg-card)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
                   labelStyle={{ color: 'var(--color-text-primary)', fontWeight: 600 }}
                 />
-                <Bar dataKey="hours" fill="#3fb950" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="hours" fill="var(--color-moss)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Chart 2: Task Completion Trend */}
-        <div className="glass-card" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckSquare size={16} style={{ color: 'var(--color-chart-cyan)' }} /> Task Completion Rate
+        <div className="tendly-card" style={{ padding: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CheckSquare size={16} style={{ color: 'var(--primary)' }} /> Task completion rate
           </h3>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer>
@@ -253,50 +246,50 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="label" stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
                 <YAxis stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-secondary)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
+                  contentStyle={{ background: 'var(--color-bg-card)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
                   labelStyle={{ color: 'var(--color-text-primary)', fontWeight: 600 }}
                 />
-                <Line type="monotone" dataKey="completed" stroke="#06b6d4" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                <Line type="monotone" dataKey="completed" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Chart 3: Habit Streaks Area */}
-        <div className="glass-card" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Target size={16} style={{ color: 'var(--color-chart-teal)' }} /> Habit Completion Trend (%)
+        <div className="tendly-card" style={{ padding: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Target size={16} style={{ color: 'var(--color-moss)' }} /> Habit completion trend (%)
           </h3>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer>
               <AreaChart data={habitData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="habitGlow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.2}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  <linearGradient id="habitAreaFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#486640" stopOpacity={0.22}/>
+                    <stop offset="95%" stopColor="#486640" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                 <XAxis dataKey="label" stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
                 <YAxis stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-secondary)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
+                  contentStyle={{ background: 'var(--color-bg-card)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
                   labelStyle={{ color: 'var(--color-text-primary)', fontWeight: 600 }}
                 />
-                <Area type="monotone" dataKey="percentage" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#habitGlow)" />
+                <Area type="monotone" dataKey="percentage" stroke="#486640" strokeWidth={2} fillOpacity={1} fill="url(#habitAreaFill)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Chart 4: Focus Pie Distribution */}
-        <div className="glass-card" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BarChart3 size={16} style={{ color: 'var(--color-chart-violet)' }} /> Category Focus Distribution
+        <div className="tendly-card" style={{ padding: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <BarChart3 size={16} style={{ color: 'var(--primary)' }} /> Category focus distribution
           </h3>
           <div style={{ width: '100%', height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {categoryData.length === 0 ? (
-              <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>No focus category data. Complete Pomodoros!</div>
+              <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>No focus category data recorded yet</div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', alignItems: 'center', gap: 10, width: '100%', height: '100%' }}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -341,11 +334,11 @@ export default function AnalyticsPage() {
       </motion.div>
 
       {/* Expanded Activity Heatmap */}
-      <motion.div variants={item} className="glass-card" style={{ padding: '20px' }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Flame size={16} style={{ color: 'var(--color-emerald)' }} /> Long Term Activity Log (6 Months Heatmap)
+      <motion.div variants={item} className="tendly-card" style={{ padding: '20px' }}>
+        <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Flame size={16} style={{ color: 'var(--color-moss)' }} /> Long term activity log (6 months)
         </h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, padding: '4px 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: '4px 0' }}>
           {heatmapData.map((d) => (
             <div
               key={d.date}
@@ -353,13 +346,10 @@ export default function AnalyticsPage() {
               style={{
                 width: 12,
                 height: 12,
-                borderRadius: 2,
+                borderRadius: 3,
                 background: getHeatColor(d.count),
-                transition: 'transform 0.1s',
                 cursor: 'pointer',
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.3)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
             />
           ))}
         </div>

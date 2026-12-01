@@ -340,7 +340,7 @@ export default function HabitsPage() {
           <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16, color: 'var(--color-text-muted)' }}>Archived Habits</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
             {archivedHabits.map((habit) => (
-              <div key={habit.id} className="glass-card" style={{ padding: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: 0.6 }}>
+              <div key={habit.id} className="tendly-card" style={{ padding: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: 0.6 }}>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{habit.name}</span>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <button onClick={() => updateHabit(habit.id, { archived: false })} className="btn btn-secondary btn-sm" style={{ padding: '4px 10px', fontSize: 11 }}>

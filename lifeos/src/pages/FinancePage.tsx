@@ -117,49 +117,49 @@ export default function FinancePage() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Finance Tracker</h1>
-          <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Monitor income, log expenses, and maintain financial health.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Finance</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Monitor income, log expenses, and maintain financial clarity.</p>
         </div>
         <button onClick={() => setIsModalOpen(true)} className="btn btn-primary" style={{ gap: '6px' }}>
-          <Plus size={18} /> Add Transaction
+          <Plus size={16} /> Add transaction
         </button>
       </div>
 
       {/* Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '4px solid var(--color-accent)' }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-accent-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)' }}>
-            <DollarSign size={22} />
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
+            <DollarSign size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Net Balance</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: balance >= 0 ? 'var(--color-text-primary)' : 'var(--color-rose)' }}>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Net balance</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600, color: balance >= 0 ? 'var(--color-text-primary)' : 'var(--color-rose)' }}>
               ${balance.toFixed(2)}
             </div>
           </div>
         </div>
 
         {/* Income Card */}
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '4px solid var(--color-success)' }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(63, 185, 80, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-success)' }}>
-            <TrendingUp size={22} />
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-pastel-mint)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-mint-ink)' }}>
+            <TrendingUp size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Total Income</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-success)' }}>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Total income</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-success)' }}>
               +${totalIncome.toFixed(2)}
             </div>
           </div>
         </div>
 
         {/* Expense Card */}
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '4px solid var(--color-rose)' }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(248, 81, 73, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-rose)' }}>
-            <TrendingDown size={22} />
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-pastel-blush)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-blush-ink)' }}>
+            <TrendingDown size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Total Expenses</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-rose)' }}>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Total expenses</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-rose)' }}>
               -${totalExpense.toFixed(2)}
             </div>
           </div>
@@ -169,10 +169,10 @@ export default function FinancePage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px' }}>
         
         {/* Left Side: Transactions List */}
-        <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: 16, fontWeight: 700 }}>Transaction History</h3>
-            <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{filteredTransactions.length} items</span>
+            <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>Transaction history</h3>
+            <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{filteredTransactions.length} items</span>
           </div>
 
           {/* Filters Bar */}
@@ -279,8 +279,8 @@ export default function FinancePage() {
         </div>
 
         {/* Right Side: Charts / Category Breakdown */}
-        <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700 }}>Expense Distribution</h3>
+        <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>Expense distribution</h3>
 
           {chartData.length === 0 ? (
             <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'var(--color-text-muted)', fontSize: 13 }}>

@@ -113,17 +113,17 @@ export default function DetoxPage() {
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Digital Detox & Bad Habits</h1>
-          <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Break bad routines, track screen time usage, and earn discipline XP.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Digital detox</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Track screen time, monitor triggers, and sustain clean streaks.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button onClick={() => setIsScreenModalOpen(true)} className="btn btn-secondary" style={{ gap: '6px' }}>
-            <Smartphone size={18} /> Track Screen Time
+            <Smartphone size={16} /> Log screen time
           </button>
           <button onClick={() => setIsHabitModalOpen(true)} className="btn btn-primary" style={{ gap: '6px' }}>
-            <Plus size={18} /> New Bad Habit
+            <Plus size={16} /> New tracker
           </button>
         </div>
       </div>
@@ -131,27 +131,27 @@ export default function DetoxPage() {
       {/* Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px' }}>
         {/* Screen Time Status */}
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderLeft: `4px solid ${totalScreentimeToday > 4 ? 'var(--color-rose)' : 'var(--color-success)'}` }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(88, 166, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)' }}>
-            <Smartphone size={22} />
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-pastel-sky)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-sky-ink)' }}>
+            <Smartphone size={20} />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Screen Time Today</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-text-primary)' }}>
-              {totalScreentimeToday.toFixed(1)} <span style={{ fontSize: 14, color: 'var(--color-text-muted)', fontWeight: 500 }}>hours</span>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Screen time today</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+              {totalScreentimeToday.toFixed(1)} <span style={{ fontSize: 14, color: 'var(--color-text-muted)', fontWeight: 400 }}>hours</span>
             </div>
           </div>
         </div>
 
         {/* Bad Habit Clean Status */}
-        <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderLeft: `4px solid ${allCleanToday ? 'var(--color-success)' : 'var(--color-rose)'}` }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: allCleanToday ? 'rgba(63, 185, 80, 0.1)' : 'rgba(248, 81, 73, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: allCleanToday ? 'var(--color-success)' : 'var(--color-rose)' }}>
-            {allCleanToday ? <CheckCircle size={22} /> : <ShieldAlert size={22} />}
+        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', background: allCleanToday ? 'var(--color-pastel-mint)' : 'var(--color-pastel-blush)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: allCleanToday ? 'var(--color-pastel-mint-ink)' : 'var(--color-pastel-blush-ink)' }}>
+            {allCleanToday ? <CheckCircle size={20} /> : <ShieldAlert size={20} />}
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Discipline Status</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: allCleanToday ? 'var(--color-success)' : 'var(--color-rose)' }}>
-              {allCleanToday ? 'Clean Day! (+10 XP pending)' : 'Slipped up today'}
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Discipline status</div>
+            <div className="font-display" style={{ fontSize: 16, fontWeight: 600, color: allCleanToday ? 'var(--color-success)' : 'var(--color-rose)' }}>
+              {allCleanToday ? 'Clean day (+10 XP pending)' : 'Slipped today'}
             </div>
           </div>
         </div>
@@ -160,13 +160,13 @@ export default function DetoxPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px' }}>
         
         {/* Left: Bad Habits Avoidance Grid */}
-        <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700 }}>Habits to Avoid (Stay Clean)</h3>
+        <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>Habits to avoid</h3>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {badHabits.length === 0 ? (
               <div style={{ padding: '30px 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
-                No bad habits configured. Good job!
+                No habits configured yet
               </div>
             ) : (
               badHabits.map((habit) => {
@@ -189,11 +189,11 @@ export default function DetoxPage() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ width: 12, height: 12, borderRadius: '50%', background: habit.color }} />
-                        <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>{habit.name}</span>
+                        <div style={{ width: 10, height: 10, borderRadius: '50%', background: habit.color }} />
+                        <span style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>{habit.name}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 11, fontWeight: 700, color: 'var(--color-amber)', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 8px', borderRadius: 12 }}>
+                        <div className="tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 11, fontWeight: 600, color: 'var(--color-amber-ink)', background: 'var(--color-amber-soft)', padding: '2px 8px', borderRadius: 12 }}>
                           <Flame size={12} fill="currentColor" /> {cleanStreak}d clean
                         </div>
                         <button
@@ -207,7 +207,7 @@ export default function DetoxPage() {
                     </div>
 
                     {/* 7-day clean tracker grid */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-bg-tertiary)', padding: '10px', borderRadius: 'var(--radius-md)' }}>
+                    <div className="tendly-subtile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px' }}>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         {last7Days.map((d) => {
                           const formattedD = format(d, 'yyyy-MM-dd');
@@ -224,17 +224,17 @@ export default function DetoxPage() {
                                 height: 24,
                                 borderRadius: '4px',
                                 border: isToday ? '1.5px solid var(--color-text-muted)' : 'none',
-                                background: occurred ? 'var(--color-rose)' : 'var(--color-success)',
+                                background: occurred ? 'var(--color-rose)' : 'var(--color-moss)',
                                 cursor: 'pointer',
-                                transition: 'all 0.15s',
+                                transition: 'background-color 0.15s ease',
                               }}
-                              title={`${format(d, 'EEEE, MMM d')}: ${occurred ? 'Slipped up' : 'Clean'}`}
+                              title={`${format(d, 'EEEE, MMM d')}: ${occurred ? 'Slipped' : 'Clean'}`}
                             />
                           );
                         })}
                       </div>
                       <span style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 500 }}>
-                        {occurredToday ? 'Slipped today ❌' : 'Clean today ✔'}
+                        {occurredToday ? 'Slipped today' : 'Clean today'}
                       </span>
                     </div>
 
@@ -247,12 +247,12 @@ export default function DetoxPage() {
                           flex: 1,
                           fontSize: 12,
                           height: '32px',
-                          background: !occurredToday ? 'var(--color-success)' : 'var(--color-bg-tertiary)',
-                          color: !occurredToday ? 'var(--color-white)' : 'var(--color-text-secondary)',
+                          background: !occurredToday ? 'var(--color-moss)' : 'var(--color-bg-tertiary)',
+                          color: !occurredToday ? '#FFFFFF' : 'var(--color-text-secondary)',
                           border: occurredToday ? '1px solid var(--color-border)' : 'none',
                         }}
                       >
-                        I Stayed Clean!
+                        Stayed clean
                       </button>
                       <button
                         onClick={() => toggleBadHabit(habit.id, todayStr, true)}
@@ -262,11 +262,11 @@ export default function DetoxPage() {
                           fontSize: 12,
                           height: '32px',
                           background: occurredToday ? 'var(--color-rose)' : 'var(--color-bg-tertiary)',
-                          color: occurredToday ? 'var(--color-white)' : 'var(--color-text-secondary)',
+                          color: occurredToday ? '#FFFFFF' : 'var(--color-text-secondary)',
                           border: !occurredToday ? '1px solid var(--color-border)' : 'none',
                         }}
                       >
-                        I Slipped Up
+                        Slipped today
                       </button>
                     </div>
                   </div>
@@ -277,8 +277,8 @@ export default function DetoxPage() {
         </div>
 
         {/* Right: Screen Time Charts */}
-        <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700 }}>Screen Time (Last 7 Days)</h3>
+        <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>Screen time (last 7 days)</h3>
 
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">

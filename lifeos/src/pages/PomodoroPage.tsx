@@ -74,8 +74,7 @@ export default function PomodoroPage() {
   const strokeDashoffset = totalTime > 0 ? circumference - (timeRemaining / totalTime) * circumference : 0;
 
   // Active theme color
-  const themeColor = mode === TimerMode.FOCUS ? 'var(--color-accent)' : 'var(--color-emerald)';
-  const glowColor = mode === TimerMode.FOCUS ? 'var(--color-accent-glow)' : 'var(--color-emerald-glow)';
+  const themeColor = mode === TimerMode.FOCUS ? 'var(--primary)' : 'var(--color-moss)';
 
   // Today sessions log
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -88,7 +87,7 @@ export default function PomodoroPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         
         {/* Timer Card */}
-        <div className="glass-card" style={{ padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
+        <div className="tendly-card" style={{ padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
           
           {/* Preset Buttons */}
           <div style={{ display: 'flex', gap: 10, marginBottom: 30 }}>
@@ -104,14 +103,14 @@ export default function PomodoroPage() {
               className={`btn btn-sm ${mode === TimerMode.SHORT_BREAK ? 'btn-primary' : 'btn-secondary'}`}
               disabled={isRunning && mode === TimerMode.SHORT_BREAK}
             >
-              Short Break ({preset.breakMinutes}m)
+              Short break ({preset.breakMinutes}m)
             </button>
             <button
               onClick={() => handlePresetSelect(TimerMode.LONG_BREAK, preset.longBreakMinutes)}
               className={`btn btn-sm ${mode === TimerMode.LONG_BREAK ? 'btn-primary' : 'btn-secondary'}`}
               disabled={isRunning && mode === TimerMode.LONG_BREAK}
             >
-              Long Break ({preset.longBreakMinutes}m)
+              Long break ({preset.longBreakMinutes}m)
             </button>
           </div>
 
@@ -124,7 +123,7 @@ export default function PomodoroPage() {
                 cy="135"
                 r={radius}
                 fill="transparent"
-                stroke="var(--color-bg-tertiary)"
+                stroke="var(--color-moss-track)"
                 strokeWidth="8"
               />
               {/* Progress circle */}
@@ -139,7 +138,6 @@ export default function PomodoroPage() {
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
                 style={{
-                  filter: isRunning ? `drop-shadow(0 0 8px ${glowColor})` : 'none',
                   transition: isRunning ? 'stroke-dashoffset 1s linear' : 'stroke-dashoffset 0.3s ease',
                 }}
               />
@@ -147,11 +145,11 @@ export default function PomodoroPage() {
 
             {/* Timer digits overlay */}
             <div style={{ textAlign: 'center', zIndex: 10 }}>
-              <div style={{ fontSize: 54, fontWeight: 800, color: 'var(--color-text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', lineHeight: 1 }}>
+              <div className="font-display tabular-nums" style={{ fontSize: 54, fontWeight: 600, color: 'var(--color-text-primary)', letterSpacing: '-0.02em', lineHeight: 1 }}>
                 {formatTime(timeRemaining)}
               </div>
-              <div style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                {mode === TimerMode.FOCUS ? 'Focus Session' : mode === TimerMode.SHORT_BREAK ? 'Short Break' : 'Long Break'}
+              <div className="section-label" style={{ marginTop: 8 }}>
+                {mode === TimerMode.FOCUS ? 'Focus session' : mode === TimerMode.SHORT_BREAK ? 'Short break' : 'Long break'}
               </div>
               {mode === TimerMode.FOCUS && (
                 <div className="badge badge-accent" style={{ marginTop: 12, fontSize: 11 }}>
@@ -162,31 +160,31 @@ export default function PomodoroPage() {
           </div>
 
           {/* Controls */}
-          <div style={{ display: 'flex', gap: 16, marginTop: 35, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 16, marginTop: 32, alignItems: 'center' }}>
             {isRunning ? (
-              <button onClick={pauseTimer} className="btn btn-secondary btn-icon" style={{ width: 50, height: 50, borderRadius: '50%' }} title="Pause">
+              <button onClick={pauseTimer} className="btn btn-secondary btn-icon" style={{ width: 48, height: 48, borderRadius: '50%' }} title="Pause">
                 <Pause size={20} />
               </button>
             ) : (
-              <button onClick={handleStart} className="btn btn-primary btn-icon" style={{ width: 60, height: 60, borderRadius: '50%', background: themeColor, boxShadow: `0 4px 14px ${glowColor}` }} title="Start">
-                <Play size={24} fill="white" style={{ marginLeft: 3 }} />
+              <button onClick={handleStart} className="btn btn-primary btn-icon" style={{ width: 60, height: 60, borderRadius: '50%', background: themeColor }} title="Start">
+                <Play size={24} fill="currentColor" style={{ marginLeft: 3 }} />
               </button>
             )}
 
             {(isRunning || isPaused) && (
-              <button onClick={stopTimer} className="btn btn-secondary btn-icon" style={{ width: 50, height: 50, borderRadius: '50%' }} title="Stop/Reset">
+              <button onClick={stopTimer} className="btn btn-secondary btn-icon" style={{ width: 48, height: 48, borderRadius: '50%' }} title="Stop/Reset">
                 <Square size={18} fill="currentColor" />
               </button>
             )}
 
-            <button onClick={handleSkip} className="btn btn-secondary btn-icon" style={{ width: 50, height: 50, borderRadius: '50%' }} title="Skip Mode">
+            <button onClick={handleSkip} className="btn btn-secondary btn-icon" style={{ width: 48, height: 48, borderRadius: '50%' }} title="Skip Mode">
               <SkipForward size={18} />
             </button>
           </div>
         </div>
 
         {/* Configuration details (Category & Notes) */}
-        <div className="glass-card" style={{ padding: '24px' }}>
+        <div className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Tag size={18} style={{ color: 'var(--color-accent)' }} /> Session Setup
           </h3>
@@ -236,28 +234,28 @@ export default function PomodoroPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         
         {/* Today's Focus Stats */}
-        <div className="glass-card" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Flame size={16} style={{ color: 'var(--color-rose)' }} /> Today's Focus
+        <div className="tendly-card" style={{ padding: '20px' }}>
+          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Flame size={16} style={{ color: 'var(--primary)' }} /> Today&apos;s focus
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div style={{ background: 'var(--color-bg-tertiary)', padding: '12px', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Focus Time</div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+            <div className="tendly-subtile" style={{ padding: '12px', textAlign: 'center' }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Focus time</div>
+              <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text-primary)' }}>
                 {totalFocusMin >= 60 ? `${(totalFocusMin / 60).toFixed(1)}h` : `${totalFocusMin}m`}
               </div>
             </div>
-            <div style={{ background: 'var(--color-bg-tertiary)', padding: '12px', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Sessions Completed</div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+            <div className="tendly-subtile" style={{ padding: '12px', textAlign: 'center' }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Sessions</div>
+              <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text-primary)' }}>
                 {todaySessions.length} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--color-text-muted)' }}>/ {preset.sessionsBeforeLongBreak}</span>
               </div>
             </div>
           </div>
           {/* Progress bar to long break */}
           <div style={{ marginTop: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>
-              <span>To Long Break</span>
+            <div className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>
+              <span>To long break</span>
               <span>{sessionCount} / {preset.sessionsBeforeLongBreak} done</span>
             </div>
             <div className="progress-bar">
@@ -265,7 +263,7 @@ export default function PomodoroPage() {
                 className="progress-bar-fill"
                 style={{
                   width: `${Math.min((sessionCount / preset.sessionsBeforeLongBreak) * 100, 100)}%`,
-                  background: 'linear-gradient(90deg, var(--color-accent), var(--color-cyan))',
+                  background: 'var(--color-moss)',
                 }}
               />
             </div>
@@ -273,9 +271,9 @@ export default function PomodoroPage() {
         </div>
 
         {/* Focus History Logs */}
-        <div className="glass-card" style={{ padding: '20px', flexGrow: 1, minHeight: 320, display: 'flex', flexDirection: 'column' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <History size={16} style={{ color: 'var(--color-violet)' }} /> Session History
+        <div className="tendly-card" style={{ padding: '20px', flexGrow: 1, minHeight: 320, display: 'flex', flexDirection: 'column' }}>
+          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <History size={16} style={{ color: 'var(--color-text-muted)' }} /> Session history
           </h3>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flexGrow: 1, maxHeight: 380, paddingRight: 4 }}>

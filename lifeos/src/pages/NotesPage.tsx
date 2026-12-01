@@ -131,12 +131,12 @@ export default function NotesPage() {
     <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 20, height: 'calc(100vh - 130px)' }}>
       
       {/* Left Panel: Note List */}
-      <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 0 }}>
+      <div className="tendly-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 0 }}>
         
         {/* Search & Actions Header */}
         <div style={{ padding: '16px', borderBottom: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 800 }}>Notes</h2>
+            <h2 className="font-display" style={{ fontSize: 17, fontWeight: 600 }}>Notes</h2>
             <button onClick={handleCreateNote} className="btn btn-primary btn-sm" style={{ padding: '6px 10px' }}>
               <Plus size={14} /> New
             </button>
@@ -273,7 +273,7 @@ export default function NotesPage() {
       </div>
 
       {/* Right Panel: Editor Area */}
-      <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 0 }}>
+      <div className="tendly-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 0 }}>
         {activeNote ? (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', gap: 16 }}>
             {/* Editor Toolbar */}

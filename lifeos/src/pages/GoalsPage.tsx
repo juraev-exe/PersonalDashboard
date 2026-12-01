@@ -84,11 +84,11 @@ export default function GoalsPage() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text-primary)' }}>Life Goals</h1>
-          <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Track your long-term objectives and vision.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Life goals</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Track your long-term objectives and vision.</p>
         </div>
         <button onClick={handleOpenAdd} className="btn btn-primary">
-          <Plus size={14} /> Add New Goal
+          <Plus size={14} /> Add goal
         </button>
       </div>
 
@@ -102,7 +102,7 @@ export default function GoalsPage() {
             <motion.div
               layout
               key={goal.id}
-              className="glass-card"
+              className="tendly-card"
               style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -111,16 +111,16 @@ export default function GoalsPage() {
                     width: 40,
                     height: 40,
                     borderRadius: 'var(--radius-md)',
-                    background: isCompleted ? 'rgba(16, 185, 129, 0.1)' : 'var(--color-bg-tertiary)',
+                    background: isCompleted ? 'var(--color-accent-soft)' : 'var(--color-bg-tertiary)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: isCompleted ? 'var(--color-emerald)' : 'var(--color-text-secondary)',
+                    color: isCompleted ? 'var(--primary)' : 'var(--color-text-secondary)',
                   }}>
                     {isCompleted ? <Trophy size={20} /> : <Target size={20} />}
                   </div>
                   <div>
-                    <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{goal.title}</h3>
+                    <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{goal.title}</h3>
                     <span className="badge" style={{ fontSize: 10 }}>{goal.category}</span>
                   </div>
                 </div>
@@ -133,7 +133,7 @@ export default function GoalsPage() {
               <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', minHeight: 40 }}>{goal.description}</p>
 
               <div style={{ marginTop: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
+                <div className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
                   <span style={{ color: 'var(--color-text-muted)' }}>Progress</span>
                   <span style={{ fontWeight: 600 }}>{goal.currentValue} / {goal.targetValue} {goal.unit}</span>
                 </div>
@@ -142,7 +142,7 @@ export default function GoalsPage() {
                     className="progress-bar-fill"
                     style={{
                       width: `${progress}%`,
-                      background: isCompleted ? 'var(--color-emerald)' : 'var(--color-accent)',
+                      background: 'var(--color-moss)',
                     }}
                   />
                 </div>
@@ -150,7 +150,7 @@ export default function GoalsPage() {
                   <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Clock size={12} /> {goal.deadline ? `Deadline: ${format(new Date(goal.deadline), 'MMM d, yyyy')}` : 'No deadline'}
                   </span>
-                  <span style={{ fontSize: 18, fontWeight: 800, color: isCompleted ? 'var(--color-emerald)' : 'var(--color-text-primary)' }}>
+                  <span className="font-display tabular-nums" style={{ fontSize: 18, fontWeight: 600, color: isCompleted ? 'var(--color-moss)' : 'var(--color-text-primary)' }}>
                     {progress}%
                   </span>
                 </div>

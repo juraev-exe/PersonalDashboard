@@ -80,7 +80,7 @@ export default function JournalPage() {
             </button>
           </div>
           <div>
-            <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+            <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>
               {isToday(selectedDate) ? 'Today' : format(selectedDate, 'EEEE, MMM d')}
             </h1>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -94,18 +94,18 @@ export default function JournalPage() {
             <button onClick={handleToday} className="btn btn-secondary btn-sm">Today</button>
           )}
           {lastSaved && (
-            <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span className="tabular-nums" style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
               <Clock size={10} /> Saved {format(lastSaved, 'HH:mm')}
             </span>
           )}
           <button onClick={handleSave} className="btn btn-primary" disabled={isSaving}>
-            <Save size={14} /> {isSaving ? 'Saving...' : 'Save Entry'}
+            <Save size={14} /> {isSaving ? 'Saving...' : 'Save entry'}
           </button>
         </div>
       </div>
 
       {/* Editor Area */}
-      <div className="glass-card" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: 24, minHeight: 500 }}>
+      <div className="tendly-card" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: 24, minHeight: 500 }}>
         
         {/* Mood Selector */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>

@@ -49,36 +49,36 @@ export default function PrayersPage() {
       {/* Header bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4, letterSpacing: '-0.03em' }}>Prayer Tracker</h1>
-          <p style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Track daily prayer habits, maintain consistency, and earn spiritual streaks.</p>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Prayers</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Track daily prayer rhythm, maintain consistency, and preserve streaks.</p>
         </div>
       </div>
 
       {/* Progress & Streak Card */}
-      <div className="glass-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
+      <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
         <div style={{ flex: '1 1 200px' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Today's Prayers</h3>
+          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Today&apos;s prayers</h3>
           <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 16 }}>
-            {todayProgress === 100 ? "All 5 prayers completed today." : todayProgress > 0 ? "Progress logged. Keep going." : "Track your prayers to build your daily routines."}
+            {todayProgress === 100 ? "All 5 prayers completed today." : todayProgress > 0 ? "Progress logged. Keep going." : "Track your prayers to build your daily routine."}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="progress-bar" style={{ height: 10, flex: 1 }}>
-              <div className="progress-bar-fill" style={{ width: `${todayProgress}%`, background: 'linear-gradient(90deg, var(--color-accent), var(--color-violet))' }} />
+            <div className="progress-bar" style={{ height: 8, flex: 1 }}>
+              <div className="progress-bar-fill" style={{ width: `${todayProgress}%`, background: 'var(--color-moss)' }} />
             </div>
-            <span style={{ fontSize: 15, fontWeight: 700, minWidth: 42, textAlign: 'right' }}>{todayProgress}%</span>
+            <span className="tabular-nums" style={{ fontSize: 14, fontWeight: 600, minWidth: 42, textAlign: 'right' }}>{todayProgress}%</span>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 16, flexShrink: 0 }}>
-          <div style={{ background: 'var(--color-bg-tertiary)', padding: '14px 20px', borderRadius: 'var(--radius-lg)', textAlign: 'center', minWidth: 120 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Completed Today</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-text-primary)' }}>
+          <div className="tendly-subtile" style={{ padding: '14px 20px', textAlign: 'center', minWidth: 120 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Completed today</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-text-primary)' }}>
               {completedTodayCount} <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>/ 5</span>
             </div>
           </div>
-          <div style={{ background: 'var(--color-bg-tertiary)', padding: '14px 20px', borderRadius: 'var(--radius-lg)', textAlign: 'center', minWidth: 120 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Current Streak</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-violet)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <div className="tendly-subtile" style={{ padding: '14px 20px', textAlign: 'center', minWidth: 120 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Current streak</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-moss)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
               <Flame size={20} fill="currentColor" />
               {streak}d
             </div>
@@ -88,7 +88,7 @@ export default function PrayersPage() {
 
       {/* Prayers Cards Grid */}
       <div>
-        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Today's Prayers</h3>
+        <h3 className="section-label" style={{ marginBottom: 14 }}>Daily prayers</h3>
         <motion.div 
           initial="hidden"
           animate="show"
@@ -97,7 +97,7 @@ export default function PrayersPage() {
             show: {
               opacity: 1,
               transition: {
-                staggerChildren: 0.1
+                staggerChildren: 0.05
               }
             }
           }}
@@ -109,53 +109,48 @@ export default function PrayersPage() {
             return (
               <motion.div
                 variants={{
-                  hidden: { opacity: 0, y: 20 },
+                  hidden: { opacity: 0, y: 12 },
                   show: { opacity: 1, y: 0 }
                 }}
                 key={prayer}
-                className="glass-card"
+                className="tendly-card"
                 style={{
                   padding: '20px',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 12,
                   justifyContent: 'space-between',
-                  borderTop: completed ? '4px solid var(--color-violet)' : '1px solid var(--color-border)',
-                  background: completed ? 'rgba(139, 92, 246, 0.05)' : 'var(--color-bg-card)',
-                  transition: 'all 0.2s',
+                  borderColor: completed ? 'var(--primary)' : 'var(--color-border)',
+                  background: completed ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <PrayerIcon size={24} style={{ color: 'var(--color-violet)' }} />
+                    <PrayerIcon size={20} style={{ color: completed ? 'var(--primary)' : 'var(--color-text-secondary)' }} />
                     <span style={{ fontSize: 11, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)' }}>Daily</span>
                   </div>
-                  <h4 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-primary)' }}>{prayer}</h4>
-                  <p style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
+                  <h4 className="font-display" style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{prayer}</h4>
+                  <p style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
                     {prayerDescriptions[prayer]}
                   </p>
                 </div>
 
                 <button
                   onClick={() => togglePrayer(prayer, todayStr)}
-                  className="btn"
+                  className={`btn ${completed ? 'btn-secondary' : 'btn-primary'}`}
                   style={{
                     width: '100%',
-                    background: completed ? 'var(--color-bg-tertiary)' : 'var(--color-violet)',
-                    color: completed ? 'var(--color-text-secondary)' : 'white',
-                    border: completed ? '1px solid var(--color-border)' : 'none',
-                    fontWeight: 600,
                     gap: 6,
                     padding: '8px 14px',
-                    marginTop: 14,
+                    marginTop: 12,
                   }}
                 >
                   {completed ? (
                     <>
-                      <Check size={14} strokeWidth={3} /> Completed
+                      <Check size={14} strokeWidth={2.5} /> Completed
                     </>
                   ) : (
-                    'Mark Completed'
+                    'Mark completed'
                   )}
                 </button>
               </motion.div>
@@ -165,9 +160,9 @@ export default function PrayersPage() {
       </div>
 
       {/* Weekly Tracker Grid */}
-      <div className="glass-card" style={{ padding: '24px 28px', borderRadius: '16px', background: 'var(--color-bg-card)', border: '1px solid var(--color-border)' }}>
-        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-          <Calendar size={18} style={{ color: 'var(--color-accent)' }} /> Weekly History Log
+      <div className="tendly-card" style={{ padding: '24px' }}>
+        <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
+          <Calendar size={18} style={{ color: 'var(--color-text-secondary)' }} /> Weekly history log
         </h3>
         
         <div style={{ overflowX: 'auto' }}>
@@ -210,13 +205,13 @@ export default function PrayersPage() {
                         <button
                           onClick={() => togglePrayer(prayer, dateStr)}
                           style={{
-                            width: 22,
+                            width: 24,
                             height: 24,
                             borderRadius: '6px',
-                            border: isToday && !completed ? '1.5px solid var(--color-accent)' : 'none',
-                            background: completed ? 'var(--color-accent)' : 'var(--color-heat-0)',
+                            border: isToday && !completed ? '1.5px solid var(--primary)' : 'none',
+                            background: completed ? 'var(--color-moss)' : 'var(--color-heat-0)',
                             cursor: 'pointer',
-                            transition: 'all 0.15s ease',
+                            transition: 'background-color 0.15s ease',
                           }}
                           title={`${prayer} — ${format(d, 'EEEE, MMM d')}: ${completed ? 'Completed' : 'Not completed'}`}
                         />

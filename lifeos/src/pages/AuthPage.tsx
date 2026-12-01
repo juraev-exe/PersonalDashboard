@@ -74,7 +74,7 @@ export default function AuthPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="glass-card"
+        className="tendly-card"
         style={{
           width: '100%',
           maxWidth: 400,
@@ -91,20 +91,21 @@ export default function AuthPage() {
           width: 48,
           height: 48,
           borderRadius: 12,
-          background: 'var(--color-text-primary)',
+          background: 'var(--primary)',
+          color: 'var(--primary-foreground)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           marginBottom: 24,
         }}>
-          <Activity size={24} color="var(--color-bg-primary)" />
+          <Activity size={24} />
         </div>
 
-        <h2 style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8, color: 'var(--color-text-primary)' }}>
-          {isLogin ? 'Welcome back' : 'Create an account'}
+        <h2 className="font-display" style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 8, color: 'var(--color-text-primary)' }}>
+          {isLogin ? 'Sign in to LifeOS' : 'Create an account'}
         </h2>
-        <p style={{ fontSize: 14, color: 'var(--color-text-muted)', marginBottom: 32, textAlign: 'center' }}>
-          {isLogin ? 'Sign in to access your personal dashboard' : 'Get started with LifeOS dashboard today'}
+        <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)', marginBottom: 28, textAlign: 'center' }}>
+          {isLogin ? 'Personal dashboard for focus, habits, and plans' : 'Create your local or synced LifeOS workspace'}
         </p>
 
         <form onSubmit={handleSubmit} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>

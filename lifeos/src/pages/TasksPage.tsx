@@ -347,7 +347,7 @@ export default function TasksPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="glass-card"
+            className="tendly-card"
             style={{ padding: '8px', display: 'flex', flexDirection: 'column' }}
           >
             {filteredTasks.length === 0 ? (
@@ -505,7 +505,7 @@ export default function TasksPage() {
                 key={col.status}
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, col.status)}
-                className="glass-card"
+                className="tendly-card"
                 style={{
                   padding: '16px',
                   background: 'var(--color-bg-secondary)',
@@ -541,7 +541,7 @@ export default function TasksPage() {
                         key={task.id}
                         draggable={task.status !== TaskStatus.COMPLETED}
                         onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent, task.id)}
-                        className="glass-card"
+                        className="tendly-card"
                         style={{
                           padding: '14px',
                           background: 'var(--color-bg-tertiary)',

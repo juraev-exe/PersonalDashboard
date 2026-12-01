@@ -1,10 +1,25 @@
 // ============================================
-// LifeOS — Pricing Page
+// LifeOS — Pricing Page (Hallmark · Coral-inspired stationery layout)
 // ============================================
 
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Check, Zap, Star, Shield, Search, BarChart3, BookOpen, Target, Trophy, Plug, Wand2, FileDown, Paintbrush, InfinityIcon } from 'lucide-react';
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  Check,
+  Zap,
+  Star,
+  Shield,
+  Search,
+  BarChart3,
+  BookOpen,
+  Target,
+  Trophy,
+  Plug,
+  Wand2,
+  FileDown,
+  Paintbrush,
+  InfinityIcon,
+} from 'lucide-react';
 import { useProStore } from '../stores/proStore';
 import { useAuthStore } from '../stores/authStore';
 import { useNavigate } from 'react-router-dom';
@@ -36,17 +51,27 @@ const PRO_FEATURES = [
   { icon: Shield, text: 'Priority support' },
 ];
 
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.06 } },
-};
-const item = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4 } },
-};
+const TRUST_ITEMS = [
+  {
+    icon: Shield,
+    title: 'Cancel anytime',
+    desc: 'No contracts. Cancel from your billing settings at any time, instantly.',
+  },
+  {
+    icon: Zap,
+    title: '7-day free trial',
+    desc: 'Try Pro free for 7 days. No charge until after your trial ends.',
+  },
+  {
+    icon: Star,
+    title: 'One-time setup',
+    desc: 'Your data stays yours. Export everything, anytime, in multiple formats.',
+  },
+];
 
 export default function PricingPage() {
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('yearly');
+  const shouldReduceMotion = useReducedMotion();
   const isPro = useProStore((s) => s.isPro());
   const startCheckout = useProStore((s) => s.startCheckout);
   const checkoutLoading = useProStore((s) => s.checkoutLoading);
@@ -58,7 +83,6 @@ export default function PricingPage() {
 
   const proPrice = cycle === 'monthly' ? '$7.99' : '$4.99';
   const yearlyTotal = '$59.99';
-  const savings = cycle === 'yearly' ? 'Save 38%' : null;
 
   const handleUpgrade = () => {
     if (!user || isGuest) {
@@ -70,364 +94,351 @@ export default function PricingPage() {
 
   return (
     <div
-      className="animate-fade-in"
-      style={{ maxWidth: 960, margin: '0 auto', padding: '32px 16px' }}
+      className="mx-auto w-full max-w-[960px] px-4 py-8 sm:py-10 motion-reduce:transition-none"
     >
       {proError && (
-        <div style={{
-          marginBottom: 24,
-          padding: '12px 16px',
-          borderRadius: 8,
-          background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
-          color: 'var(--color-status-red)',
-          fontSize: 13,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}>
+        <div
+          role="alert"
+          className="mb-6 flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-[13px]"
+          style={{
+            background: 'var(--color-danger-soft)',
+            borderColor: 'var(--color-danger-border)',
+            color: 'var(--color-status-red)',
+          }}
+        >
           <span>{proError}</span>
           <button
+            type="button"
             onClick={clearError}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'inherit',
-              cursor: 'pointer',
-              fontWeight: 700,
-              padding: '2px 6px',
-            }}
+            aria-label="Dismiss error"
+            className="cursor-pointer rounded px-2 py-1 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: 'transparent', color: 'inherit' }}
           >
             ✕
           </button>
         </div>
       )}
 
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
+      {/* Editorial Header + Groove Billing Toggle */}
+      <motion.header
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        style={{ textAlign: 'center', marginBottom: 48 }}
+        transition={{ duration: 0.35 }}
+        className="mb-8 flex flex-col gap-6 border-b pb-7 md:flex-row md:items-end md:justify-between motion-reduce:transition-none"
+        style={{ borderColor: 'var(--color-border)' }}
       >
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '5px 14px',
-          borderRadius: 99,
-          background: 'linear-gradient(135deg, rgba(92, 103, 245, 0.15), rgba(168, 85, 247, 0.15))',
-          border: '1px solid rgba(92, 103, 245, 0.3)',
-          color: 'var(--color-accent)',
-          fontSize: 12,
-          fontWeight: 700,
-          marginBottom: 20,
-          letterSpacing: '0.04em',
-          textTransform: 'uppercase',
-        }}>
-          <Zap size={11} fill="currentColor" />
-          Simple Pricing
+        <div className="max-w-[540px]">
+          <p
+            className="mb-2 text-[13px] font-medium"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            LifeOS plans
+          </p>
+          <h1
+            className="font-display text-[32px] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-[40px]"
+            style={{ color: 'var(--color-text-primary)' }}
+          >
+            Build lasting daily momentum
+          </h1>
+          <p
+            className="mt-3 text-[15px] leading-[1.55]"
+            style={{ color: 'var(--color-text-secondary)' }}
+          >
+            Build better habits, stay focused, and track your goals in one place.
+          </p>
         </div>
 
-        <h1 style={{
-          fontSize: 42,
-          fontWeight: 800,
-          letterSpacing: '-0.03em',
-          color: 'var(--color-text-primary)',
-          lineHeight: 1.15,
-          marginBottom: 12,
-        }}>
-          Build lasting daily momentum
-        </h1>
-        <p style={{ fontSize: 16, color: 'var(--color-text-muted)', maxWidth: 480, margin: '0 auto' }}>
-          Build better habits, stay focused, and track your goals in one place.
-        </p>
-
-        {/* Billing toggle */}
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 0,
-          marginTop: 28,
-          background: 'var(--color-bg-secondary)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 10,
-          padding: 4,
-        }}>
-          {(['monthly', 'yearly'] as const).map((c) => (
-            <button
-              key={c}
-              onClick={() => setCycle(c)}
-              style={{
-                padding: '7px 20px',
-                borderRadius: 7,
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: 600,
-                transition: 'all 0.2s ease',
-                background: cycle === c
-                  ? 'var(--color-brand-pro)'
-                  : 'transparent',
-                color: cycle === c ? 'var(--color-white)' : 'var(--color-text-muted)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              {c === 'monthly' ? 'Monthly' : 'Yearly'}
-              {c === 'yearly' && (
-                <span style={{
-                  fontSize: 10,
-                  padding: '2px 6px',
-                  borderRadius: 99,
-                  background: cycle === 'yearly' ? 'rgba(255,255,255,0.2)' : 'rgba(92, 103, 245, 0.15)',
-                  color: cycle === 'yearly' ? 'var(--color-white)' : 'var(--color-accent)',
-                  fontWeight: 700,
-                }}>
-                  SAVE 38%
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Pricing cards */}
-      <motion.div
-        variants={container}
-        initial="hidden"
-        animate="show"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 20,
-          alignItems: 'start',
-        }}
-      >
-        {/* Free Card */}
-        <motion.div variants={item}>
-          <div className="glass-card" style={{ padding: 28 }}>
-            <div style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>
-                Free
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                <span style={{ fontSize: 40, fontWeight: 800, color: 'var(--color-text-primary)', letterSpacing: '-0.03em' }}>$0</span>
-                <span style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>/month</span>
-              </div>
-              <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                Core tasks, habits, focus timer, and local storage.
-              </p>
-            </div>
-
-            <button
-              onClick={() => navigate('/')}
-              style={{
-                width: '100%',
-                padding: '10px 16px',
-                borderRadius: 8,
-                border: '1px solid var(--color-border)',
-                background: 'transparent',
-                color: 'var(--color-text-secondary)',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                marginBottom: 24,
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-border-light)'; e.currentTarget.style.color = 'var(--color-text-primary)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
-            >
-              {isPro ? 'Current plan (Downgrade)' : 'Current plan'}
-            </button>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-              {FREE_FEATURES.map((f, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{
-                    width: 18, height: 18, borderRadius: '50%',
-                    background: 'rgba(63, 185, 80, 0.15)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    flexShrink: 0,
-                  }}>
-                    <Check size={10} color="#3fb950" strokeWidth={3} />
-                  </div>
-                  <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{f.text}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Pro Card */}
-        <motion.div variants={item}>
-          <div style={{
-            position: 'relative',
-            borderRadius: 16,
-            padding: 2,
-            background: 'var(--color-brand-pro)',
-            boxShadow: '0 0 40px rgba(92, 103, 245, 0.25)',
-          }}>
-            {/* Most popular badge */}
-            <div style={{
-              position: 'absolute',
-              top: -12,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'var(--color-brand-pro)',
-              color: 'var(--color-white)',
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '4px 14px',
-              borderRadius: 99,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              zIndex: 1,
-              whiteSpace: 'nowrap',
-            }}>
-              <Star size={10} fill="var(--color-white)" />
-              Most Popular
-            </div>
-
-            <div style={{
-              background: 'var(--color-bg-primary)',
-              borderRadius: 14,
-              padding: 28,
-            }}>
-              <div style={{ marginBottom: 24 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                    Pro
-                  </div>
-                  <div style={{
-                    display: 'flex', alignItems: 'center', gap: 4,
-                    fontSize: 11, fontWeight: 700,
-                    padding: '2px 8px', borderRadius: 99,
-                    background: 'rgba(92, 103, 245, 0.12)',
-                    color: 'var(--color-accent)',
-                    border: '1px solid rgba(92, 103, 245, 0.25)',
-                  }}>
-                    <Zap size={9} fill="currentColor" /> 7-day free trial
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>
-                    {proPrice}
-                  </span>
-                  <span style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>/month</span>
-                  {cycle === 'yearly' && (
-                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)', marginLeft: 4 }}>
-                      · {yearlyTotal} billed annually
-                    </span>
-                  )}
-                </div>
-
-                <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                  Everything in Free, plus powerful Pro features.
-                </p>
-              </div>
-
+        {/* Groove billing selector */}
+        <div
+          role="group"
+          aria-label="Billing cycle"
+          className="inline-flex shrink-0 items-center self-start rounded-xl border p-1 md:self-auto"
+          style={{
+            background: 'var(--color-bg-tertiary)',
+            borderColor: 'var(--color-border)',
+          }}
+        >
+          {(['monthly', 'yearly'] as const).map((c) => {
+            const active = cycle === c;
+            return (
               <button
-                onClick={handleUpgrade}
-                disabled={checkoutLoading || isPro}
+                key={c}
+                type="button"
+                onClick={() => setCycle(c)}
+                aria-pressed={active}
+                className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{
-                  width: '100%',
-                  padding: '11px 16px',
-                  borderRadius: 8,
-                  border: 'none',
-                  background: isPro
-                    ? 'rgba(63, 185, 80, 0.15)'
-                    : 'var(--color-brand-pro)',
-                  color: isPro ? 'var(--color-chart-emerald)' : 'var(--color-white)',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: isPro ? 'default' : 'pointer',
-                  marginBottom: 24,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  boxShadow: isPro ? 'none' : '0 4px 14px rgba(92, 103, 245, 0.4)',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease',
-                  opacity: checkoutLoading ? 0.7 : 1,
-                }}
-                onMouseEnter={(e) => {
-                  if (!isPro && !checkoutLoading) {
-                    e.currentTarget.style.transform = 'translateY(-1px)';
-                    e.currentTarget.style.boxShadow = '0 8px 24px rgba(92, 103, 245, 0.5)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = isPro ? 'none' : '0 4px 14px rgba(92, 103, 245, 0.4)';
+                  background: active ? 'var(--color-bg-card)' : 'transparent',
+                  color: active ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
+                  boxShadow: active ? '0 1px 2px var(--color-shadow-sm)' : 'none',
                 }}
               >
-                {isPro ? (
-                  <><Check size={13} strokeWidth={3} /> Current Plan: Active</>
-                ) : checkoutLoading ? (
-                  <>Loading…</>
-                ) : (
-                  <><Zap size={13} fill="currentColor" /> Start Free 7-Day Trial</>
+                <span>{c === 'monthly' ? 'Monthly' : 'Yearly'}</span>
+                {c === 'yearly' && (
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    style={{
+                      background: active ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
+                      color: 'var(--color-accent)',
+                    }}
+                  >
+                    Save 38%
+                  </span>
                 )}
               </button>
+            );
+          })}
+        </div>
+      </motion.header>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-                {PRO_FEATURES.map((f, i) => {
-                  const Icon = f.icon;
-                  return (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{
-                        width: 18, height: 18, borderRadius: '50%',
-                        background: 'rgba(92, 103, 245, 0.15)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        flexShrink: 0,
-                      }}>
-                        <Icon size={10} color="var(--color-accent)" strokeWidth={2.5} />
-                      </div>
-                      <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{f.text}</span>
-                    </div>
-                  );
-                })}
-              </div>
+      {/* Two-Column Stationery Ledger */}
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.05 }}
+        className="grid grid-cols-1 gap-6 md:grid-cols-2 motion-reduce:transition-none"
+      >
+        {/* Free Sheet */}
+        <section
+          aria-label="Free plan"
+          className="flex flex-col rounded-xl border p-7"
+          style={{
+            background: 'var(--color-bg-card)',
+            borderColor: 'var(--color-border)',
+            boxShadow: '0 1px 2px var(--color-shadow-sm)',
+          }}
+        >
+          <div className="mb-6">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2
+                className="font-display text-[16px] font-semibold"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
+                Free
+              </h2>
+              <span
+                className="text-[12px] font-medium"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                Local-first
+              </span>
             </div>
+
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className="font-mono text-[42px] font-semibold leading-none tracking-[-0.04em] tabular-nums"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
+                $0
+              </span>
+              <span
+                className="text-[13px]"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                /month
+              </span>
+            </div>
+
+            <p
+              className="mt-3 text-[13px] leading-[1.5]"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              Core tasks, habits, focus timer, and local storage.
+            </p>
           </div>
-        </motion.div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="mb-6 w-full cursor-pointer whitespace-nowrap rounded-lg border px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-[var(--color-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{
+              background: 'var(--color-bg-primary)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-primary)',
+            }}
+          >
+            {isPro ? 'Current plan (Downgrade)' : 'Current plan'}
+          </button>
+
+          <ul
+            className="flex flex-col gap-3 border-t pt-5"
+            style={{ borderColor: 'var(--color-border)' }}
+          >
+            {FREE_FEATURES.map((f, i) => (
+              <li key={i} className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full"
+                  style={{
+                    background: 'var(--color-emerald-glow)',
+                    color: 'var(--color-emerald)',
+                  }}
+                >
+                  <Check size={11} strokeWidth={2.75} />
+                </span>
+                <span
+                  className="text-[13px]"
+                  style={{ color: 'var(--color-text-secondary)' }}
+                >
+                  {f.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Pro Sheet */}
+        <section
+          aria-label="Pro plan"
+          className="flex flex-col rounded-xl border p-7"
+          style={{
+            background: 'var(--color-bg-card)',
+            borderColor: 'var(--primary)',
+            boxShadow: '0 8px 24px -12px var(--color-shadow-md)',
+          }}
+        >
+          <div className="mb-6">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2
+                className="font-display text-[16px] font-semibold"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
+                Pro
+              </h2>
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium"
+                style={{
+                  background: 'var(--color-accent-soft)',
+                  color: 'var(--color-accent)',
+                }}
+              >
+                <Zap size={11} aria-hidden="true" />
+                7-day free trial
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className="font-mono text-[42px] font-semibold leading-none tracking-[-0.04em] tabular-nums"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
+                {proPrice}
+              </span>
+              <span
+                className="text-[13px]"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                /month
+              </span>
+              {cycle === 'yearly' && (
+                <span
+                  className="ml-1 font-mono text-[12px] tabular-nums"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  ({yearlyTotal} billed annually)
+                </span>
+              )}
+            </div>
+
+            <p
+              className="mt-3 text-[13px] leading-[1.5]"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              Everything in Free, plus cloud sync, 90-day analytics, and AI briefings.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleUpgrade}
+            disabled={checkoutLoading || isPro}
+            className="mb-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{
+              background: isPro ? 'var(--color-emerald-glow)' : 'var(--primary)',
+              color: isPro ? 'var(--color-emerald)' : 'var(--primary-foreground)',
+              boxShadow: isPro ? 'none' : '0 1px 2px var(--color-shadow-sm)',
+            }}
+          >
+            {isPro ? (
+              <>
+                <Check size={14} strokeWidth={2.75} aria-hidden="true" />
+                <span>Current Plan: Active</span>
+              </>
+            ) : checkoutLoading ? (
+              <span>Loading…</span>
+            ) : (
+              <>
+                <Zap size={14} aria-hidden="true" />
+                <span>Start Free 7-Day Trial</span>
+              </>
+            )}
+          </button>
+
+          <ul
+            className="flex flex-col gap-3 border-t pt-5"
+            style={{ borderColor: 'var(--color-border)' }}
+          >
+            {PRO_FEATURES.map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <li key={i} className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-5 shrink-0 items-center justify-center rounded-full"
+                    style={{
+                      background: 'var(--color-accent-soft)',
+                      color: 'var(--color-accent)',
+                    }}
+                  >
+                    <Icon size={11} strokeWidth={2.25} />
+                  </span>
+                  <span
+                    className="text-[13px]"
+                    style={{ color: 'var(--color-text-secondary)' }}
+                  >
+                    {f.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </motion.div>
 
-      {/* FAQ / Trust signals */}
+      {/* Ruled Trust Strip (no extra cards) */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.5 }}
-        style={{
-          marginTop: 56,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: 16,
-        }}
+        initial={shouldReduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.15, duration: 0.35 }}
+        className="mt-10 grid grid-cols-1 gap-6 border-t pt-7 sm:grid-cols-3 motion-reduce:transition-none"
+        style={{ borderColor: 'var(--color-border)' }}
       >
-        {[
-          { icon: Shield, title: 'Cancel anytime', desc: 'No contracts. Cancel from your billing settings at any time, instantly.' },
-          { icon: Zap, title: '7-day free trial', desc: 'Try Pro free for 7 days. No charge until after your trial ends.' },
-          { icon: Star, title: 'One-time setup', desc: 'Your data stays yours. Export everything, anytime, in multiple formats.' },
-        ].map((t, i) => (
-          <div key={i} className="glass-card" style={{ padding: '20px 24px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 9, flexShrink: 0,
-              background: 'rgba(92, 103, 245, 0.1)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <t.icon size={16} color="var(--color-accent)" />
-            </div>
+        {TRUST_ITEMS.map((t, i) => (
+          <div key={i} className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border"
+              style={{
+                background: 'var(--color-bg-tertiary)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-accent)',
+              }}
+            >
+              <t.icon size={15} />
+            </span>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 4 }}>{t.title}</div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', lineHeight: 1.5 }}>{t.desc}</div>
+              <h3
+                className="text-[13px] font-semibold"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
+                {t.title}
+              </h3>
+              <p
+                className="mt-1 text-[12px] leading-[1.5]"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                {t.desc}
+              </p>
             </div>
           </div>
         ))}
