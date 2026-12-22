@@ -3,7 +3,7 @@ import { useCalendarStore } from '../stores/calendarStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { getUpcomingEvents, createEvent } from '../services/googleCalendarService';
+import { getUpcomingEvents, createEvent, mapGoogleEvent } from '../services/googleCalendarService';
 import type { CalendarEvent } from '../types';
 import { Plus, ChevronLeft, ChevronRight, Calendar, Clock, Bookmark, List, Trash2, CheckCircle, RefreshCw } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isSameMonth, addMonths, subMonths } from 'date-fns';
@@ -22,7 +22,8 @@ export default function CalendarPage() {
   const projects = useProjectStore((s) => s.projects);
 
   const googleCalendarToken = useSettingsStore((s) => s.googleCalendarToken);
-  const [googleEvents, setGoogleEvents] = useState<any[]>([]);
+  const [googleEvents, setGoogleEvents] = useState<CalendarEvent[]>([]);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [syncToGoogle, setSyncToGoogle] = useState(false);
 
@@ -43,9 +44,10 @@ export default function CalendarPage() {
     try {
       const monthStart = startOfMonth(currentMonth).toISOString();
       const events = await getUpcomingEvents(monthStart, 100);
-      setGoogleEvents(events);
+      setGoogleEvents(events.map(mapGoogleEvent).filter((e: CalendarEvent | null) => e !== null));
+      setGoogleError(null);
     } catch (error) {
-      console.error('Error fetching Google Calendar events:', error);
+      setGoogleError(error instanceof Error ? error.message : 'Could not load Google Calendar.');
     } finally {
       setLoadingGoogle(false);
     }
@@ -94,22 +96,8 @@ export default function CalendarPage() {
     });
 
     // Add Google Calendar events
-    googleEvents.forEach((g: any) => {
-      const startDateTime = g.start?.dateTime || g.start?.date;
-      if (!startDateTime) return;
-      const dateStr = startDateTime.split('T')[0];
-      const timeStr = g.start?.dateTime ? format(new Date(g.start.dateTime), 'HH:mm') : undefined;
-
-      eventsList.push({
-        id: `gcal-${g.id}`,
-        title: `Google: ${g.summary}`,
-        description: g.description,
-        date: dateStr,
-        startTime: timeStr,
-        type: 'event',
-        color: '#58a6ff',
-        isGenerated: true
-      });
+    googleEvents.forEach((g) => {
+      eventsList.push({ ...g, title: `Google: ${g.title}`, color: '#58a6ff', isGenerated: true });
     });
 
     return eventsList;
@@ -223,6 +211,12 @@ export default function CalendarPage() {
             </button>
           </div>
         </div>
+
+        {googleError && googleCalendarToken && (
+          <p role="alert" style={{ fontSize: 12.5, color: 'var(--color-amber-ink)', marginBottom: 12 }}>
+            {googleError}
+          </p>
+        )}
 
         {/* Calendar Grid */}
         <div>

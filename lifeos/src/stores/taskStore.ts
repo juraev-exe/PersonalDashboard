@@ -10,8 +10,10 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapTaskFromDB, mapTaskToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
-import { useGamificationStore } from './gamificationStore';
+import { awardProgress } from '../services/achievements';
+import { nextOccurrence } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
+import { isNotionReady } from './notionConnectionStore';
 import { fetchNotionTasks, pushTaskToNotion, pushTaskStatusToNotion } from '../services/notionSync';
 import { fetchMicrosoftTasks, syncTaskStatusToMicrosoft } from '../services/microsoftTodoSync';
 
@@ -19,8 +21,30 @@ const COLLECTION = 'tasks';
 let isSyncingNotion = false;
 let isSyncingMicrosoft = false;
 
+type SyncedTaskFields = Pick<
+  Task,
+  'title' | 'description' | 'status' | 'priority' | 'category' | 'dueDate'
+>;
+
+/** The synced fields that differ, or null when the local copy is already current. */
+function changedFields(existing: Task, draft: SyncedTaskFields): Partial<Task> | null {
+  const changes: Partial<Task> = {};
+  for (const key of ['title', 'description', 'status', 'priority', 'category', 'dueDate'] as const) {
+    if ((existing[key] ?? '') !== (draft[key] ?? '')) {
+      // '' rather than undefined, because updateTask treats undefined as "leave alone".
+      Object.assign(changes, { [key]: draft[key] ?? '' });
+    }
+  }
+  if (changes.status) {
+    changes.completedAt = changes.status === TaskStatus.COMPLETED ? new Date().toISOString() : '';
+  }
+  return Object.keys(changes).length > 0 ? changes : null;
+}
+
 interface TaskState {
   tasks: Task[];
+  /** False until the first load finishes. Syncing before then would import duplicates. */
+  loaded: boolean;
   filter: { status?: TaskStatus; category?: string; priority?: string };
   viewMode: 'list' | 'kanban' | 'calendar';
   loadTasks: () => Promise<void>;
@@ -38,6 +62,7 @@ interface TaskState {
 
 export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: [],
+  loaded: false,
   filter: {},
   viewMode: 'list',
 
@@ -61,7 +86,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           // cloud automatically to avoid resurrecting deleted items (Issue 5)
           // and to avoid cross-account uploads (Issue 3).
           storage.setAll(localKey, remoteTasks);
-          set({ tasks: remoteTasks });
+          set({ tasks: remoteTasks, loaded: true });
           return;
         }
       } catch (e) {
@@ -69,7 +94,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       }
     }
 
-    set({ tasks: localTasks });
+    set({ tasks: localTasks, loaded: true });
   },
 
   addTask: async (taskData) => {
@@ -190,17 +215,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
     // Auto-reschedule recurring task ONLY AFTER completion succeeds (Issue 2)
     if (targetTask?.recurring && targetTask.recurringPattern) {
-      const currentDate = targetTask.dueDate ? new Date(targetTask.dueDate) : new Date();
-      const nextDate = new Date(currentDate);
-      if (targetTask.recurringPattern === 'daily') {
-        nextDate.setDate(nextDate.getDate() + 1);
-      } else if (targetTask.recurringPattern === 'weekly') {
-        nextDate.setDate(nextDate.getDate() + 7);
-      } else if (targetTask.recurringPattern === 'monthly') {
-        nextDate.setMonth(nextDate.getMonth() + 1);
-      }
-      const nextDateStr = nextDate.toISOString().split('T')[0];
-      
+      const nextDateStr = nextOccurrence(targetTask.dueDate, targetTask.recurringPattern);
+
       setTimeout(() => {
         get().addTask({
           title: targetTask.title,
@@ -227,49 +243,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       );
     }
     
-    set((s) => {
-      const nextTasks = s.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t));
-      
-      // Award XP & Check achievements
-      setTimeout(() => {
-        try {
-          const gamification = (useGamificationStore as any).getState();
-          if (gamification) {
-            gamification.addXP(10);
-            
-            // Gather stats
-            const sessions = storage.getAll<any>('pomodoro_sessions');
-            const habits = storage.getAll<any>('habits');
-            const habitLogs = storage.getAll<any>('habit_logs');
-            const prayerLogs = storage.getAll<any>('prayer_logs');
-            const todayStr = new Date().toISOString().split('T')[0];
-
-            const completedTasksCount = nextTasks.filter(t => t.status === TaskStatus.COMPLETED).length;
-            const focusHours = sessions.reduce((sum: number, s: any) => sum + s.duration, 0) / 60;
-            
-            const activeHabits = habits.filter((h: any) => !h.archived);
-            const dailyHabits = activeHabits.filter((h: any) => 
-              habitLogs.some((l: any) => l.habitId === h.id && l.date === todayStr && l.completed)
-            ).length;
-            const dailyPrayers = prayerLogs.filter((l: any) => l.date === todayStr && l.completed).length;
-
-            gamification.checkAchievements({
-              pomodoros: sessions.length,
-              tasks: completedTasksCount,
-              streak: 1, // fallback
-              focusHours,
-              dailyPrayers,
-              dailyHabits,
-              totalHabits: activeHabits.length
-            });
-          }
-        } catch (err) {
-          console.error('Gamification error in task completion:', err);
-        }
-      }, 0);
-
-      return { tasks: nextTasks };
-    });
+    set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)) }));
+    void awardProgress(10);
   },
 
   setFilter: (filter) => set((s) => ({ filter: { ...s.filter, ...filter } })),
@@ -283,8 +258,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     isSyncingNotion = true;
 
     try {
-      const { notionApiKey, notionTasksDatabaseId } = useSettingsStore.getState();
-      if (!notionApiKey) throw new Error('Add your Notion API key in Settings first');
+      const { notionTasksDatabaseId } = useSettingsStore.getState();
+      if (!isNotionReady()) throw new Error('Add your Notion API key in Settings first');
       if (!notionTasksDatabaseId) throw new Error('Add your Notion tasks database ID in Settings first');
 
       const drafts = await fetchNotionTasks(notionTasksDatabaseId);
@@ -297,16 +272,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         const existing = get().tasks.find((t) => t.notionId === draft.notionId);
         if (existing) {
           // Notion is the source of truth for synced rows; keep local-only fields.
-          await get().updateTask(existing.id, {
-            title: draft.title,
-            description: draft.description,
-            status: draft.status,
-            priority: draft.priority,
-            category: draft.category,
-            dueDate: draft.dueDate,
-            notionId: draft.notionId,
-          });
-          updated++;
+          const changes = changedFields(existing, draft);
+          if (changes) {
+            await get().updateTask(existing.id, changes);
+            updated++;
+          }
         } else {
           await get().addTask(draft);
           imported++;
@@ -353,15 +323,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       for (const draft of drafts) {
         const existing = get().tasks.find((t) => t.todoId === draft.todoId);
         if (existing) {
-          await get().updateTask(existing.id, {
-            title: draft.title,
-            description: draft.description,
-            status: draft.status,
-            priority: draft.priority,
-            category: draft.category,
-            dueDate: draft.dueDate,
-          });
-          updated++;
+          const changes = changedFields(existing, draft);
+          if (changes) {
+            await get().updateTask(existing.id, changes);
+            updated++;
+          }
         } else {
           await get().addTask(draft);
           imported++;

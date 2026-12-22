@@ -43,7 +43,7 @@ import {
   Clock,
   BookOpen,
   Target,
-  AlertTriangle,
+  Moon,
 } from 'lucide-react';
 import DraggableWidgetGrid, {
   type WidgetItem,
@@ -61,6 +61,7 @@ import { useHabitStore } from '../stores/habitStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useCalendarStore } from '../stores/calendarStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useNotionReady } from '../stores/notionConnectionStore';
 import { useAuthStore } from '../stores/authStore';
 import { useJournalStore } from '../stores/journalStore';
 import {
@@ -68,17 +69,26 @@ import {
   TaskPriority,
   ProjectStatus,
   TaskCategory,
-  type CalendarEvent,
 } from '../types';
-import { getUpcomingEvents } from '../services/googleCalendarService';
-import { getRandomQuote } from '../data/quotes';
+import { useSyncStore } from '../stores/syncStore';
+import { useWeatherStore } from '../stores/weatherStore';
+import { syncConnectedServices } from '../hooks/useAutoSync';
+import { useActivityStreak } from '../hooks/useActivityStreak';
+import { saveCheckin, type MoodChoice } from '../services/checkins';
+import { describeDue, sortByUrgency } from '../services/dailyBrief';
+import { isAutoJournalText } from '../services/habitAutomation';
+import { startFocusOnTask } from '../services/focusTask';
+import { toLocalDateKey } from '../utils/activityDates';
+import { getDailyQuote } from '../data/quotes';
+import DailyBrief from '../components/DailyBrief';
+import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
 
 /* ------------------------------------------------------------------ *
  * Constants & Helpers
  * ------------------------------------------------------------------ */
 
 type DashboardTab = 'overview' | 'plan' | 'customize';
-type MoodChoice = 'great' | 'okay' | 'tough';
+type DayStatus = 'active' | 'partial' | 'missed' | 'today' | 'future';
 
 export type DashboardWidgetKind =
   | 'performance'
@@ -109,13 +119,12 @@ const DEFAULT_WIDGETS: DashboardWidget[] = [
   { id: 'scratchpad', kind: 'scratchpad', size: 'wide', label: 'Quick Scratchpad' },
   { id: 'today-tasks', kind: 'today-tasks', size: 'wide', label: "Today's Priorities" },
   { id: 'active-projects', kind: 'active-projects', size: 'wide', label: 'Active Projects' },
-  { id: 'weather', kind: 'weather', size: 'sm', label: 'Local Atmosphere' },
+  { id: 'weather', kind: 'weather', size: 'sm', label: 'Local Weather' },
   { id: 'mindset', kind: 'mindset', size: 'sm', label: 'Daily Mindset' },
 ];
 
 const STORAGE_KEY = 'lifeos_dashboard_widgets_v3';
 const SCRATCHPAD_KEY = 'lifeos_dashboard_scratchpad_v1';
-const CHECKIN_STORAGE_KEY = 'lifeos_daily_checkin_v1';
 
 const PASTEL_ICON_STYLES = [
   { bg: 'var(--color-pastel-mint)', fg: 'var(--color-pastel-mint-ink)' },
@@ -124,22 +133,13 @@ const PASTEL_ICON_STYLES = [
   { bg: 'var(--color-pastel-sky)', fg: 'var(--color-pastel-sky-ink)' },
 ];
 
-function loadCheckins(): Record<string, MoodChoice> {
-  try {
-    const raw = localStorage.getItem(CHECKIN_STORAGE_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) as Record<string, MoodChoice>;
-  } catch {
-    return {};
-  }
-}
-
-function saveCheckins(map: Record<string, MoodChoice>) {
-  try {
-    localStorage.setItem(CHECKIN_STORAGE_KEY, JSON.stringify(map));
-    window.dispatchEvent(new Event('lifeos:checkin-updated'));
-  } catch {}
-}
+const DAY_LABELS: Record<DayStatus, string> = {
+  active: 'active day',
+  partial: 'some activity',
+  missed: 'nothing logged',
+  today: 'today, not checked in yet',
+  future: 'to come',
+};
 
 /* ------------------------------------------------------------------ *
  * Web Audio Ambient Sound Synthesizer (Zero Dependencies)
@@ -391,8 +391,14 @@ function Shell({
 export default function DashboardPage() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const now = new Date();
-  const today = format(now, 'yyyy-MM-dd');
+  const { today, checkins, activeDays, current: streak, best: bestStreak } = useActivityStreak();
+  // One clock for the page. A new Date() on every render would defeat every memo below.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, [today]);
   const dayOfMonth = now.getDate();
   const daysInMonth = getDaysInMonth(now);
   const daysLeft = Math.max(0, daysInMonth - dayOfMonth);
@@ -414,61 +420,25 @@ export default function DashboardPage() {
   const calendarEvents = useCalendarStore((s) => s.events);
   const saveJournalEntry = useJournalStore((s) => s.saveEntry);
   const getJournalByDate = useJournalStore((s) => s.getEntryByDate);
+  const deleteJournalEntry = useJournalStore((s) => s.deleteEntry);
 
-  const notionApiKey = useSettingsStore((s) => s.notionApiKey);
+  const notionReady = useNotionReady();
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
   const googleCalendarToken = useSettingsStore((s) => s.googleCalendarToken);
   const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
-  const syncFromNotion = useTaskStore((s) => s.syncFromNotion);
-  const syncFromMicrosoftTodo = useTaskStore((s) => s.syncFromMicrosoftTodo);
+  const notionTasksDatabaseId = useSettingsStore((s) => s.notionTasksDatabaseId);
   const spotifyPlaylistUrl = useSettingsStore((s) => s.spotifyPlaylistUrl);
 
   // UI State
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [toast, setToast] = useState<UndoToastState | null>(null);
-  const [checkins, setCheckins] = useState<Record<string, MoodChoice>>(() => loadCheckins());
   const [streakPop, setStreakPop] = useState(false);
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
   const [quickTaskTitle, setQuickTaskTitle] = useState('');
   const [recentCompleted, setRecentCompleted] = useState<{ id: string; title: string; category: string; time: string }[]>([]);
   const [justCompletedDelta, setJustCompletedDelta] = useState<string | null>(null);
 
-  const [googleEvents, setGoogleEvents] = useState<CalendarEvent[]>([]);
-  const [nowTime, setNowTime] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowTime(Date.now()), 60000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!googleCalendarToken) return;
-    getUpcomingEvents(new Date().toISOString(), 10)
-      .then((items) => {
-        const mapped: CalendarEvent[] = (items || []).map((item: any) => {
-          let eventDate = today;
-          let eventTime: string | undefined;
-          if (item.start?.dateTime) {
-            const d = new Date(item.start.dateTime);
-            eventDate = format(d, 'yyyy-MM-dd');
-            eventTime = format(d, 'HH:mm');
-          } else if (item.start?.date) {
-            eventDate = item.start.date;
-          }
-          return {
-            id: `google-${item.id}`,
-            title: item.summary || 'Untitled Event',
-            description: item.description || '',
-            date: eventDate,
-            startTime: eventTime,
-            type: 'event',
-            color: '#486640',
-          };
-        });
-        setGoogleEvents(mapped);
-      })
-      .catch((err) => console.warn('Could not load Google Calendar events:', err));
-  }, [googleCalendarToken, today]);
+  const googleEvents = useCalendarStore((s) => s.googleEvents);
 
   // Customizable widget grid state (for Customize Grid tab)
   const [editable, setEditable] = useState(true);
@@ -539,63 +509,28 @@ export default function DashboardPage() {
   useEffect(() => () => ambientAudio.stop(), []);
 
   // Sync state
-  const [isSyncing, setIsSyncing] = useState(false);
+  const isSyncing = useSyncStore((s) => s.isSyncing);
   const handleQuickSync = async () => {
-    if (!notionApiKey && !microsoftAccessToken) {
+    if (!(notionReady && notionTasksDatabaseId) && !microsoftAccessToken && !googleCalendarToken) {
       openIntegrationsModal();
       return;
     }
-    setIsSyncing(true);
-    let imported = 0;
-    let updated = 0;
-    try {
-      if (notionApiKey) {
-        const res = await syncFromNotion();
-        imported += res.imported;
-        updated += res.updated;
-      }
-      if (microsoftAccessToken) {
-        const res = await syncFromMicrosoftTodo();
-        imported += res.imported;
-        updated += res.updated;
-      }
-      setToast({
-        id: `sync-${Date.now()}`,
-        message: `Synced workspace — ${imported} added, ${updated} updated.`,
-      });
-    } catch (err: any) {
-      setToast({
-        id: `sync-err-${Date.now()}`,
-        message: err?.message || 'Sync failed — check integration settings.',
-      });
-    } finally {
-      setIsSyncing(false);
-    }
+    const ran = await syncConnectedServices();
+    const problems = Object.entries(useSyncStore.getState().errors);
+    setToast({
+      id: `sync-${Date.now()}`,
+      message: !ran
+        ? 'Could not sync right now. Check your connection.'
+        : problems.length > 0
+          ? problems.map(([source, message]) => `${source}: ${message}`).join(' ')
+          : 'Everything is synced.',
+    });
   };
 
-  // Weather
-  const [weather, setWeather] = useState<{ temp: number; text: string; code: number } | null>(null);
-  useEffect(() => {
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=38.56&longitude=68.79&current_weather=true')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.current_weather) {
-          const temp = Math.round(data.current_weather.temperature);
-          const code = data.current_weather.weathercode;
-          let text = 'Clear Sky';
-          if (code === 0) text = 'Clear Sky';
-          else if ([1, 2, 3].includes(code)) text = 'Partly Cloudy';
-          else if ([45, 48].includes(code)) text = 'Foggy';
-          else if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) text = 'Rainy';
-          else if ([71, 73, 75, 77, 85, 86].includes(code)) text = 'Snowy';
-          else if ([95, 96, 99].includes(code)) text = 'Thunderstorm';
-          setWeather({ temp, text, code });
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const randomQuote = useMemo(() => getRandomQuote(), []);
+  const weather = useWeatherStore((s) => s.weather);
+  const placeName = (useSettingsStore((s) => s.location)?.name ?? '').split(',')[0];
+  const weeklyGoalHours = useSettingsStore((s) => s.weeklyFocusGoalHours) ?? 14;
+  const dailyQuote = getDailyQuote(today);
 
   /* ------------------------------------------------------------------ *
    * Derived Real Metrics from LifeOS Stores
@@ -620,13 +555,6 @@ export default function DashboardPage() {
     [activeHabits, habitLogs, today]
   );
 
-  const baseLongestStreak = useMemo(() => {
-    if (activeHabits.length === 0) return 0;
-    return Math.max(...activeHabits.map((h) => getStreak(h.id)), 0);
-  }, [activeHabits, getStreak]);
-
-  const displayedStreak = baseLongestStreak + (todayMood ? 1 : 0);
-
   const todaySessions = useMemo(() => sessions.filter((s) => s.date === today), [sessions, today]);
   const focusMinutesToday = useMemo(
     () => todaySessions.reduce((acc, s) => acc + s.duration, 0),
@@ -634,37 +562,18 @@ export default function DashboardPage() {
   );
   const focusHoursToday = parseFloat((focusMinutesToday / 60).toFixed(1));
 
-  const todayTasks = useMemo(
-    () =>
-      tasks.filter(
-        (t) =>
-          t.dueDate === today ||
-          t.status === TaskStatus.IN_PROGRESS ||
-          t.status === TaskStatus.TODO
-      ),
-    [tasks, today]
-  );
   const pendingTasks = useMemo(
-    () => tasks.filter((t) => t.status !== TaskStatus.COMPLETED),
-    [tasks]
-  );
-  const completedTodayTasks = useMemo(
-    () =>
-      tasks.filter(
-        (t) =>
-          t.status === TaskStatus.COMPLETED &&
-          t.completedAt &&
-          t.completedAt.startsWith(today)
-      ),
+    () => sortByUrgency(tasks.filter((t) => t.status !== TaskStatus.COMPLETED), today),
     [tasks, today]
   );
-  const tasksCompletionRate =
-    todayTasks.length > 0
-      ? Math.round(
-          (todayTasks.filter((t) => t.status === TaskStatus.COMPLETED).length / todayTasks.length) *
-            100
-        )
-      : 0;
+  // Share of today's work that is done: finished today, against finished plus still due.
+  const tasksCompletionRate = useMemo(() => {
+    const done = tasks.filter(
+      (t) => t.status === TaskStatus.COMPLETED && toLocalDateKey(t.completedAt) === today
+    ).length;
+    const stillDue = pendingTasks.filter((t) => t.dueDate && t.dueDate <= today).length;
+    return done + stillDue > 0 ? Math.round((done / (done + stillDue)) * 100) : 0;
+  }, [tasks, pendingTasks, today]);
 
   const activeProjects = useMemo(
     () => projects.filter((p) => p.status === ProjectStatus.ACTIVE),
@@ -688,37 +597,30 @@ export default function DashboardPage() {
     const cells: {
       day: number;
       dateStr: string;
-      status: 'clean' | 'partial' | 'today' | 'future';
+      status: DayStatus;
     }[] = [];
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = format(new Date(now.getFullYear(), now.getMonth(), d), 'yyyy-MM-dd');
-      const isFuture = d > dayOfMonth;
-      const isCurrentDay = d === dayOfMonth;
-      const hCount = habitDates.get(dateStr) || 0;
-      const hasSession = sessionDates.has(dateStr);
-      const hasCheckin = Boolean(checkins[dateStr]);
+      const done = habitDates.get(dateStr) || 0;
+      const isFull =
+        Boolean(checkins[dateStr]) ||
+        sessionDates.has(dateStr) ||
+        (activeHabits.length > 0 && done >= Math.ceil(activeHabits.length * 0.6));
 
-      let status: 'clean' | 'partial' | 'today' | 'future' = 'future';
-      if (isFuture) {
-        status = 'future';
-      } else if (isCurrentDay) {
-        status = hasCheckin || (activeHabits.length > 0 && hCount >= activeHabits.length) ? 'clean' : 'today';
-      } else if (hasCheckin || hCount >= Math.max(1, Math.ceil(activeHabits.length * 0.6)) || hasSession) {
-        status = 'clean';
-      } else if (hCount > 0) {
-        status = 'partial';
-      } else {
-        // Past day with no logs shows soft partial/missed dot
-        status = 'partial';
-      }
+      let status: DayStatus;
+      if (d > dayOfMonth) status = 'future';
+      else if (isFull) status = 'active';
+      else if (d === dayOfMonth) status = 'today';
+      else status = activeDays.has(dateStr) ? 'partial' : 'missed';
       cells.push({ day: d, dateStr, status });
     }
 
-    const cleanCount = cells.filter((c) => c.status === 'clean').length;
+    const cleanCount = cells.filter((c) => c.status === 'active').length;
     return { leadingBlanks, cells, cleanCount };
-  }, [now, daysInMonth, dayOfMonth, habitLogs, sessions, checkins, activeHabits.length]);
+  }, [now, daysInMonth, dayOfMonth, habitLogs, sessions, checkins, activeDays, activeHabits.length]);
 
+  const isOverdue = (dueDate?: string) => Boolean(dueDate && dueDate < today);
   const monthPct = Math.round((dayOfMonth / daysInMonth) * 100);
 
   // 7-day cumulative focus momentum for the area chart
@@ -732,7 +634,7 @@ export default function DashboardPage() {
       const hours = parseFloat((mins / 60).toFixed(1));
       running = parseFloat((running + hours).toFixed(1));
       const doneTasks = tasks.filter(
-        (t) => t.status === TaskStatus.COMPLETED && t.completedAt?.startsWith(dateStr)
+        (t) => t.status === TaskStatus.COMPLETED && toLocalDateKey(t.completedAt) === dateStr
       ).length;
       list.push({
         dayLabel: i === 0 ? 'Today' : format(d, 'EEE'),
@@ -751,14 +653,15 @@ export default function DashboardPage() {
 
   // Coming up events & dated tasks
   const upcomingSchedule = useMemo(() => {
-    const nowCur = new Date(nowTime);
-    const currentTime = format(nowCur, 'HH:mm');
+    // Timed events in clock order, then everything without a time.
+    const sortTime = (label: string) => (/^\d/.test(label) ? label : '~');
+    const currentTime = format(now, 'HH:mm');
     const combinedEvents = [...calendarEvents, ...googleEvents]
       .filter((e) => e.date > today || (e.date === today && (!e.startTime || e.startTime >= currentTime)))
       .map((e) => ({
         id: e.id,
         title: e.title,
-        subtitle: e.description || (e.date === today ? 'Today · Scheduled' : 'Calendar event'),
+        subtitle: e.description || (e.id.startsWith('google-') ? 'Google Calendar' : 'Calendar event'),
         date: e.date,
         rightLabel: e.startTime || 'All day',
         path: '/calendar',
@@ -776,9 +679,9 @@ export default function DashboardPage() {
       }));
 
     return [...combinedEvents, ...datedTasks]
-      .sort((a, b) => a.date.localeCompare(b.date))
+      .sort((a, b) => a.date.localeCompare(b.date) || sortTime(a.rightLabel).localeCompare(sortTime(b.rightLabel)))
       .slice(0, 4);
-  }, [calendarEvents, googleEvents, pendingTasks, today, nowTime]);
+  }, [calendarEvents, googleEvents, pendingTasks, today, now]);
 
   // Weekly 7-day habit strip for bottom of Daily Check-In card
   const last7DaysStrip = useMemo(() => {
@@ -786,9 +689,7 @@ export default function DashboardPage() {
     for (let i = 6; i >= 0; i--) {
       const d = subDays(now, i);
       const dateStr = format(d, 'yyyy-MM-dd');
-      const done =
-        Boolean(checkins[dateStr]) ||
-        habitLogs.some((l) => l.date === dateStr && l.completed);
+      const done = activeDays.has(dateStr);
       out.push({
         label: format(d, 'EEEEE'),
         dateStr,
@@ -797,48 +698,59 @@ export default function DashboardPage() {
       });
     }
     return out;
-  }, [now, checkins, habitLogs]);
+  }, [now, activeDays]);
 
   /* ------------------------------------------------------------------ *
    * Interactive Handlers (with Undo Toast & Micro-feedback)
    * ------------------------------------------------------------------ */
 
   const handleDailyCheckin = async (mood: MoodChoice) => {
-    const previousMood = checkins[today] || null;
-    const nextMap = { ...checkins, [today]: mood };
-    setCheckins(nextMap);
-    saveCheckins(nextMap);
+    const previousMood = checkins[today] ?? null;
+    if (previousMood === mood) return;
+    saveCheckin(today, mood);
 
     if (!previousMood) {
       setStreakPop(true);
       setTimeout(() => setStreakPop(false), 1400);
     }
 
-    // Also sync gently to journal entry if none exists or update mood
+    // The mood also goes on today's journal entry, creating one when there is none.
+    const before = getJournalByDate(today);
     try {
-      const existing = getJournalByDate(today);
       await saveJournalEntry(
         today,
-        existing?.content || `Daily check-in: feeling ${mood}.`,
+        before?.content && !isAutoJournalText(before.content)
+          ? before.content
+          : `Daily check-in: feeling ${mood}.`,
         mood,
-        existing?.tags || ['check-in']
+        before?.tags || ['check-in']
       );
-    } catch {}
+    } catch (err) {
+      console.warn('Could not add the mood to the journal:', err);
+    }
 
     setToast({
       id: `checkin-${Date.now()}`,
-      message: `Checked in — day ${dayOfMonth} is logged (${mood}).`,
-      onUndo: () => {
-        const reverted = { ...loadCheckins() };
-        if (previousMood) {
-          reverted[today] = previousMood;
-        } else {
-          delete reverted[today];
-        }
-        setCheckins(reverted);
-        saveCheckins(reverted);
+      message: `Checked in: ${mood}.`,
+      onUndo: async () => {
+        saveCheckin(today, previousMood);
+        const after = getJournalByDate(today);
+        if (!after) return;
+        if (before) await saveJournalEntry(today, before.content, before.mood, before.tags);
+        else await deleteJournalEntry(after.id);
       },
     });
+  };
+
+  /** Bring the mood choices into view instead of picking one for the user. */
+  const goToCheckin = () => {
+    setActiveTab('overview');
+    // The overview may still be animating in.
+    setTimeout(() => {
+      const card = document.getElementById('daily-checkin');
+      card?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      card?.querySelector<HTMLButtonElement>('[data-mood]')?.focus({ preventScroll: true });
+    }, 300);
   };
 
   const handleCompleteTaskWithUndo = async (taskId: string, title: string, category: string) => {
@@ -903,7 +815,7 @@ export default function DashboardPage() {
             <div className="mt-auto flex h-14 items-end gap-2 pt-2 border-t border-border/50">
               {weekHistory.map((d, i) => {
                 const maxH = Math.max(...weekHistory.map((w) => w.hours), 3);
-                const heightPct = Math.max(14, Math.round((d.hours / maxH) * 100));
+                const heightPct = d.hours > 0 ? Math.max(14, Math.round((d.hours / maxH) * 100)) : 4;
                 const isCurrent = i === weekHistory.length - 1;
                 return (
                   <div key={d.dateStr} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
@@ -931,7 +843,7 @@ export default function DashboardPage() {
               <div className="progress-bar">
                 <div
                   className="progress-bar-fill"
-                  style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 180) * 100))}%` }}
+                  style={{ width: `${Math.min(100, Math.round((focusMinutesToday / ((weeklyGoalHours * 60) / 7)) * 100))}%` }}
                 />
               </div>
               <button
@@ -976,7 +888,7 @@ export default function DashboardPage() {
             title="Daily habits"
             meta={
               <span className="inline-flex items-center gap-1 tabular-nums">
-                <Flame size={12} /> {displayedStreak}d
+                <Flame size={12} /> {streak}d
               </span>
             }
           >
@@ -1057,11 +969,15 @@ export default function DashboardPage() {
           </Shell>
         );
       case 'data-sync': {
-        const activeCount = (notionApiKey ? 1 : 0) + (microsoftAccessToken ? 1 : 0);
+        const connected = [
+          notionReady && notionTasksDatabaseId && 'Notion',
+          microsoftAccessToken && 'Microsoft To Do',
+          googleCalendarToken && 'Google Calendar',
+        ].filter(Boolean);
         return (
-          <Shell title="Sync & Data" meta={`${activeCount} active`}>
+          <Shell title="Sync & Data" meta={`${connected.length} connected`}>
             <div className="text-[13px] text-muted-foreground my-auto">
-              {activeCount > 0 ? 'Connected to Notion / Microsoft To Do.' : 'Connect Notion or Microsoft To Do.'}
+              {connected.length > 0 ? connected.join(', ') : 'Connect Notion, Microsoft To Do or Google Calendar.'}
             </div>
             <button
               onClick={(e) => {
@@ -1116,37 +1032,38 @@ export default function DashboardPage() {
         );
       case 'weather':
         return (
-          <Shell title="Local atmosphere" meta="Dushanbe">
+          <Shell title="Local weather" meta={placeName}>
             <div className="font-display text-[28px] font-semibold tabular-nums my-auto">
               {weather ? `${weather.temp}°C` : '--'}
             </div>
-            <div className="text-[12px] text-muted-foreground">{weather ? weather.text : 'Updating...'}</div>
+            <div className="text-[12px] text-muted-foreground">{weather ? `${weather.text}, ${weather.low}° to ${weather.high}°` : 'No reading yet'}</div>
           </Shell>
         );
       case 'mindset':
         return (
           <Shell title="Daily mindset">
             <p className="text-[12.5px] leading-relaxed text-foreground line-clamp-3 my-auto">
-              "{randomQuote.text}"
+              "{dailyQuote.text}"
             </p>
-            <div className="text-[11px] text-muted-foreground text-right">by {randomQuote.author}</div>
+            <div className="text-[11px] text-muted-foreground text-right">by {dailyQuote.author}</div>
           </Shell>
         );
     }
   };
 
+  const code = weather?.code ?? 0;
   const WeatherIcon =
-    weather?.code === 0
-      ? Sun
-      : [1, 2, 3].includes(weather?.code ?? -1)
-        ? Cloud
-        : [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(weather?.code ?? -1)
-          ? CloudRain
-          : [71, 73, 75, 77, 85, 86].includes(weather?.code ?? -1)
-            ? CloudSnow
-            : [95, 96, 99].includes(weather?.code ?? -1)
-              ? CloudLightning
-              : Sun;
+    code <= 1
+      ? weather?.isDay === false
+        ? Moon
+        : Sun
+      : code >= 95
+        ? CloudLightning
+        : (code >= 71 && code <= 77) || code === 85 || code === 86
+          ? CloudSnow
+          : code >= 51
+            ? CloudRain
+            : Cloud;
 
   return (
     <div className="w-full max-w-[1220px] mx-auto flex flex-col gap-6 pb-16">
@@ -1158,9 +1075,9 @@ export default function DashboardPage() {
           </h1>
           <p className="text-[13.5px] text-muted-foreground mt-1 leading-relaxed max-w-[65ch] tabular-nums">
             Day <strong className="font-medium text-foreground">{dayOfMonth}</strong> of {daysInMonth}
-            {displayedStreak > 0 ? (
+            {streak > 0 ? (
               <>
-                {' '}· <strong className="font-medium text-foreground">{displayedStreak}</strong> active {displayedStreak === 1 ? 'day' : 'days'} in a row
+                {' '}· <strong className="font-medium text-foreground">{streak}</strong> active {streak === 1 ? 'day' : 'days'} in a row
               </>
             ) : null}
             {' '}· {todayMood ? `Logged as ${todayMood}` : 'Daily check-in pending'}
@@ -1183,7 +1100,7 @@ export default function DashboardPage() {
               if (todayMood) {
                 navigate('/focus');
               } else {
-                handleDailyCheckin('great');
+                goToCheckin();
               }
             }}
             className="btn btn-primary"
@@ -1265,6 +1182,13 @@ export default function DashboardPage() {
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             className="flex flex-col gap-5"
           >
+            <DailyBrief
+              today={today}
+              focusMinutesToday={focusMinutesToday}
+              focusMinutesWeek={weekFocusTotal * 60}
+              onToast={setToast}
+            />
+
             {/* ── ROW 1: Asymmetric 7:5 Bento (Monthly Progress + Weekly Momentum Chart) ── */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Left Wide Hero Card: MONTHLY PROGRESS (mirrors CHALLENGE PROGRESS) */}
@@ -1301,8 +1225,8 @@ export default function DashboardPage() {
                       </span>
                     </div>
 
-                    {/* Best Streak + Days To Go */}
-                    <div className="flex items-center gap-5 pt-2">
+                    {/* Current streak + days to go */}
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
                       <div className="flex items-center gap-3">
                         <div
                           className="size-11 rounded-full flex items-center justify-center shrink-0"
@@ -1311,11 +1235,11 @@ export default function DashboardPage() {
                           <Flame size={19} />
                         </div>
                         <div>
-                          <div className="font-display text-[18px] font-semibold text-foreground leading-tight tabular-nums">
-                            <AnimatedNumber value={displayedStreak} suffix=" days" />
+                          <div className="font-display text-[18px] font-semibold text-foreground leading-tight tabular-nums whitespace-nowrap">
+                            <AnimatedNumber value={streak} suffix={streak === 1 ? ' day' : ' days'} />
                           </div>
-                          <div className="text-[12px] text-muted-foreground mt-0.5">
-                            Best streak
+                          <div className="text-[12px] text-muted-foreground mt-0.5 whitespace-nowrap">
+                            In a row, best {bestStreak}
                           </div>
                         </div>
                       </div>
@@ -1347,10 +1271,10 @@ export default function DashboardPage() {
                         <div key={`blank-${i}`} className="aspect-square" />
                       ))}
                       {monthCalendar.cells.map((cell, idx) => {
-                        const isClean = cell.status === 'clean';
+                        const isClean = cell.status === 'active';
                         const isPartial = cell.status === 'partial';
                         const isTodayCell = cell.status === 'today';
-                        const isFuture = cell.status === 'future';
+                        const isMissed = cell.status === 'missed';
 
                         return (
                           <motion.div
@@ -1366,13 +1290,13 @@ export default function DashboardPage() {
                               duration: 0.22,
                               ease: [0.23, 1, 0.32, 1],
                             }}
-                            title={`${cell.dateStr} — ${cell.status}`}
+                            title={`${cell.dateStr}: ${DAY_LABELS[cell.status]}`}
                             className="aspect-square flex items-center justify-center"
                           >
                             {isClean ? (
                               <motion.span
                                 layout
-                                className="size-8 sm:size-9 rounded-full flex items-center justify-center shadow-xs"
+                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center shadow-xs"
                                 style={{
                                   background: 'var(--primary)',
                                   color: 'var(--primary-foreground)',
@@ -1382,7 +1306,7 @@ export default function DashboardPage() {
                               </motion.span>
                             ) : isPartial ? (
                               <span
-                                className="size-8 sm:size-9 rounded-full flex items-center justify-center"
+                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center"
                                 style={{ background: 'var(--color-amber-soft)' }}
                               >
                                 <span
@@ -1392,9 +1316,9 @@ export default function DashboardPage() {
                               </span>
                             ) : isTodayCell ? (
                               <button
-                                onClick={() => handleDailyCheckin('great')}
-                                title="Click to check in today"
-                                className="size-8 sm:size-9 rounded-full flex items-center justify-center text-[12px] font-semibold tabular-nums cursor-pointer transition-transform duration-150 active:scale-[0.93]"
+                                onClick={goToCheckin}
+                                title="Check in today"
+                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center text-[12px] font-semibold tabular-nums cursor-pointer transition-transform duration-150 active:scale-[0.93]"
                                 style={{
                                   border: '2px solid var(--primary)',
                                   boxShadow: '0 0 0 3px var(--color-accent-soft)',
@@ -1406,12 +1330,11 @@ export default function DashboardPage() {
                               </button>
                             ) : (
                               <span
-                                className="size-8 sm:size-9 rounded-full flex items-center justify-center text-[11.5px] tabular-nums"
+                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center text-[11.5px] tabular-nums"
                                 style={{
-                                  border: '1px solid var(--color-border)',
-                                  color: isFuture
-                                    ? 'var(--color-text-muted)'
-                                    : 'var(--color-text-secondary)',
+                                  border: isMissed ? 'none' : '1px solid var(--color-border)',
+                                  background: isMissed ? 'var(--color-bg-tertiary)' : 'transparent',
+                                  color: 'var(--color-text-muted)',
                                 }}
                               >
                                 {cell.day}
@@ -1428,7 +1351,7 @@ export default function DashboardPage() {
                 <div className="flex flex-wrap items-center gap-5 pt-4 border-t border-border/70 text-[12px] text-muted-foreground">
                   <span className="inline-flex items-center gap-2">
                     <span className="size-2.5 rounded-full" style={{ background: 'var(--primary)' }} />
-                    Clean
+                    Active day
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span
@@ -1438,7 +1361,11 @@ export default function DashboardPage() {
                         background: 'var(--color-amber-soft)',
                       }}
                     />
-                    Partial
+                    Some activity
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="size-2.5 rounded-full" style={{ background: 'var(--color-bg-tertiary)' }} />
+                    Nothing logged
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span
@@ -1465,27 +1392,27 @@ export default function DashboardPage() {
                     <AnimatedNumber value={weekFocusTotal} decimals={1} suffix=" hrs" />
                   </div>
                   <p className="text-[12.5px] text-muted-foreground mt-1.5">
-                    Deep work logged across your last 7 days vs target pace
+                    Focus time in the last 7 days. The dashed line is your {weeklyGoalHours}h goal.
                   </p>
                 </div>
 
                 <div className="my-1">
                   <MomentumAreaChart
                     data={weekHistory.map((d) => ({ label: d.dayLabel, cumulative: d.cumulative }))}
-                    goalTotal={Math.max(14, weekFocusTotal * 1.15)}
+                    goalTotal={weeklyGoalHours}
                   />
                 </div>
 
                 {/* Two Recessed Warm-Stone Sub-Tiles (Concentric radius r_inner = 20 - 8 = 12px, 16px padding) */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div className="tendly-subtile p-4">
-                    <div className="text-[11.5px] text-muted-foreground">Monthly pace</div>
+                    <div className="text-[11.5px] text-muted-foreground">Month at this pace</div>
                     <div className="font-display text-[18px] font-semibold text-foreground mt-0.5 tabular-nums">
                       <AnimatedNumber value={projectedMonthHours} decimals={1} suffix="h" />
                     </div>
                   </div>
                   <div className="tendly-subtile p-4">
-                    <div className="text-[11.5px] text-muted-foreground">Clean days</div>
+                    <div className="text-[11.5px] text-muted-foreground">Active days</div>
                     <div className="font-display text-[18px] font-semibold text-foreground mt-0.5 tabular-nums">
                       {monthCalendar.cleanCount} of {dayOfMonth}
                     </div>
@@ -1525,14 +1452,6 @@ export default function DashboardPage() {
                   ) : (
                     pendingTasks.slice(0, 4).map((t, idx) => {
                       const palette = PASTEL_ICON_STYLES[idx % PASTEL_ICON_STYLES.length];
-                      const barWidth =
-                        t.priority === TaskPriority.URGENT
-                          ? 92
-                          : t.priority === TaskPriority.HIGH
-                            ? 72
-                            : t.priority === TaskPriority.MEDIUM
-                              ? 48
-                              : 28;
                       return (
                         <button
                           key={t.id}
@@ -1554,13 +1473,11 @@ export default function DashboardPage() {
                                 {t.priority}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2.5 mt-1.5">
-                              <span className="text-[11px] text-muted-foreground capitalize truncate max-w-[90px]">
-                                {t.category}
-                              </span>
-                              <div className="progress-bar flex-1 h-1.5">
-                                <div className="progress-bar-fill" style={{ width: `${barWidth}%` }} />
-                              </div>
+                            <div
+                              className="text-[11.5px] mt-0.5 truncate"
+                              style={{ color: isOverdue(t.dueDate) ? 'var(--color-amber-ink)' : 'var(--color-text-muted)' }}
+                            >
+                              {describeDue(t.dueDate, today)} · {t.category}
                             </div>
                           </div>
                         </button>
@@ -1571,7 +1488,7 @@ export default function DashboardPage() {
               </section>
 
               {/* Card 4: DAILY CHECK-IN (exact mirror of video's interactive Daily Check-In) */}
-              <section className="tendly-card p-6 flex flex-col justify-between gap-4">
+              <section id="daily-checkin" className="tendly-card p-6 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="section-label">Daily check-in</span>
@@ -1606,7 +1523,7 @@ export default function DashboardPage() {
                       }}
                     >
                       <Flame size={14} style={{ color: 'var(--primary)' }} />
-                      <AnimatedNumber value={displayedStreak} duration={360} />
+                      <AnimatedNumber value={streak} duration={360} />
                     </motion.div>
                   </div>
                 </div>
@@ -1624,6 +1541,8 @@ export default function DashboardPage() {
                     return (
                       <button
                         key={id}
+                        data-mood={id}
+                        aria-pressed={selected}
                         onClick={() => handleDailyCheckin(id)}
                         className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-2xl border cursor-pointer transition-colors transition-transform duration-150 active:scale-[0.96]"
                         style={{
@@ -1733,6 +1652,9 @@ export default function DashboardPage() {
                 </div>
               </section>
             </div>
+
+            {/* ── ROW 3: Live GitHub & Codeforces Activity (from /aboutme) ── */}
+            <DeveloperActivityPanels />
           </motion.div>
         )}
 
@@ -1750,7 +1672,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-5 tendly-card p-6 relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                  <span className="section-label">Completed this week</span>
+                  <span className="section-label">Completed in the last 7 days</span>
                   <AnimatePresence>
                     {justCompletedDelta && (
                       <motion.span
@@ -1766,7 +1688,7 @@ export default function DashboardPage() {
                   </AnimatePresence>
                 </div>
                 <div className="mt-2 font-display text-[36px] font-semibold tracking-[-0.03em] leading-none text-foreground">
-                  <AnimatedNumber value={weekTasksDone + completedTodayTasks.length} suffix=" tasks" />
+                  <AnimatedNumber value={weekTasksDone} suffix=" tasks" />
                 </div>
                 <p className="text-[12.5px] text-muted-foreground mt-2 tabular-nums">
                   {pendingTasks.length} open in queue · {focusHoursToday} hrs focused today
@@ -1815,14 +1737,6 @@ export default function DashboardPage() {
                   <AnimatePresence mode="popLayout">
                     {pendingTasks.slice(0, 6).map((t, idx) => {
                       const palette = PASTEL_ICON_STYLES[idx % PASTEL_ICON_STYLES.length];
-                      const urgencyPct =
-                        t.priority === TaskPriority.URGENT
-                          ? 100
-                          : t.priority === TaskPriority.HIGH
-                            ? 78
-                            : t.priority === TaskPriority.MEDIUM
-                              ? 52
-                              : 30;
                       return (
                         <motion.article
                           key={t.id}
@@ -1847,7 +1761,7 @@ export default function DashboardPage() {
                                     {t.title}
                                   </h3>
                                   <div className="text-[12px] text-muted-foreground capitalize">
-                                    {t.category} · {t.dueDate ? `due ${t.dueDate}` : 'no deadline'}
+                                    {t.category}
                                   </div>
                                 </div>
                               </div>
@@ -1858,27 +1772,14 @@ export default function DashboardPage() {
 
                             {/* Recessed warm-sand quote / description box */}
                             <div className="tendly-subtile px-4 py-3 mt-3.5 text-[12.5px] leading-relaxed text-foreground/90 min-h-[54px]">
-                              {t.description ? `"${t.description}"` : 'Ready for a calm, single-threaded focus block.'}
+                              {t.description || 'No description.'}
                             </div>
 
-                            {/* Moss progress indicator */}
-                            <div className="mt-3.5 space-y-1.5">
-                              <div className="progress-bar h-1.5">
-                                <div className="progress-bar-fill" style={{ width: `${urgencyPct}%` }} />
-                              </div>
-                              <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
-                                <span>
-                                  {t.dueDate === today ? 'Due today — decide now' : 'Scheduled in queue'}
-                                </span>
-                                {t.priority === TaskPriority.URGENT && (
-                                  <span
-                                    className="inline-flex items-center gap-1 font-medium"
-                                    style={{ color: 'var(--color-amber-ink)' }}
-                                  >
-                                    <AlertTriangle size={11} /> Priority
-                                  </span>
-                                )}
-                              </div>
+                            <div
+                              className="mt-3 text-[12px]"
+                              style={{ color: isOverdue(t.dueDate) ? 'var(--color-amber-ink)' : 'var(--color-text-muted)' }}
+                            >
+                              {describeDue(t.dueDate, today)}
                             </div>
                           </div>
 
@@ -1893,7 +1794,10 @@ export default function DashboardPage() {
                               <span>Complete</span>
                             </button>
                             <button
-                              onClick={() => navigate('/focus')}
+                              onClick={() => {
+                                startFocusOnTask(t);
+                                navigate('/focus');
+                              }}
                               className="btn btn-secondary w-full"
                               style={{ height: 38 }}
                             >
@@ -2057,8 +1961,8 @@ export default function DashboardPage() {
               {/* Atmosphere & Mindset */}
               <section className="tendly-card p-5 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="section-label">Local atmosphere</span>
-                  <span className="text-[11px] text-muted-foreground">Dushanbe</span>
+                  <span className="section-label">Local weather</span>
+                  <span className="text-[11px] text-muted-foreground">{placeName}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="font-display text-[28px] font-semibold text-foreground tabular-nums">
@@ -2073,11 +1977,14 @@ export default function DashboardPage() {
                 </div>
                 <div className="pt-2.5 border-t border-border/70">
                   <p className="text-[12px] leading-relaxed text-muted-foreground line-clamp-2">
-                    &ldquo;{randomQuote.text}&rdquo;
+                    &ldquo;{dailyQuote.text}&rdquo;
                   </p>
                 </div>
               </section>
             </div>
+
+            {/* ── ROW 3: Live GitHub & Codeforces Activity (from /aboutme) ── */}
+            <DeveloperActivityPanels />
           </motion.div>
         )}
 

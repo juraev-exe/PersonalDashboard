@@ -26,6 +26,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useNotionReady } from '../../stores/notionConnectionStore';
 import { useTaskStore } from '../../stores/taskStore';
 import { useHabitStore } from '../../stores/habitStore';
 import { useNoteStore } from '../../stores/noteStore';
@@ -58,7 +59,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
   const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
   const syncFromNotion = useTaskStore((s) => s.syncFromNotion);
   const syncFromMicrosoftTodo = useTaskStore((s) => s.syncFromMicrosoftTodo);
-  const notionApiKey = useSettingsStore((s) => s.notionApiKey);
+  const notionReady = useNotionReady();
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
 
   const tasks = useTaskStore((s) => s.tasks);
@@ -106,14 +107,14 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       {
         id: 'action-sync',
         title: 'Sync Notion & Microsoft To Do',
-        subtitle: (notionApiKey || microsoftAccessToken) ? 'Pull latest updates now' : 'Configure integration keys',
+        subtitle: (notionReady || microsoftAccessToken) ? 'Pull latest updates now' : 'Configure integration keys',
         category: 'Actions',
         icon: RefreshCw,
         action: () => {
-          if (!notionApiKey && !microsoftAccessToken) {
+          if (!notionReady && !microsoftAccessToken) {
             openIntegrationsModal();
           } else {
-            if (notionApiKey) syncFromNotion();
+            if (notionReady) syncFromNotion();
             if (microsoftAccessToken) syncFromMicrosoftTodo();
           }
           onClose();
@@ -234,7 +235,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
         },
       },
     ];
-  }, [navigate, onClose, theme, toggleTheme, notionApiKey, microsoftAccessToken, openIntegrationsModal, syncFromNotion, syncFromMicrosoftTodo, tasks, habits, projects, notes]);
+  }, [navigate, onClose, theme, toggleTheme, notionReady, microsoftAccessToken, openIntegrationsModal, syncFromNotion, syncFromMicrosoftTodo, tasks, habits, projects, notes]);
 
   // Live item searches (tasks, notes, projects)
   const dynamicCommands = useMemo<CommandItem[]>(() => {

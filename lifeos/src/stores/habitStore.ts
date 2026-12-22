@@ -9,12 +9,10 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapHabitFromDB, mapHabitToDB, mapHabitLogFromDB, mapHabitLogToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
-import { format } from 'date-fns';
-import { useGamificationStore } from './gamificationStore';
-import { usePomodoroStore } from './pomodoroStore';
-import { useTaskStore } from './taskStore';
-import { usePrayerStore } from './prayerStore';
+import { awardProgress } from '../services/achievements';
+import { countDayStreak } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
+import { isNotionReady } from './notionConnectionStore';
 import { fetchNotionHabits } from '../services/notionSync';
 
 const HABITS_COLLECTION = 'habits';
@@ -24,7 +22,7 @@ interface HabitState {
   habits: Habit[];
   logs: HabitLog[];
   loadHabits: () => Promise<void>;
-  addHabit: (habit: Omit<Habit, 'id' | 'createdAt' | 'archived'>) => Promise<void>;
+  addHabit: (habit: Omit<Habit, 'id' | 'createdAt' | 'archived'>) => Promise<Habit>;
   updateHabit: (id: string, updates: Partial<Habit>) => Promise<void>;
   deleteHabit: (id: string) => Promise<void>;
   toggleHabitDay: (habitId: string, date: string) => Promise<void>;
@@ -113,6 +111,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     }
     
     set((s) => ({ habits: [...s.habits, habit] }));
+    return habit;
   },
 
   updateHabit: async (id, updates) => {
@@ -161,9 +160,10 @@ export const useHabitStore = create<HabitState>((set, get) => ({
         console.error('Error deleting habit in Supabase:', e);
         throw e;
       }
-    } else {
-      storage.remove<Habit>(HABITS_COLLECTION, id);
     }
+    // Always drop the local copy too: loadHabits uploads any local habit that is
+    // missing from the cloud, which used to bring deleted habits back.
+    storage.remove<Habit>(HABITS_COLLECTION, id);
     
     set((s) => ({
       habits: s.habits.filter((h) => h.id !== id),
@@ -221,58 +221,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
       set((s) => ({ logs: [...s.logs, nextLog] }));
     }
 
-    // Award XP and check achievements if completed
-    if (isCompletedNow) {
-      setTimeout(() => {
-        try {
-          const gamification = useGamificationStore.getState();
-          gamification.addXP(5);
-          
-          // Trigger achievements
-          const sessions = usePomodoroStore.getState().sessions;
-          const tasks = useTaskStore.getState().tasks;
-          const habits = get().habits;
-          const nextLogs = get().logs;
-          const prayerLogs = usePrayerStore.getState().logs;
-          const todayStr = format(new Date(), 'yyyy-MM-dd');
-
-          const completedTasksCount = tasks.filter((t: any) => t.status === 'completed').length;
-          const focusHours = sessions.reduce((sum: number, s: any) => sum + s.duration, 0) / 60;
-          
-          const activeHabits = habits.filter((h: any) => !h.archived);
-          const dailyHabits = activeHabits.filter((h: any) => 
-            nextLogs.some((l: any) => l.habitId === h.id && l.date === todayStr && l.completed)
-          ).length;
-          const dailyPrayers = prayerLogs.filter((l: any) => l.date === todayStr && l.completed).length;
-
-          // Compute max streak
-          let maxStreak = 0;
-          activeHabits.forEach(h => {
-            let streak = 0;
-            const today = new Date();
-            for (let i = 0; i < 365; i++) {
-              const checkDate = format(new Date(today.getTime() - i * 86400000), 'yyyy-MM-dd');
-              const completed = nextLogs.some((l: any) => l.habitId === h.id && l.date === checkDate && l.completed);
-              if (completed) streak++;
-              else break;
-            }
-            if (streak > maxStreak) maxStreak = streak;
-          });
-
-          gamification.checkAchievements({
-            pomodoros: sessions.length,
-            tasks: completedTasksCount,
-            streak: Math.max(maxStreak, 1),
-            focusHours,
-            dailyPrayers,
-            dailyHabits,
-            totalHabits: activeHabits.length
-          });
-        } catch (err) {
-          console.error('Gamification error in habit completion:', err);
-        }
-      }, 0);
-    }
+    if (isCompletedNow) void awardProgress(5);
   },
 
   getHabitCompletionForDate: (habitId, date) => {
@@ -289,22 +238,14 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     return Math.round((completed / activeHabits.length) * 100);
   },
 
-  getStreak: (habitId) => {
-    const { logs } = get();
-    let streak = 0;
-    const today = new Date();
-    for (let i = 0; i < 365; i++) {
-      const date = format(new Date(today.getTime() - i * 86400000), 'yyyy-MM-dd');
-      const completed = logs.some((l) => l.habitId === habitId && l.date === date && l.completed);
-      if (completed) streak++;
-      else break;
-    }
-    return streak;
-  },
+  getStreak: (habitId) =>
+    countDayStreak(
+      new Set(get().logs.filter((l) => l.habitId === habitId && l.completed).map((l) => l.date))
+    ),
 
   syncFromNotion: async () => {
-    const { notionApiKey, notionHabitsDatabaseId } = useSettingsStore.getState();
-    if (!notionApiKey) throw new Error('Add your Notion API key in Settings first');
+    const { notionHabitsDatabaseId } = useSettingsStore.getState();
+    if (!isNotionReady()) throw new Error('Add your Notion API key in Settings first');
     if (!notionHabitsDatabaseId) throw new Error('Add your Notion habits database ID in Settings first');
 
     const drafts = await fetchNotionHabits(notionHabitsDatabaseId);
@@ -314,6 +255,11 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     for (const draft of drafts) {
       const existing = get().habits.find((h) => h.notionId === draft.notionId);
       if (existing) {
+        const changed =
+          existing.name !== draft.name ||
+          existing.frequency !== draft.frequency ||
+          existing.dailyTarget !== draft.dailyTarget;
+        if (!changed) continue;
         await get().updateHabit(existing.id, {
           name: draft.name,
           frequency: draft.frequency,

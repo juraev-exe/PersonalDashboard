@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { usePomodoro } from '../hooks/usePomodoro';
 import { PomodoroCategory, TimerMode } from '../types';
 import { Play, Pause, Square, SkipForward, Flame, BookOpen, Clock, Tag, MessageSquare, History } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -28,9 +27,6 @@ export default function PomodoroPage() {
   const setTimeRemaining = usePomodoroStore((s) => s.setTimeRemaining);
 
   const preset = useSettingsStore((s) => s.pomodoroPreset);
-
-  // Hook to handle ticks
-  const { handleTimerCompletion } = usePomodoro();
 
   // Selected preset logic
   const handlePresetSelect = (m: TimerMode, durationMinutes: number) => {

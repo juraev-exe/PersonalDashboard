@@ -59,6 +59,7 @@ export const fetchTodoLists = async (): Promise<MicrosoftTodoList[]> => {
   while (nextUrl) {
     const res = await fetch(nextUrl, {
       headers: getHeaders(),
+      signal: AbortSignal.timeout(30_000),
     });
 
     if (!res.ok) {
@@ -94,6 +95,7 @@ export const fetchTasksFromList = async (listId: string): Promise<MicrosoftTodoT
   while (nextUrl) {
     const res = await fetch(nextUrl, {
       headers: getHeaders(),
+      signal: AbortSignal.timeout(30_000),
     });
 
     if (!res.ok) {

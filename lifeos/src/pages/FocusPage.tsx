@@ -4,7 +4,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { usePomodoroStore } from '../stores/pomodoroStore';
-import { usePomodoro } from '../hooks/usePomodoro';
+import { useSettingsStore } from '../stores/settingsStore';
 import { TimerMode, PomodoroCategory } from '../types';
 import { Play, Pause, Square, Volume2, VolumeX, Maximize2, Minimize2, Tag, Edit3, Music } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -26,21 +26,22 @@ export default function FocusPage() {
   const setCategory = usePomodoroStore((s) => s.setCategory);
   const setNotes = usePomodoroStore((s) => s.setNotes);
   const setTimeRemaining = usePomodoroStore((s) => s.setTimeRemaining);
+  const setMode = usePomodoroStore((s) => s.setMode);
 
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [focusMinutes, setFocusMinutes] = useState(25);
+  const [focusMinutes, setFocusMinutes] = useState(
+    () => useSettingsStore.getState().pomodoroPreset.focusMinutes
+  );
   const [showMusic, setShowMusic] = useState(true);
-
-  // Initialize ticks via hook
-  usePomodoro();
 
   // Load configured duration when idle
   useEffect(() => {
-    if (!isRunning && !isPaused) {
+    // Only for focus: a break waiting to start keeps its own length.
+    if (!isRunning && !isPaused && mode === TimerMode.FOCUS) {
       setTimeRemaining(focusMinutes * 60);
     }
-  }, [focusMinutes, isRunning, isPaused, setTimeRemaining]);
+  }, [focusMinutes, isRunning, isPaused, mode, setTimeRemaining]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -172,6 +173,7 @@ export default function FocusPage() {
                   <option value={15}>15 Minutes</option>
                   <option value={25}>25 Minutes</option>
                   <option value={45}>45 Minutes</option>
+                  <option value={50}>50 Minutes</option>
                   <option value={60}>60 Minutes</option>
                   <option value={90}>90 Minutes</option>
                 </select>
@@ -190,8 +192,19 @@ export default function FocusPage() {
                 marginTop: 8
               }}
             >
-              Start Focus Session
+              {mode === TimerMode.FOCUS
+                ? 'Start Focus Session'
+                : `Start ${Math.round(timeRemaining / 60)}-minute break`}
             </button>
+            {mode !== TimerMode.FOCUS && (
+              <button
+                onClick={() => setMode(TimerMode.FOCUS)}
+                className="btn btn-ghost"
+                style={{ width: '100%' }}
+              >
+                Skip the break
+              </button>
+            )}
           </motion.div>
         ) : (
           // ── ZEN ACTIVE TIMER SCREEN ──────────────────────────────────────────

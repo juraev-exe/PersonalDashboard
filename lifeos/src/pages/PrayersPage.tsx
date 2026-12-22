@@ -1,9 +1,13 @@
 import React, { useMemo } from 'react';
 import { usePrayerStore } from '../stores/prayerStore';
 import { PrayerName } from '../types';
-import { Moon, Star, Check, Flame, Calendar, Info, Clock, Sun } from 'lucide-react';
+import { Moon, Star, Check, Flame, Calendar, Clock, Sun } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { format, subDays } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
+import { Link } from 'react-router-dom';
+import { usePrayerTimes } from '../hooks/usePrayerTimes';
+import { useToday } from '../hooks/useToday';
+import { formatDuration } from '../services/prayerTimes';
 
 export default function PrayersPage() {
   const logs = usePrayerStore((s) => s.logs);
@@ -12,17 +16,18 @@ export default function PrayersPage() {
   const getDailyCompletion = usePrayerStore((s) => s.getDailyCompletion);
   const streak = usePrayerStore((s) => s.getStreak());
 
-  const todayStr = format(new Date(), 'yyyy-MM-dd');
-  const todayProgress = useMemo(() => getDailyCompletion(todayStr), [logs]);
+  const todayStr = useToday();
+  const { now, slots, current, next, location } = usePrayerTimes();
+  const todayProgress = useMemo(() => getDailyCompletion(todayStr), [logs, todayStr]);
 
   // Last 7 days helper
   const last7Days = useMemo(() => {
     const dates = [];
     for (let i = 6; i >= 0; i--) {
-      dates.push(subDays(new Date(), i));
+      dates.push(subDays(parseISO(todayStr), i));
     }
     return dates;
-  }, []);
+  }, [todayStr]);
 
   const prayerIcons: Record<PrayerName, typeof Moon> = {
     [PrayerName.FAJR]: Star,
@@ -50,7 +55,13 @@ export default function PrayersPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Prayers</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Track daily prayer rhythm, maintain consistency, and preserve streaks.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>{current
+              ? `${current.prayer} until ${format(current.end, 'HH:mm')}, ${formatDuration(current.end.getTime() - now.getTime())} left.`
+              : next
+                ? `Next is ${next.prayer} at ${format(next.start, 'HH:mm')}, in ${formatDuration(next.start.getTime() - now.getTime())}.`
+                : 'Prayer times cannot be calculated for this place today.'}{' '}
+            Times for <Link to="/settings" style={{ textDecoration: 'underline' }}>{location.name}</Link>.
+          </p>
         </div>
       </div>
 
@@ -106,6 +117,8 @@ export default function PrayersPage() {
           {Object.values(PrayerName).map((prayer) => {
             const completed = isPrayerCompleted(prayer, todayStr);
             const PrayerIcon = prayerIcons[prayer];
+            const slot = slots.find((s) => s.prayer === prayer);
+            const isNow = current?.prayer === prayer && current.dateKey === todayStr;
             return (
               <motion.div
                 variants={{
@@ -120,14 +133,19 @@ export default function PrayersPage() {
                   flexDirection: 'column',
                   gap: 12,
                   justifyContent: 'space-between',
-                  borderColor: completed ? 'var(--primary)' : 'var(--color-border)',
+                  borderColor: completed || isNow ? 'var(--primary)' : 'var(--color-border)',
                   background: completed ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                     <PrayerIcon size={20} style={{ color: completed ? 'var(--primary)' : 'var(--color-text-secondary)' }} />
-                    <span style={{ fontSize: 11, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)' }}>Daily</span>
+                    {slot && (
+                      <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                        {isNow && <span style={{ color: 'var(--color-moss)', marginRight: 6 }}>Now</span>}
+                        {format(slot.start, 'HH:mm')}
+                      </span>
+                    )}
                   </div>
                   <h4 className="font-display" style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{prayer}</h4>
                   <p style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.4 }}>

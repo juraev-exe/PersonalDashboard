@@ -86,7 +86,8 @@ export const quotes: Quote[] = [
   }
 ];
 
-export function getRandomQuote(): Quote {
-  const index = Math.floor(Math.random() * quotes.length);
-  return quotes[index];
+/** One quote per calendar day, so it does not change on every visit. */
+export function getDailyQuote(dateKey: string): Quote {
+  const day = Math.floor(Date.parse(dateKey) / 86_400_000);
+  return quotes[day % quotes.length];
 }

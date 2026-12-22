@@ -12,6 +12,7 @@ import { usePomodoroStore } from '../../stores/pomodoroStore';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useAutoSync } from '../../hooks/useAutoSync';
+import { useHabitAutomation } from '../../hooks/useHabitAutomation';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 export default function MainLayout() {
@@ -25,6 +26,7 @@ export default function MainLayout() {
   const reduceMotion = useReducedMotion();
   useKeyboardShortcuts();
   useAutoSync();
+  useHabitAutomation();
 
   const hideNavigation = location.pathname === '/focus' && isRunning;
   const showBottomNav = isMobile && !hideNavigation;
@@ -55,12 +57,10 @@ export default function MainLayout() {
       >
         {!hideNavigation && <TopNav />}
         <main
+          className={showBottomNav ? 'pb-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom,0px)+16px)]!' : undefined}
           style={{
             marginTop: hideNavigation ? 0 : 'var(--spacing-topnav)',
             padding: mainPadding,
-            paddingBottom: showBottomNav
-              ? 'calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px) + 16px)'
-              : undefined,
             minHeight: hideNavigation ? '100vh' : 'calc(100vh - var(--spacing-topnav))',
           }}
         >

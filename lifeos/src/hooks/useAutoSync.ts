@@ -1,83 +1,120 @@
 // ============================================
-// LifeOS — Automated Background Two-Way Sync
-// Periodically synchronizes Notion & Microsoft To Do
+// LifeOS — Automatic Background Refresh
+// Tasks (Notion, Microsoft To Do), Google Calendar, weather, developer activity
 // ============================================
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useTaskStore } from '../stores/taskStore';
+import { useCalendarStore } from '../stores/calendarStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useAuthStore } from '../stores/authStore';
+import { isNotionReady, useNotionConnectionStore, useNotionReady } from '../stores/notionConnectionStore';
+import { useWeatherStore } from '../stores/weatherStore';
+import { useDeveloperActivityStore } from '../stores/developerActivityStore';
+import { useSyncStore, type SyncSource } from '../stores/syncStore';
 
-const AUTO_SYNC_INTERVAL_MS = 10 * 60 * 1000; // Every 10 minutes
-const STORAGE_SYNC_KEY = 'lifeos_last_sync_timestamp';
+const SYNC_EVERY_MS = 10 * 60 * 1000;
+/** Returning to the tab syncs again only if the last run is older than this. */
+const STALE_AFTER_MS = 5 * 60 * 1000;
+const CHECK_EVERY_MS = 60 * 1000;
+
+let lastAttempt = 0;
+
+/**
+ * Sync every connected service. One failing never blocks the others.
+ * Resolves to false when there was nothing to run.
+ */
+export async function syncConnectedServices(): Promise<boolean> {
+  // Before tasks have loaded, everything remote looks new and would be duplicated.
+  if (!useTaskStore.getState().loaded || useSyncStore.getState().isSyncing || !navigator.onLine) {
+    return false;
+  }
+
+  const { notionTasksDatabaseId, microsoftAccessToken, googleCalendarToken } =
+    useSettingsStore.getState();
+  const jobs: [SyncSource, () => Promise<unknown>][] = [];
+  if (isNotionReady() && notionTasksDatabaseId) {
+    jobs.push(['Notion', () => useTaskStore.getState().syncFromNotion()]);
+  }
+  if (microsoftAccessToken) {
+    jobs.push(['Microsoft To Do', () => useTaskStore.getState().syncFromMicrosoftTodo()]);
+  }
+  if (googleCalendarToken) {
+    jobs.push(['Google Calendar', () => useCalendarStore.getState().syncGoogleEvents()]);
+  }
+  if (jobs.length === 0) return false;
+
+  lastAttempt = Date.now();
+  useSyncStore.getState().start();
+  const errors: Partial<Record<SyncSource, string>> = {};
+  for (const [source, job] of jobs) {
+    try {
+      await job();
+    } catch (err) {
+      const timedOut = err instanceof Error && err.name === 'TimeoutError';
+      errors[source] = timedOut
+        ? `${source} did not answer in time`
+        : err instanceof Error
+          ? err.message
+          : 'Sync failed';
+    }
+  }
+  useSyncStore.getState().finish(errors, Object.keys(errors).length < jobs.length);
+  return true;
+}
+
+/** Public feeds. Each store decides for itself whether its copy is still fresh. */
+function refreshFeeds() {
+  if (!navigator.onLine) return;
+  void useWeatherStore.getState().refresh();
+  void useDeveloperActivityStore.getState().loadGitHub();
+  void useDeveloperActivityStore.getState().loadCodeforces();
+}
 
 export function useAutoSync() {
-  const syncFromNotion = useTaskStore((s) => s.syncFromNotion);
-  const syncFromMicrosoftTodo = useTaskStore((s) => s.syncFromMicrosoftTodo);
+  const tasksLoaded = useTaskStore((s) => s.loaded);
   const notionApiKey = useSettingsStore((s) => s.notionApiKey);
+  const notionReady = useNotionReady();
+  const accountId = useAuthStore((s) => s.session?.user?.id as string | undefined);
+  const notionTasksDatabaseId = useSettingsStore((s) => s.notionTasksDatabaseId);
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
+  const googleCalendarToken = useSettingsStore((s) => s.googleCalendarToken);
+  const location = useSettingsStore((s) => s.location);
 
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(() => {
-    const saved = localStorage.getItem(STORAGE_SYNC_KEY);
-    return saved ? new Date(saved) : null;
-  });
-  const running = useRef(false);
-
-  const executeSync = async () => {
-    if (running.current) return;
-    if (!notionApiKey && !microsoftAccessToken) return;
-
-    running.current = true;
-    setIsSyncing(true);
-
-    try {
-      if (notionApiKey) {
-        await syncFromNotion();
-      }
-      if (microsoftAccessToken) {
-        await syncFromMicrosoftTodo();
-      }
-      const now = new Date();
-      setLastSyncTime(now);
-      localStorage.setItem(STORAGE_SYNC_KEY, now.toISOString());
-    } catch (err) {
-      console.warn('Background auto-sync encountered an issue:', err);
-    } finally {
-      running.current = false;
-      setIsSyncing(false);
-    }
-  };
+  // Whether the server's Notion key may be used depends on who is signed in.
+  useEffect(() => {
+    void useNotionConnectionStore.getState().refresh();
+  }, [accountId]);
 
   useEffect(() => {
-    // Initial sync on mount if integrations are set
-    if (notionApiKey || microsoftAccessToken) {
-      executeSync();
-    }
+    if (!googleCalendarToken) useCalendarStore.setState({ googleEvents: [] });
+    // Connections are typed or pasted in Settings, so let the value settle first.
+    const timer = setTimeout(() => void syncConnectedServices(), 1500);
+    return () => clearTimeout(timer);
+  }, [tasksLoaded, notionReady, notionApiKey, notionTasksDatabaseId, microsoftAccessToken, googleCalendarToken]);
 
-    // Set recurring timer
-    const intervalId = window.setInterval(() => {
-      if (!document.hidden) {
-        executeSync();
-      }
-    }, AUTO_SYNC_INTERVAL_MS);
+  useEffect(() => {
+    void useWeatherStore.getState().refresh();
+  }, [location]);
 
-    // Sync when window re-focuses if more than 5 minutes have passed
-    const handleVisibility = () => {
-      if (!document.hidden) {
-        const last = localStorage.getItem(STORAGE_SYNC_KEY);
-        if (!last || Date.now() - new Date(last).getTime() > 5 * 60 * 1000) {
-          executeSync();
-        }
-      }
+  useEffect(() => {
+    const runIfOlderThan = (age: number) => {
+      if (document.hidden) return;
+      refreshFeeds();
+      if (Date.now() - lastAttempt > age) void syncConnectedServices();
     };
+    const onInterval = () => runIfOlderThan(SYNC_EVERY_MS);
+    const onReturn = () => runIfOlderThan(STALE_AFTER_MS);
+    const onOnline = () => runIfOlderThan(0);
 
-    document.addEventListener('visibilitychange', handleVisibility);
-
+    refreshFeeds();
+    const timer = setInterval(onInterval, CHECK_EVERY_MS);
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('online', onOnline);
     return () => {
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('online', onOnline);
     };
-  }, [notionApiKey, microsoftAccessToken]);
-
-  return { isSyncing, lastSyncTime, executeSync };
+  }, []);
 }

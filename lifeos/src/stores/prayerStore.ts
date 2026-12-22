@@ -10,11 +10,8 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapPrayerLogFromDB, mapPrayerLogToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
-import { format } from 'date-fns';
-import { useGamificationStore } from './gamificationStore';
-import { usePomodoroStore } from './pomodoroStore';
-import { useTaskStore } from './taskStore';
-import { useHabitStore } from './habitStore';
+import { awardProgress } from '../services/achievements';
+import { countDayStreak } from '../utils/activityDates';
 
 const COLLECTION = 'prayer_logs';
 
@@ -98,57 +95,7 @@ export const usePrayerStore = create<PrayerState>((set, get) => ({
       set((s) => ({ logs: [...s.logs, nextLog] }));
     }
 
-    if (isCompletedNow) {
-      setTimeout(() => {
-        try {
-          const gamification = useGamificationStore.getState();
-          gamification.addXP(5);
-
-          // Trigger achievements
-          const sessions = usePomodoroStore.getState().sessions;
-          const tasks = useTaskStore.getState().tasks;
-          const habits = useHabitStore.getState().habits;
-          const habitLogs = useHabitStore.getState().logs;
-          const nextPrayerLogs = get().logs;
-          const todayStr = format(new Date(), 'yyyy-MM-dd');
-
-          const completedTasksCount = tasks.filter((t: any) => t.status === 'completed').length;
-          const focusHours = sessions.reduce((sum: number, s: any) => sum + s.duration, 0) / 60;
-          
-          const activeHabits = habits.filter((h: any) => !h.archived);
-          const dailyHabits = activeHabits.filter((h: any) => 
-            habitLogs.some((l: any) => l.habitId === h.id && l.date === todayStr && l.completed)
-          ).length;
-          const dailyPrayers = nextPrayerLogs.filter((l: any) => l.date === todayStr && l.completed).length;
-
-          // Compute max streak
-          let maxStreak = 0;
-          activeHabits.forEach(h => {
-            let streak = 0;
-            const today = new Date();
-            for (let i = 0; i < 365; i++) {
-              const checkDate = format(new Date(today.getTime() - i * 86400000), 'yyyy-MM-dd');
-              const completed = habitLogs.some((l: any) => l.habitId === h.id && l.date === checkDate && l.completed);
-              if (completed) streak++;
-              else break;
-            }
-            if (streak > maxStreak) maxStreak = streak;
-          });
-
-          gamification.checkAchievements({
-            pomodoros: sessions.length,
-            tasks: completedTasksCount,
-            streak: Math.max(maxStreak, get().getStreak(), 1),
-            focusHours,
-            dailyPrayers,
-            dailyHabits,
-            totalHabits: activeHabits.length
-          });
-        } catch (err) {
-          console.error('Gamification error in prayer completion:', err);
-        }
-      }, 0);
-    }
+    if (isCompletedNow) void awardProgress(5);
   },
 
   isPrayerCompleted: (prayer, date) => {
@@ -164,18 +111,15 @@ export const usePrayerStore = create<PrayerState>((set, get) => ({
   },
 
   getStreak: () => {
-    const { logs } = get();
-    let streak = 0;
-    const today = new Date();
     const prayers = Object.values(PrayerName);
-    for (let i = 0; i < 365; i++) {
-      const date = format(new Date(today.getTime() - i * 86400000), 'yyyy-MM-dd');
-      const allCompleted = prayers.every((p) =>
-        logs.some((l) => l.prayer === p && l.date === date && l.completed)
-      );
-      if (allCompleted) streak++;
-      else break;
+    const doneByDate = new Map<string, Set<PrayerName>>();
+    for (const log of get().logs) {
+      if (!log.completed) continue;
+      if (!doneByDate.has(log.date)) doneByDate.set(log.date, new Set());
+      doneByDate.get(log.date)!.add(log.prayer);
     }
-    return streak;
+    return countDayStreak(
+      new Set([...doneByDate].filter(([, done]) => done.size === prayers.length).map(([date]) => date))
+    );
   },
 }));

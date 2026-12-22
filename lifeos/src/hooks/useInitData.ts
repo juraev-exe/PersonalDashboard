@@ -18,17 +18,7 @@ import { useGoalStore } from '../stores/goalStore';
 import { useFinanceStore } from '../stores/financeStore';
 import { useDetoxStore } from '../stores/detoxStore';
 import * as storage from '../services/storage';
-import {
-  defaultHabits,
-  createSampleTasks,
-  createSampleProjects,
-  createSampleNotes,
-  createSamplePomodoros,
-  createSamplePrayerLogs,
-  createSampleHabitLogs,
-  createSampleCalendarEvents,
-  achievementDefinitions,
-} from '../data/seed';
+import { createStarterHabits, achievementDefinitions } from '../data/seed';
 
 export function useInitData() {
   const initialized = useRef(false);
@@ -55,24 +45,20 @@ export function useInitData() {
     // Apply theme
     document.documentElement.setAttribute('data-theme', theme);
 
-    // Seed data if first launch
-    const seeded = storage.getValue<boolean>('seeded', false);
-    if (!seeded) {
-      // Seed habits
-      const habits = defaultHabits;
-      storage.setAll('habits', habits);
-
-      // Seed other collections
-      storage.setAll('tasks', createSampleTasks());
-      storage.setAll('projects', createSampleProjects());
-      storage.setAll('notes', createSampleNotes());
-      storage.setAll('pomodoro_sessions', createSamplePomodoros());
-      storage.setAll('prayer_logs', createSamplePrayerLogs());
-      storage.setAll('habit_logs', createSampleHabitLogs(habits.map(h => h.id)));
-      storage.setAll('calendar_events', createSampleCalendarEvents());
-      storage.setAll('achievements', achievementDefinitions);
-      storage.setValue('xp', 450);
-      storage.setValue('seeded', true);
+    // First launch: starter habits and the achievement list, never invented
+    // history. Signed-in accounts get no starter habits, because loadHabits
+    // uploads local habits and would bring back ones deleted on another device.
+    if (!storage.getValue<boolean>('seeded', false)) {
+      const { user, isGuest } = useAuthStore.getState();
+      const isGuestSession = isGuest || !user;
+      if (isGuestSession && storage.getAll('habits').length === 0) {
+        storage.setAll('habits', createStarterHabits());
+      }
+      if (storage.getAll('achievements').length === 0) {
+        storage.setAll('achievements', achievementDefinitions);
+      }
+      // Leave the flag unset for accounts so a later guest session still starts with habits.
+      if (isGuestSession) storage.setValue('seeded', true);
     }
 
     // Load all data into stores

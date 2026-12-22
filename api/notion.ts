@@ -1,7 +1,38 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
+/**
+ * Notion proxy. This file exists twice, in /api and /lifeos/api. Keep both copies identical.
+ *
+ * A request can carry a personal key in `Authorization`, which is passed on as it is.
+ * Otherwise it can ask for the key in NOTION_API_KEY with `X-LifeOS-Notion: server`. That key
+ * opens the owner's workspace, so it is used only for the signed-in accounts listed in
+ * NOTION_OWNER_USER_ID. With that list empty, nobody can use it.
+ */
+async function isOwner(req: VercelRequest): Promise<boolean> {
+  const owners = (process.env.NOTION_OWNER_USER_ID || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const session = req.headers['x-lifeos-session'];
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (owners.length === 0 || typeof session !== 'string' || !session || !url || !anonKey) return false;
+
+  try {
+    // Supabase checks the signature and expiry, and that the account still exists.
+    const response = await fetch(`${url.replace(/\/$/, '')}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${session}` },
+    });
+    if (!response.ok) return false;
+    const user = await response.json();
+    return typeof user?.id === 'string' && owners.includes(user.id);
+  } catch {
+    return false;
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Set CORS headers
+  // Set CORS headers. X-LifeOS-* is left out on purpose: other sites must not use the server's key.
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
@@ -28,11 +59,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: `Invalid Notion endpoint path. URL: ${url}` });
   }
 
+  const serverKey = (process.env.NOTION_API_KEY || '').trim();
+  let authorization = req.headers['authorization'];
+
+  // Tells the app whether this server can reach Notion for this person. Never returns the key.
+  if (subpath === '/connection') {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!serverKey || !(await isOwner(req))) return res.status(200).json({ connected: false });
+    return res.status(200).json({
+      connected: true,
+      databaseId: (process.env.NOTION_DATABASE_ID || '').trim(),
+      sameKey: authorization === `Bearer ${serverKey}`,
+    });
+  }
+
   const notionUrl = `https://api.notion.com/v1${subpath}${queryStr}`;
 
   // Get headers from incoming request
   const notionVersion = req.headers['notion-version'] || '2022-06-28';
-  const authorization = req.headers['authorization'];
+
+  if (!authorization && req.headers['x-lifeos-notion'] === 'server') {
+    if (!serverKey || !(await isOwner(req))) {
+      return res.status(403).json({ message: 'This account cannot use the Notion key on the server' });
+    }
+    authorization = `Bearer ${serverKey}`;
+  }
 
   if (!authorization) {
     return res.status(400).json({ error: 'Authorization header is required' });

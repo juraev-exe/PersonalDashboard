@@ -8,15 +8,21 @@ import * as storage from '../services/storage';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapCalendarEventFromDB, mapCalendarEventToDB } from '../services/dbMapper';
+import { getUpcomingEvents, mapGoogleEvent } from '../services/googleCalendarService';
+import { toLocalDateKey } from '../utils/activityDates';
+import { startOfDay } from 'date-fns';
 import { v4 as uuid } from 'uuid';
 
 const COLLECTION = 'calendar_events';
 
 interface CalendarState {
   events: CalendarEvent[];
+  /** Read-only copies from Google Calendar, refreshed in the background. */
+  googleEvents: CalendarEvent[];
   viewMode: 'month' | 'week' | 'day';
   selectedDate: string;
   loadEvents: () => Promise<void>;
+  syncGoogleEvents: () => Promise<void>;
   addEvent: (data: Omit<CalendarEvent, 'id'>) => Promise<CalendarEvent>;
   updateEvent: (id: string, updates: Partial<CalendarEvent>) => Promise<void>;
   deleteEvent: (id: string) => Promise<void>;
@@ -26,8 +32,14 @@ interface CalendarState {
 
 export const useCalendarStore = create<CalendarState>((set, get) => ({
   events: [],
+  googleEvents: [],
   viewMode: 'month',
-  selectedDate: new Date().toISOString().split('T')[0],
+  selectedDate: toLocalDateKey(new Date())!,
+
+  syncGoogleEvents: async () => {
+    const items = await getUpcomingEvents(startOfDay(new Date()).toISOString(), 50);
+    set({ googleEvents: items.map(mapGoogleEvent).filter((e: CalendarEvent | null) => e !== null) });
+  },
 
   loadEvents: async () => {
     const { user, isGuest } = useAuthStore.getState();

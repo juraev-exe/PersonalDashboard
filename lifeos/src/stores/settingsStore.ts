@@ -20,6 +20,7 @@ interface SettingsState extends AppSettings {
   toggleSidebarAutoHide: () => void;
   setSidebarAutoHide: (v: boolean) => void;
   setIntegrationKey: (key: keyof AppSettings, value: string) => void;
+  updateSettings: (patch: Partial<AppSettings>) => void;
   integrationsModalOpen: boolean;
   openIntegrationsModal: () => void;
   closeIntegrationsModal: () => void;
@@ -37,15 +38,25 @@ const defaultSettings: AppSettings = {
   soundEnabled: true,
   notificationsEnabled: true,
   sidebarCollapsed: false,
-  notionApiKey: import.meta.env.VITE_NOTION_API_KEY || '',
-  notionDatabaseId: import.meta.env.VITE_NOTION_DATABASE_ID || '',
+  githubUsername: 'juraev-exe',
+  codeforcesHandle: 'AbubakrJ',
+  // Only a key typed in by hand. The shared one stays on the server, see notionConnectionStore.
+  notionApiKey: '',
+  notionDatabaseId: '',
   notionParentType: 'database',
-  notionTasksDatabaseId: import.meta.env.VITE_NOTION_DATABASE_ID || '',
+  notionTasksDatabaseId: '',
   notionHabitsDatabaseId: '',
   microsoftAccessToken: '',
   microsoftTodoListId: '',
   spotifyPlaylistUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX8UebgpwzvUh',
   sidebarAutoHide: false,
+  location: { name: 'Dushanbe', latitude: 38.5598, longitude: 68.787 },
+  prayerMethod: 'MuslimWorldLeague',
+  asrMethod: 'hanafi',
+  prayerReminders: true,
+  eveningReview: true,
+  weeklyFocusGoalHours: 14,
+  habitAutomations: {},
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
 };
@@ -55,8 +66,9 @@ const loadSettings = (): AppSettings => {
   return {
     ...defaultSettings,
     ...loaded,
-    notionApiKey: loaded.notionApiKey || import.meta.env.VITE_NOTION_API_KEY || defaultSettings.notionApiKey,
-    notionTasksDatabaseId: loaded.notionTasksDatabaseId || import.meta.env.VITE_NOTION_DATABASE_ID || defaultSettings.notionTasksDatabaseId,
+    // `??`, not `||`: a cleared handle turns that panel off and must stay cleared.
+    githubUsername: loaded.githubUsername ?? defaultSettings.githubUsername,
+    codeforcesHandle: loaded.codeforcesHandle ?? defaultSettings.codeforcesHandle,
     supabaseUrl: loaded.supabaseUrl || import.meta.env.VITE_SUPABASE_URL || defaultSettings.supabaseUrl,
     supabaseAnonKey: loaded.supabaseAnonKey || import.meta.env.VITE_SUPABASE_ANON_KEY || defaultSettings.supabaseAnonKey,
   };
@@ -190,6 +202,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next = { ...s, [key]: value };
     setValue('settings', next);
     return { [key]: value } as Partial<SettingsState>;
+  }),
+
+  updateSettings: (patch) => set((s) => {
+    setValue('settings', { ...s, ...patch });
+    return patch;
   }),
 
   integrationsModalOpen: false,

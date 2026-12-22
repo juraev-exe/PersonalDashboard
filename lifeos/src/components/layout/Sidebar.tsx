@@ -7,12 +7,14 @@ import React, { useState, useMemo } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { format, getDaysInMonth } from 'date-fns';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useNotionReady } from '../../stores/notionConnectionStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useTaskStore } from '../../stores/taskStore';
 import { useHabitStore } from '../../stores/habitStore';
 import { useProStore } from '../../stores/proStore';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, LogOut, Pin, Plug, Zap, Leaf } from 'lucide-react';
+import { useToday } from '../../hooks/useToday';
 import { navGroups } from './navConfig';
 
 export default function Sidebar() {
@@ -24,18 +26,23 @@ export default function Sidebar() {
   const [hoverActive, setHoverActive] = useState(false);
   const reduceMotion = useReducedMotion();
 
-  const notionApiKey = useSettingsStore((s) => s.notionApiKey);
+  const notionReady = useNotionReady();
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
 
   const tasks = useTaskStore((s) => s.tasks);
   const habits = useHabitStore((s) => s.habits);
+  const habitLogs = useHabitStore((s) => s.logs);
+  const today = useToday();
   const pendingTasksCount = useMemo(
     () => tasks.filter((t) => t.status !== 'completed').length,
     [tasks]
   );
-  const activeHabitsCount = useMemo(
-    () => habits.filter((h) => !h.archived).length,
-    [habits]
+  const openHabitsCount = useMemo(
+    () =>
+      habits.filter(
+        (h) => !h.archived && !habitLogs.some((l) => l.habitId === h.id && l.date === today && l.completed)
+      ).length,
+    [habits, habitLogs, today]
   );
 
   const user = useAuthStore((s) => s.user);
@@ -63,7 +70,7 @@ export default function Sidebar() {
     navigate('/');
   };
 
-  const hasActiveIntegrations = Boolean(notionApiKey || microsoftAccessToken);
+  const hasActiveIntegrations = Boolean(notionReady || microsoftAccessToken);
 
   return (
     <>
@@ -262,7 +269,7 @@ export default function Sidebar() {
                   item.path === '/tasks'
                     ? pendingTasksCount
                     : item.path === '/habits'
-                      ? activeHabitsCount
+                      ? openHabitsCount
                       : 0;
 
                 return (
