@@ -10,22 +10,69 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapTaskFromDB, mapTaskToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
-import { useGamificationStore } from './gamificationStore';
+import { awardProgress } from '../services/achievements';
+import { nextOccurrence } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
-import { fetchNotionTasks, pushTaskToNotion, pushTaskStatusToNotion } from '../services/notionSync';
-import { fetchMicrosoftTasks, syncTaskStatusToMicrosoft } from '../services/microsoftTodoSync';
+import { isNotionReady } from './notionConnectionStore';
+import {
+  fetchNotionTasks,
+  pushTaskDueDateToNotion,
+  pushTaskToNotion,
+  pushTaskStatusToNotion,
+} from '../services/notionSync';
+import {
+  fetchMicrosoftTasks,
+  syncTaskDueDateToMicrosoft,
+  syncTaskStatusToMicrosoft,
+} from '../services/microsoftTodoSync';
 
 const COLLECTION = 'tasks';
 let isSyncingNotion = false;
 let isSyncingMicrosoft = false;
 
+type SyncedTaskFields = Pick<
+  Task,
+  'title' | 'description' | 'status' | 'priority' | 'category' | 'dueDate'
+>;
+
+/** The synced fields that differ, or null when the local copy is already current. */
+function changedFields(existing: Task, draft: SyncedTaskFields & Pick<Task, 'completedAt'>): Partial<Task> | null {
+  const changes: Partial<Task> = {};
+  for (const key of ['title', 'description', 'status', 'priority', 'category', 'dueDate'] as const) {
+    if ((existing[key] ?? '') !== (draft[key] ?? '')) {
+      // '' rather than undefined, because updateTask treats undefined as "leave alone".
+      Object.assign(changes, { [key]: draft[key] ?? '' });
+    }
+  }
+  if (changes.status) {
+    // The source's own time, so work finished on an earlier day counts for that day.
+    changes.completedAt =
+      changes.status === TaskStatus.COMPLETED ? draft.completedAt ?? new Date().toISOString() : '';
+  }
+  return Object.keys(changes).length > 0 ? changes : null;
+}
+
+/**
+ * Save a new due date where the task came from. Without this the next
+ * background pull would put the old date back.
+ */
+async function pushDueDate(task: Task, dueDate: string | undefined): Promise<void> {
+  if (task.notionId && isNotionReady()) await pushTaskDueDateToNotion(task.notionId, dueDate);
+  if (task.todoId && task.todoListId && useSettingsStore.getState().microsoftAccessToken) {
+    await syncTaskDueDateToMicrosoft(task.todoListId, task.todoId, dueDate);
+  }
+}
+
 interface TaskState {
   tasks: Task[];
+  /** False until the first load finishes. Syncing before then would import duplicates. */
+  loaded: boolean;
   filter: { status?: TaskStatus; category?: string; priority?: string };
   viewMode: 'list' | 'kanban' | 'calendar';
   loadTasks: () => Promise<void>;
   addTask: (task: Omit<Task, 'id' | 'createdAt'>) => Promise<Task>;
-  updateTask: (id: string, updates: Partial<Task>) => Promise<void>;
+  /** `fromSource` marks a change that was just pulled, so it is not sent back. */
+  updateTask: (id: string, updates: Partial<Task>, options?: { fromSource?: boolean }) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   completeTask: (id: string) => Promise<void>;
   setFilter: (filter: Partial<TaskState['filter']>) => void;
@@ -38,6 +85,7 @@ interface TaskState {
 
 export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: [],
+  loaded: false,
   filter: {},
   viewMode: 'list',
 
@@ -61,7 +109,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           // cloud automatically to avoid resurrecting deleted items (Issue 5)
           // and to avoid cross-account uploads (Issue 3).
           storage.setAll(localKey, remoteTasks);
-          set({ tasks: remoteTasks });
+          set({ tasks: remoteTasks, loaded: true });
           return;
         }
       } catch (e) {
@@ -69,7 +117,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       }
     }
 
-    set({ tasks: localTasks });
+    set({ tasks: localTasks, loaded: true });
   },
 
   addTask: async (taskData) => {
@@ -96,10 +144,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     return task;
   },
 
-  updateTask: async (id, updates) => {
+  updateTask: async (id, updates, { fromSource = false } = {}) => {
     const { user, isGuest } = useAuthStore.getState();
     const localKey = user && !isGuest ? `${COLLECTION}_${user.id}` : COLLECTION;
-    
+    const targetTask = get().tasks.find((t) => t.id === id);
+
+    // The source goes first: if it refuses, nothing changes and the caller is told.
+    if (!fromSource && targetTask && 'dueDate' in updates && (updates.dueDate || '') !== (targetTask.dueDate || '')) {
+      await pushDueDate(targetTask, updates.dueDate || undefined);
+    }
+
     // Issue 7: attempt cloud update FIRST, then apply locally only on success
     if (isSupabaseConfigured && !isGuest && user) {
       const dbUpdates: any = {};
@@ -129,11 +183,17 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     // Cloud succeeded (or offline) — now apply locally
     storage.update<Task>(localKey, id, updates);
 
-    const targetTask = get().tasks.find((t) => t.id === id);
-    if (updates.status !== undefined && targetTask?.notionId) {
-      pushTaskStatusToNotion(targetTask.notionId, updates.status).catch((e) =>
-        console.error('Failed to sync status update to Notion:', e)
-      );
+    if (!fromSource && updates.status !== undefined && updates.status !== targetTask?.status) {
+      if (targetTask?.notionId) {
+        pushTaskStatusToNotion(targetTask.notionId, updates.status).catch((e) =>
+          console.error('Failed to sync status update to Notion:', e)
+        );
+      }
+      if (targetTask?.todoId && targetTask.todoListId) {
+        syncTaskStatusToMicrosoft(targetTask.todoListId, targetTask.todoId, updates.status).catch((e) =>
+          console.error('Failed to sync status update to Microsoft To Do:', e)
+        );
+      }
     }
 
     set((s) => ({
@@ -190,17 +250,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
     // Auto-reschedule recurring task ONLY AFTER completion succeeds (Issue 2)
     if (targetTask?.recurring && targetTask.recurringPattern) {
-      const currentDate = targetTask.dueDate ? new Date(targetTask.dueDate) : new Date();
-      const nextDate = new Date(currentDate);
-      if (targetTask.recurringPattern === 'daily') {
-        nextDate.setDate(nextDate.getDate() + 1);
-      } else if (targetTask.recurringPattern === 'weekly') {
-        nextDate.setDate(nextDate.getDate() + 7);
-      } else if (targetTask.recurringPattern === 'monthly') {
-        nextDate.setMonth(nextDate.getMonth() + 1);
-      }
-      const nextDateStr = nextDate.toISOString().split('T')[0];
-      
+      const nextDateStr = nextOccurrence(targetTask.dueDate, targetTask.recurringPattern);
+
       setTimeout(() => {
         get().addTask({
           title: targetTask.title,
@@ -227,49 +278,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       );
     }
     
-    set((s) => {
-      const nextTasks = s.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t));
-      
-      // Award XP & Check achievements
-      setTimeout(() => {
-        try {
-          const gamification = (useGamificationStore as any).getState();
-          if (gamification) {
-            gamification.addXP(10);
-            
-            // Gather stats
-            const sessions = storage.getAll<any>('pomodoro_sessions');
-            const habits = storage.getAll<any>('habits');
-            const habitLogs = storage.getAll<any>('habit_logs');
-            const prayerLogs = storage.getAll<any>('prayer_logs');
-            const todayStr = new Date().toISOString().split('T')[0];
-
-            const completedTasksCount = nextTasks.filter(t => t.status === TaskStatus.COMPLETED).length;
-            const focusHours = sessions.reduce((sum: number, s: any) => sum + s.duration, 0) / 60;
-            
-            const activeHabits = habits.filter((h: any) => !h.archived);
-            const dailyHabits = activeHabits.filter((h: any) => 
-              habitLogs.some((l: any) => l.habitId === h.id && l.date === todayStr && l.completed)
-            ).length;
-            const dailyPrayers = prayerLogs.filter((l: any) => l.date === todayStr && l.completed).length;
-
-            gamification.checkAchievements({
-              pomodoros: sessions.length,
-              tasks: completedTasksCount,
-              streak: 1, // fallback
-              focusHours,
-              dailyPrayers,
-              dailyHabits,
-              totalHabits: activeHabits.length
-            });
-          }
-        } catch (err) {
-          console.error('Gamification error in task completion:', err);
-        }
-      }, 0);
-
-      return { tasks: nextTasks };
-    });
+    set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)) }));
+    void awardProgress(10);
   },
 
   setFilter: (filter) => set((s) => ({ filter: { ...s.filter, ...filter } })),
@@ -283,8 +293,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     isSyncingNotion = true;
 
     try {
-      const { notionApiKey, notionTasksDatabaseId } = useSettingsStore.getState();
-      if (!notionApiKey) throw new Error('Add your Notion API key in Settings first');
+      const { notionTasksDatabaseId } = useSettingsStore.getState();
+      if (!isNotionReady()) throw new Error('Add your Notion API key in Settings first');
       if (!notionTasksDatabaseId) throw new Error('Add your Notion tasks database ID in Settings first');
 
       const drafts = await fetchNotionTasks(notionTasksDatabaseId);
@@ -297,16 +307,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         const existing = get().tasks.find((t) => t.notionId === draft.notionId);
         if (existing) {
           // Notion is the source of truth for synced rows; keep local-only fields.
-          await get().updateTask(existing.id, {
-            title: draft.title,
-            description: draft.description,
-            status: draft.status,
-            priority: draft.priority,
-            category: draft.category,
-            dueDate: draft.dueDate,
-            notionId: draft.notionId,
-          });
-          updated++;
+          const changes = changedFields(existing, draft);
+          if (changes) {
+            await get().updateTask(existing.id, changes, { fromSource: true });
+            updated++;
+          }
         } else {
           await get().addTask(draft);
           imported++;
@@ -353,15 +358,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       for (const draft of drafts) {
         const existing = get().tasks.find((t) => t.todoId === draft.todoId);
         if (existing) {
-          await get().updateTask(existing.id, {
-            title: draft.title,
-            description: draft.description,
-            status: draft.status,
-            priority: draft.priority,
-            category: draft.category,
-            dueDate: draft.dueDate,
-          });
-          updated++;
+          const changes = changedFields(existing, draft);
+          if (changes) {
+            await get().updateTask(existing.id, changes, { fromSource: true });
+            updated++;
+          }
         } else {
           await get().addTask(draft);
           imported++;

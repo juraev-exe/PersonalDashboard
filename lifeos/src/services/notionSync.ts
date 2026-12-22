@@ -36,18 +36,17 @@ function propsOfType(page: NotionPage, ...types: string[]): [string, NotionProp]
  * Pick the property of `types` whose name best matches `nameHint`.
  * Falls back to the first property of that type so unnamed schemas still work.
  */
-function pickProp(
+function pickEntry(
   page: NotionPage,
   types: string[],
   nameHint?: RegExp
-): NotionProp | undefined {
+): [string, NotionProp] | undefined {
   const candidates = propsOfType(page, ...types);
-  if (candidates.length === 0) return undefined;
-  if (nameHint) {
-    const named = candidates.find(([name]) => nameHint.test(name));
-    if (named) return named[1];
-  }
-  return candidates[0][1];
+  return (nameHint && candidates.find(([name]) => nameHint.test(name))) ?? candidates[0];
+}
+
+function pickProp(page: NotionPage, types: string[], nameHint?: RegExp): NotionProp | undefined {
+  return pickEntry(page, types, nameHint)?.[1];
 }
 
 /** Read a select/status/checkbox property down to a comparable string. */
@@ -143,7 +142,10 @@ export function pageToTask(page: NotionPage): NotionTaskDraft | null {
     ),
     dueDate: dueProp?.date?.start || undefined,
     recurring: false,
-    completedAt: status === TaskStatus.COMPLETED ? new Date().toISOString() : undefined,
+    // Notion keeps no completion time. The last edit is the closest it offers, and
+    // is right for a task that was finished earlier and not touched since.
+    completedAt:
+      status === TaskStatus.COMPLETED ? page.last_edited_time ?? new Date().toISOString() : undefined,
     notionId: page.id,
   };
 }
@@ -214,6 +216,13 @@ export async function pushTaskStatusToNotion(
   if (!value) throw new Error(`Cannot write status to a "${prop.type}" property`);
 
   await updateNotionPage(notionId, { [propName]: value });
+}
+
+/** Write a due date to the same property the pull reads it from. Empty clears it. */
+export async function pushTaskDueDateToNotion(notionId: string, dueDate: string | undefined): Promise<void> {
+  const entry = pickEntry(await getNotionPage(notionId), ['date'], DUE_HINT);
+  if (!entry) throw new Error('No date property found on the Notion page');
+  await updateNotionPage(notionId, { [entry[0]]: { date: dueDate ? { start: dueDate } : null } });
 }
 
 /**

@@ -7,7 +7,8 @@ import OfflineIndicator from './components/layout/OfflineIndicator';
 import ErrorBoundary from './components/ErrorBoundary';
 import DashboardPage from './pages/DashboardPage';
 import { useInitData } from './hooks/useInitData';
-import { useEventReminders } from './hooks/useEventReminders';
+import { useReminders } from './hooks/useReminders';
+import { useFocusTimerEngine } from './hooks/useFocusTimerEngine';
 import { useAuthStore } from './stores/authStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { supabase } from './services/supabase';
@@ -68,8 +69,11 @@ function App() {
   // Initialize data stores after auth is ready
   useInitData();
 
-  // Fire local reminders for upcoming calendar events
-  useEventReminders();
+  // Runs the focus timer on every page, and resumes it after a reload
+  useFocusTimerEngine();
+
+  // Event, prayer and evening reminders
+  useReminders();
 
   useEffect(() => {
     initializeAuth();

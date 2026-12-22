@@ -4,7 +4,7 @@
 // ============================================
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { format, getDaysInMonth } from 'date-fns';
+import { getDaysInMonth } from 'date-fns';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -23,32 +23,20 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useSettingsStore } from '../../stores/settingsStore';
-import { useHabitStore } from '../../stores/habitStore';
 import { useTaskStore } from '../../stores/taskStore';
 import { useCalendarStore } from '../../stores/calendarStore';
+import { useActivityStreak } from '../../hooks/useActivityStreak';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { navGroups } from './navConfig';
 import CommandPalette from './CommandPalette';
-
-const CHECKIN_STORAGE_KEY = 'lifeos_daily_checkin_v1';
-
-function readTodayCheckin(today: string): string | null {
-  try {
-    const raw = localStorage.getItem(CHECKIN_STORAGE_KEY);
-    if (!raw) return null;
-    const map = JSON.parse(raw) as Record<string, string>;
-    return map[today] || null;
-  } catch {
-    return null;
-  }
-}
+import { mergeGoogleEvents } from '../../utils/calendarEvents';
 
 export default function TopNav() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
-  const today = format(new Date(), 'yyyy-MM-dd');
-  const [checkedInMood, setCheckedInMood] = useState<string | null>(() => readTodayCheckin(today));
+  const { today, checkins, current: streak } = useActivityStreak();
+  const checkedInMood = checkins[today] ?? null;
 
   const theme = useSettingsStore((s) => s.theme);
   const toggleTheme = useSettingsStore((s) => s.toggleTheme);
@@ -56,10 +44,9 @@ export default function TopNav() {
   const sidebarAutoHide = useSettingsStore((s) => s.sidebarAutoHide);
   const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
 
-  const habits = useHabitStore((s) => s.habits);
-  const getStreak = useHabitStore((s) => s.getStreak);
   const tasks = useTaskStore((s) => s.tasks);
-  const calendarEvents = useCalendarStore((s) => s.events);
+  const localEvents = useCalendarStore((s) => s.events);
+  const googleEvents = useCalendarStore((s) => s.googleEvents);
 
   const isMobile = useIsMobile();
   const location = useLocation();
@@ -68,17 +55,6 @@ export default function TopNav() {
 
   const newMenuRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLDivElement>(null);
-
-  // Sync check-in status reactively when DashboardPage updates it
-  useEffect(() => {
-    const onCheckinChange = () => setCheckedInMood(readTodayCheckin(today));
-    window.addEventListener('lifeos:checkin-updated', onCheckinChange);
-    window.addEventListener('storage', onCheckinChange);
-    return () => {
-      window.removeEventListener('lifeos:checkin-updated', onCheckinChange);
-      window.removeEventListener('storage', onCheckinChange);
-    };
-  }, [today]);
 
   // Global Cmd/Ctrl+K shortcut (instant, no keyboard-initiated animation)
   useEffect(() => {
@@ -140,24 +116,18 @@ export default function TopNav() {
   const dayOfMonth = now.getDate();
   const daysInMonth = getDaysInMonth(now);
 
-  const longestStreak = useMemo(() => {
-    const active = habits.filter((h) => !h.archived);
-    if (active.length === 0) return checkedInMood ? 1 : 0;
-    const base = Math.max(...active.map((h) => getStreak(h.id)), 0);
-    return checkedInMood ? Math.max(base, 1) + (base > 0 ? 0 : 0) : base;
-  }, [habits, getStreak, checkedInMood]);
-
   const upcomingItems = useMemo(() => {
     const dueToday = tasks
       .filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate <= today)
       .slice(0, 3)
       .map((t) => ({ id: t.id, title: t.title, sub: `Due ${t.dueDate === today ? 'today' : t.dueDate}`, path: '/tasks' }));
-    const events = calendarEvents
+    const events = mergeGoogleEvents(localEvents, googleEvents)
       .filter((e) => e.date >= today)
+      .sort((a, b) => `${a.date}${a.startTime ?? ''}`.localeCompare(`${b.date}${b.startTime ?? ''}`))
       .slice(0, 2)
       .map((e) => ({ id: e.id, title: e.title, sub: `${e.date}${e.startTime ? ` · ${e.startTime}` : ''}`, path: '/calendar' }));
     return [...dueToday, ...events];
-  }, [tasks, calendarEvents, today]);
+  }, [tasks, localEvents, googleEvents, today]);
 
   const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -240,6 +210,7 @@ export default function TopNav() {
                 border: '1px solid var(--color-border)',
                 color: 'var(--color-text-secondary)',
                 fontSize: 12,
+                whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 boxShadow: 'var(--shadow-card)',
                 transition: 'border-color 150ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
@@ -260,9 +231,9 @@ export default function TopNav() {
                 {checkedInMood ? <Check size={12} strokeWidth={2.5} /> : <Flame size={12} />}
               </span>
               <span>
-                Day {dayOfMonth} of {daysInMonth}{' '}
+                <span className="hidden xl:inline">Day {dayOfMonth} of {daysInMonth} </span>
                 <strong style={{ color: 'var(--color-text-primary)', fontWeight: 600 }}>
-                  {longestStreak > 0 ? `${longestStreak}-day streak` : 'Fresh start'} ·{' '}
+                  {streak > 0 ? `${streak}-day streak` : 'Fresh start'} ·{' '}
                   {checkedInMood ? 'Checked in' : 'Check in pending'}
                 </strong>
               </span>

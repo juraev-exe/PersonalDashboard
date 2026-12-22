@@ -1,10 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { useHabitStore } from '../stores/habitStore';
-import type { Habit } from '../types';
-import { Plus, Repeat, Flame, Trash2, Edit3, Archive, Check, Calendar, HelpCircle, Award, Activity, GlassWater, BookOpen, Moon, Terminal, Shield, Trophy } from 'lucide-react';
+import { useSettingsStore } from '../stores/settingsStore';
+import { useToday } from '../hooks/useToday';
+import { AUTO_SOURCES, describeRule } from '../services/habitAutomation';
+import { PomodoroCategory, type Habit, type HabitAutoSource } from '../types';
+import { Plus, Repeat, Flame, Trash2, Edit3, Archive, Check, Calendar, HelpCircle, Award, Activity, GlassWater, BookOpen, Moon, Terminal, Shield, Trophy, Zap } from 'lucide-react';
 import { Dumbbell, Bed, Brain, Utensils, AppleWhole, Carrot, Bicycle, Guitar, Leaf, Pen, Droplet } from '../components/icons/packIcons';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, subDays } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import NotionSyncButton from '../components/NotionSyncButton';
 import Modal from '../components/ui/Modal';
 
@@ -64,21 +67,29 @@ export default function HabitsPage() {
   const [dailyTarget, setDailyTarget] = useState(1);
   const [color, setColor] = useState('#3fb950');
 
-  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  // Automatic completion. An empty source means the habit is ticked by hand.
+  const automations = useSettingsStore((s) => s.habitAutomations) ?? {};
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const [autoSource, setAutoSource] = useState<HabitAutoSource | ''>('');
+  const [autoThreshold, setAutoThreshold] = useState(1);
+  const [autoCategory, setAutoCategory] = useState<PomodoroCategory | ''>('');
+  const autoSourceInfo = AUTO_SOURCES.find((s) => s.id === autoSource);
+
+  const todayStr = useToday();
   
   // Last 7 days helper
   const last7Days = useMemo(() => {
     const dates = [];
     for (let i = 6; i >= 0; i--) {
-      dates.push(subDays(new Date(), i));
+      dates.push(subDays(parseISO(todayStr), i));
     }
     return dates;
-  }, []);
+  }, [todayStr]);
 
   const activeHabits = useMemo(() => habits.filter(h => !h.archived), [habits]);
   const archivedHabits = useMemo(() => habits.filter(h => h.archived), [habits]);
 
-  const todayProgress = useMemo(() => getCompletionPercentage(todayStr), [logs, habits]);
+  const todayProgress = useMemo(() => getCompletionPercentage(todayStr), [logs, habits, todayStr]);
 
   const resetForm = () => {
     setName('');
@@ -86,6 +97,9 @@ export default function HabitsPage() {
     setFrequency('daily');
     setDailyTarget(1);
     setColor('#3fb950');
+    setAutoSource('');
+    setAutoThreshold(1);
+    setAutoCategory('');
     setEditingHabit(null);
   };
 
@@ -101,10 +115,31 @@ export default function HabitsPage() {
     setFrequency(habit.frequency);
     setDailyTarget(habit.dailyTarget);
     setColor(habit.color);
+    const rule = automations[habit.id];
+    setAutoSource(rule?.source ?? '');
+    setAutoThreshold(rule?.threshold ?? 1);
+    setAutoCategory(rule?.category ?? '');
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const saveAutomation = (habitId: string) => {
+    const { [habitId]: previous, ...others } = useSettingsStore.getState().habitAutomations ?? {};
+    if (!autoSource) {
+      if (previous) updateSettings({ habitAutomations: others });
+      return;
+    }
+    const category = autoSource === 'focus_minutes' && autoCategory ? autoCategory : undefined;
+    const threshold = Math.max(1, Math.round(autoThreshold) || 1);
+    const unchanged =
+      previous?.source === autoSource && previous.threshold === threshold && previous.category === category;
+    if (unchanged) return;
+    // Counts from today, so saving a rule never rewrites days that have passed.
+    updateSettings({
+      habitAutomations: { ...others, [habitId]: { source: autoSource, threshold, category, since: todayStr } },
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
@@ -118,8 +153,9 @@ export default function HabitsPage() {
 
     if (editingHabit) {
       updateHabit(editingHabit.id, habitData);
+      saveAutomation(editingHabit.id);
     } else {
-      addHabit(habitData);
+      saveAutomation((await addHabit(habitData)).id);
     }
 
     setIsModalOpen(false);
@@ -204,7 +240,7 @@ export default function HabitsPage() {
                 }
               }
             }}
-            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '20px' }}
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '20px' }}
           >
             {activeHabits.map((habit) => {
               const Icon = getIconComponent(habit.icon);
@@ -244,6 +280,11 @@ export default function HabitsPage() {
                         <div style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', textTransform: 'capitalize' }}>
                           <Repeat size={10} /> {habit.frequency}
                         </div>
+                        {automations[habit.id] && (
+                          <div style={{ fontSize: 11, color: 'var(--color-moss)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                            <Zap size={10} /> Auto: {describeRule(automations[habit.id])}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -498,6 +539,65 @@ export default function HabitsPage() {
                 className="input"
               />
             </div>
+          </div>
+
+          <div className="tendly-subtile" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <label htmlFor="habit-auto" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                Complete automatically from
+              </label>
+              <select
+                id="habit-auto"
+                value={autoSource}
+                onChange={(e) => {
+                  const source = e.target.value as HabitAutoSource | '';
+                  setAutoSource(source);
+                  setAutoThreshold(AUTO_SOURCES.find((s) => s.id === source)?.defaultThreshold ?? 1);
+                }}
+                className="input"
+              >
+                <option value="">Nothing, I tick it myself</option>
+                {AUTO_SOURCES.map((s) => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+            </div>
+            {autoSourceInfo?.unit && (
+              <div style={{ display: 'grid', gridTemplateColumns: autoSource === 'focus_minutes' ? '1fr 1fr' : '1fr', gap: 14 }}>
+                <div>
+                  <label htmlFor="habit-auto-threshold" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                    At least ({autoSourceInfo.unit})
+                  </label>
+                  <input
+                    id="habit-auto-threshold"
+                    type="number"
+                    min="1"
+                    max={autoSource === 'prayers_completed' ? 5 : undefined}
+                    value={autoThreshold}
+                    onChange={(e) => setAutoThreshold(Number(e.target.value))}
+                    className="input"
+                  />
+                </div>
+                {autoSource === 'focus_minutes' && (
+                  <div>
+                    <label htmlFor="habit-auto-category" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                      Focus category
+                    </label>
+                    <select
+                      id="habit-auto-category"
+                      value={autoCategory}
+                      onChange={(e) => setAutoCategory(e.target.value as PomodoroCategory | '')}
+                      className="input"
+                    >
+                      <option value="">Any</option>
+                      {Object.values(PomodoroCategory).map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </form>
       </Modal>

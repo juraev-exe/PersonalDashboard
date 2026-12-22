@@ -1,4 +1,5 @@
 import { useSettingsStore } from '../stores/settingsStore';
+import { serverKeyHeaders, useNotionConnectionStore } from '../stores/notionConnectionStore';
 
 /**
  * NOTE: Notion's API does not allow direct CORS requests from client browsers.
@@ -11,12 +12,14 @@ const NOTION_VERSION = '2022-06-28';
 /**
  * Helper to get the headers for Notion API requests.
  */
-const getHeaders = () => {
+const getHeaders = (): Record<string, string> => {
   const token = useSettingsStore.getState().notionApiKey;
-  if (!token) throw new Error('Notion API key not configured');
+  if (!token && !useNotionConnectionStore.getState().serverKey) {
+    throw new Error('Notion API key not configured');
+  }
 
   return {
-    'Authorization': `Bearer ${token}`,
+    ...(token ? { 'Authorization': `Bearer ${token}` } : serverKeyHeaders()),
     'Notion-Version': NOTION_VERSION,
     'Content-Type': 'application/json',
   };
@@ -24,6 +27,8 @@ const getHeaders = () => {
 
 /** Notion allows ~3 requests/sec and answers 429 with a Retry-After header. */
 const MAX_RETRIES = 3;
+/** A request that is never answered would otherwise keep automatic sync waiting forever. */
+const REQUEST_TIMEOUT_MS = 30_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,8 +46,13 @@ async function notionFetch(path: string, init: RequestInit): Promise<any> {
 
     let response: Response;
     try {
-      response = await fetch(`${NOTION_API_BASE}${path}`, init);
+      response = await fetch(`${NOTION_API_BASE}${path}`, {
+        ...init,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
     } catch (e) {
+      // Notion may still have received it, so repeating a write could create a duplicate.
+      if (e instanceof Error && e.name === 'TimeoutError') throw e;
       // Network/offline error — worth retrying.
       lastError = e instanceof Error ? e : new Error(String(e));
       continue;
@@ -119,6 +129,7 @@ export interface NotionPage {
   id: string;
   url?: string;
   archived?: boolean;
+  last_edited_time?: string;
   properties: Record<string, any>;
 }
 

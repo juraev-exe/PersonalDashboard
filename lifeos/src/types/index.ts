@@ -143,6 +143,45 @@ export interface PrayerLog {
   time?: string;
 }
 
+/** Where the user is, for weather and prayer times. */
+export interface UserLocation {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export type PrayerMethod =
+  | 'MuslimWorldLeague'
+  | 'Egyptian'
+  | 'Karachi'
+  | 'UmmAlQura'
+  | 'Dubai'
+  | 'MoonsightingCommittee'
+  | 'NorthAmerica'
+  | 'Kuwait'
+  | 'Qatar'
+  | 'Singapore'
+  | 'Tehran'
+  | 'Turkey';
+
+/** Real activity that can complete a habit by itself. */
+export type HabitAutoSource =
+  | 'focus_minutes'
+  | 'tasks_completed'
+  | 'prayers_completed'
+  | 'journal_entry'
+  | 'github_contributions'
+  | 'codeforces_solved';
+
+export interface HabitAutomation {
+  source: HabitAutoSource;
+  threshold: number;
+  /** Count only focus sessions in this category. */
+  category?: PomodoroCategory;
+  /** First day the rule applies (YYYY-MM-DD), so older days are left alone. */
+  since: string;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -242,7 +281,9 @@ export interface AppSettings {
   soundEnabled: boolean;
   notificationsEnabled: boolean;
   sidebarCollapsed: boolean;
+  githubUsername?: string;
   githubToken?: string;
+  codeforcesHandle?: string;
   wakatimeApiKey?: string;
   notionApiKey?: string;
   googleCalendarToken?: string;
@@ -259,6 +300,16 @@ export interface AppSettings {
   microsoftTodoListId?: string;
   spotifyPlaylistUrl?: string;
   sidebarAutoHide?: boolean;
+  location?: UserLocation;
+  prayerMethod?: PrayerMethod;
+  /** When Asr begins: shadow length 1x (standard) or 2x (hanafi). */
+  asrMethod?: 'standard' | 'hanafi';
+  prayerReminders?: boolean;
+  /** One notification at 20:00 listing what is still open today. */
+  eveningReview?: boolean;
+  weeklyFocusGoalHours?: number;
+  /** Auto-complete rules by habit id. */
+  habitAutomations?: Record<string, HabitAutomation>;
   /** Supabase Project URL */
   supabaseUrl?: string;
   /** Supabase Public Anon Key */

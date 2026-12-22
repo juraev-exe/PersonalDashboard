@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNoteStore } from '../stores/noteStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useNotionReady } from '../stores/notionConnectionStore';
 import { createNotionPage } from '../services/notionService';
 import type { Note } from '../types';
 import { Plus, Search, Pin, Archive, Trash2, Tag, BookOpen, Clock, ChevronRight, FileText, Check } from 'lucide-react';
@@ -27,7 +28,7 @@ export default function NotesPage() {
   const [editTags, setEditTags] = useState('');
 
   // Notion integration states
-  const notionApiKey = useSettingsStore((s) => s.notionApiKey);
+  const notionReady = useNotionReady();
   const defaultNotionDatabaseId = useSettingsStore((s) => s.notionDatabaseId);
   const defaultNotionParentType = useSettingsStore((s) => s.notionParentType);
 
@@ -300,7 +301,7 @@ export default function NotesPage() {
                   <Archive size={13} />
                   {activeNote.archived ? 'Activate' : 'Archive'}
                 </button>
-                {notionApiKey && (
+                {notionReady && (
                   <button
                     onClick={() => {
                       setNotionParentId(defaultNotionDatabaseId || '');

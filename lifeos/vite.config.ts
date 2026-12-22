@@ -3,9 +3,14 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
+import { notionDevServer } from './notionDevServer.ts';
 
 export default defineConfig({
+  // Everything with these prefixes is readable by anyone who opens the site. Never add a secret's
+  // prefix here: keys belong in api/ or in notionDevServer.ts.
+  envPrefix: ['VITE_SUPABASE_', 'VITE_STRIPE_'],
   plugins: [
+    notionDevServer(),
     react(),
     tailwindcss(),
     VitePWA({

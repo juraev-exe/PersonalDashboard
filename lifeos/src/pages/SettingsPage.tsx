@@ -1,10 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useNotionConnectionStore } from '../stores/notionConnectionStore';
 import { pomodoroPresets } from '../data/seed';
 import { exportAllData, importAllData, clearAllData } from '../services/storage';
-import { Settings, Sun, Moon, Bell, Volume2, Download, Upload, Trash2, ShieldAlert, Plug, GitBranch, Code, CalendarDays, FileSpreadsheet, CheckCircle, Database, Copy, ExternalLink, Pin, LayoutDashboard } from 'lucide-react';
+import { Settings, Sun, Moon, Bell, Volume2, Download, Upload, Trash2, ShieldAlert, Plug, GitBranch, Code, CalendarDays, FileSpreadsheet, CheckCircle, Database, Copy, ExternalLink, Pin, LayoutDashboard, Zap } from 'lucide-react';
 
-import type { AppSettings } from '../types';
+import AutomationSettings from '../components/AutomationSettings';
+import SampleDataCleanup from '../components/SampleDataCleanup';
 import { supabase, configureSupabase, testSupabaseConnection, isSupabaseConfigured } from '../services/supabase';
 import { connectGoogleCalendar } from '../services/googleAuth';
 import {
@@ -32,9 +34,12 @@ export default function SettingsPage() {
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled);
   
+  const githubUsername = useSettingsStore((s) => s.githubUsername) ?? 'juraev-exe';
   const githubToken = useSettingsStore((s) => s.githubToken) || '';
+  const codeforcesHandle = useSettingsStore((s) => s.codeforcesHandle) ?? 'AbubakrJ';
   const wakatimeApiKey = useSettingsStore((s) => s.wakatimeApiKey) || '';
   const notionApiKey = useSettingsStore((s) => s.notionApiKey) || '';
+  const notionServerKey = useNotionConnectionStore((s) => s.serverKey);
   const googleCalendarToken = useSettingsStore((s) => s.googleCalendarToken) || '';
   const googleUserEmail = useSettingsStore((s) => s.googleUserEmail as string | undefined) || '';
   const spotifyPlaylistUrl = useSettingsStore((s) => s.spotifyPlaylistUrl) || '';
@@ -49,6 +54,9 @@ export default function SettingsPage() {
   const setAutoStartBreaks = useSettingsStore((s) => s.setAutoStartBreaks);
   const setAutoStartFocus = useSettingsStore((s) => s.setAutoStartFocus);
   const setSoundEnabled = useSettingsStore((s) => s.setSoundEnabled);
+  const prayerReminders = useSettingsStore((s) => s.prayerReminders) ?? true;
+  const eveningReview = useSettingsStore((s) => s.eveningReview) ?? true;
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled);
   const setIntegrationKey = useSettingsStore((s) => s.setIntegrationKey);
 
@@ -418,10 +426,38 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {/* GitHub & Codeforces Activity Profiles */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                  <GitBranch size={14} /> GitHub Username
+                </label>
+                <input
+                  type="text"
+                  placeholder="juraev-exe"
+                  value={githubUsername}
+                  onChange={(e) => setIntegrationKey('githubUsername', e.target.value)}
+                  className="input"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                  <Code size={14} /> Codeforces Handle
+                </label>
+                <input
+                  type="text"
+                  placeholder="AbubakrJ"
+                  value={codeforcesHandle}
+                  onChange={(e) => setIntegrationKey('codeforcesHandle', e.target.value)}
+                  className="input"
+                />
+              </div>
+            </div>
+
             {/* GitHub */}
             <div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                <GitBranch size={14} /> GitHub Personal Access Token
+                <GitBranch size={14} /> GitHub Personal Access Token (optional)
               </label>
               <input
                 type="password"
@@ -459,6 +495,11 @@ export default function SettingsPage() {
                 onChange={(e) => setIntegrationKey('notionApiKey', e.target.value)}
                 className="input"
               />
+              {notionServerKey && !notionApiKey && (
+                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 6 }}>
+                  Connected with the key kept on the server. Leave this empty to keep using it.
+                </p>
+              )}
               
               <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 12, marginTop: 12 }}>
                 <div>
@@ -522,7 +563,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleTestNotion}
-                  disabled={testingNotion || !notionApiKey}
+                  disabled={testingNotion || (!notionApiKey && !notionServerKey)}
                   className="btn btn-secondary btn-sm"
                   style={{ gap: 6 }}
                 >
@@ -667,6 +708,14 @@ export default function SettingsPage() {
           </div>
         </motion.div>
 
+        {/* Automation */}
+        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
+            <Zap size={16} /> Automation
+          </h3>
+          <AutomationSettings />
+        </motion.div>
+
         {/* Section 3: Pomodoro defaults */}
         <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
@@ -750,7 +799,7 @@ export default function SettingsPage() {
                   onChange={handleNotificationsToggle}
                   style={{ width: 14, height: 14, cursor: 'pointer' }}
                 />
-                Enable event reminders
+                Enable reminders
               </label>
               <p style={{ fontSize: 11, color: notifPermission === 'denied' ? 'var(--color-danger)' : 'var(--color-text-muted)', marginTop: 6, lineHeight: 1.5 }}>
                 {notifPermission === 'unsupported'
@@ -758,9 +807,26 @@ export default function SettingsPage() {
                   : notifPermission === 'denied'
                     ? 'Blocked by the browser: re-allow notifications for this site in your browser settings.'
                     : notifPermission === 'granted'
-                      ? 'Reminders fire ~10 minutes before an event, while LifeOS is open.'
+                      ? 'Events remind you 10 minutes ahead. Reminders only appear while LifeOS is open.'
                       : 'You will be asked for permission when you enable this.'}
               </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12, paddingLeft: 24, opacity: notificationsEnabled ? 1 : 0.5 }}>
+                {([
+                  ['prayerReminders', prayerReminders, 'When a prayer time begins'],
+                  ['eveningReview', eveningReview, 'At 20:00, what is still open today'],
+                ] as const).map(([key, checked, label]) => (
+                  <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!notificationsEnabled}
+                      onChange={(e) => updateSettings({ [key]: e.target.checked })}
+                      style={{ width: 14, height: 14, cursor: 'pointer' }}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
         </motion.div>
@@ -790,6 +856,8 @@ export default function SettingsPage() {
               <Upload size={14} /> Restore Backup (.json)
             </button>
           </div>
+
+          <SampleDataCleanup />
 
           <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 20 }}>
             <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-danger)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>

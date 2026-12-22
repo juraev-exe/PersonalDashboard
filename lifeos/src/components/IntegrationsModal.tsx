@@ -4,6 +4,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useNotionConnectionStore } from '../stores/notionConnectionStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useHabitStore } from '../stores/habitStore';
 import { X, RefreshCw, CheckCircle2, AlertCircle, ExternalLink, Database, Copy } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
 
   // Notion Settings
   const notionApiKey = useSettingsStore((s) => s.notionApiKey) || '';
+  const notionServerKey = useNotionConnectionStore((s) => s.serverKey);
   const notionTasksDatabaseId = useSettingsStore((s) => s.notionTasksDatabaseId) || '';
   const setIntegrationKey = useSettingsStore((s) => s.setIntegrationKey);
 
@@ -174,7 +176,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
     }
   };
 
-  const isNotionConnected = Boolean(notionApiKey && notionTasksDatabaseId);
+  const isNotionConnected = Boolean((notionApiKey || notionServerKey) && notionTasksDatabaseId);
   const isMicrosoftConnected = Boolean(microsoftAccessToken);
 
   return (
@@ -385,6 +387,11 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                   onChange={(e) => setNotionTokenInput(e.target.value)}
                   className="input"
                 />
+                {notionServerKey && !notionTokenInput && (
+                  <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 6 }}>
+                    Connected with the key kept on the server. Leave this empty to keep using it.
+                  </p>
+                )}
                 <div style={{ marginTop: 6, fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                   Create an integration at
                   <a
@@ -424,7 +431,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                 </button>
                 <button
                   onClick={handleSyncNotion}
-                  disabled={syncing || !notionTokenInput || !notionDbInput}
+                  disabled={syncing || (!notionTokenInput && !notionServerKey) || !notionDbInput}
                   className="btn btn-primary"
                   style={{ flex: 1, gap: 6 }}
                 >
