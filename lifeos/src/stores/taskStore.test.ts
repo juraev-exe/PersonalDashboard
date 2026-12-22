@@ -3,10 +3,15 @@ import type { Task } from '../types';
 import { setAll } from '../services/storage';
 import { getNotionPage, queryNotionDatabase, updateNotionPage } from '../services/notionService';
 import { fetchTasksFromList, updateTaskInList } from '../services/microsoftTodoService';
+import { useAuthStore } from './authStore';
 import { useSettingsStore } from './settingsStore';
 import { useTaskStore } from './taskStore';
 
-vi.mock('../services/supabase', () => ({ supabase: null, isSupabaseConfigured: false }));
+const cloud = vi.hoisted(() => {
+  const update = vi.fn(() => ({ eq: async () => ({ error: null }) }));
+  return { update, supabase: { from: () => ({ update }) }, isSupabaseConfigured: false };
+});
+vi.mock('../services/supabase', () => cloud);
 vi.mock('./notionConnectionStore', () => ({ isNotionReady: () => true }));
 vi.mock('../services/notionService', () => ({
   getNotionPage: vi.fn(), queryNotionDatabase: vi.fn(), updateNotionPage: vi.fn(async () => ({})),
@@ -58,6 +63,33 @@ it('changes nothing when the source refuses the date', async () => {
   vi.mocked(updateNotionPage).mockRejectedValueOnce(new Error('offline'));
   await expect(useTaskStore.getState().updateTask('t1', { dueDate: '2026-12-22' })).rejects.toThrow('offline');
   expect(only().dueDate).toBe('2026-12-19');
+});
+
+it('keeps "in progress" in both directions with Microsoft To Do', async () => {
+  seed({ id: 't1', todoId: 'm1', todoListId: 'list' });
+  await useTaskStore.getState().updateTask('t1', { status: 'in_progress' as Task['status'] });
+  expect(updateTaskInList).toHaveBeenCalledWith('list', 'm1', { status: 'inProgress' });
+  vi.mocked(fetchTasksFromList).mockResolvedValue([{
+    id: 'm1', title: 'Essay', status: 'inProgress', importance: 'normal', createdDateTime: '', lastModifiedDateTime: '',
+  }]);
+  await useTaskStore.getState().syncFromMicrosoftTodo();
+  expect(only().status).toBe('in_progress');
+});
+
+it('clears a removed due date in the cloud copy', async () => {
+  const tasks = [{ ...base, id: 't1' } as Task];
+  setAll('tasks_u1', tasks);
+  useTaskStore.setState({ tasks });
+  cloud.isSupabaseConfigured = true;
+  useAuthStore.setState({ user: { id: 'u1' } as never, isGuest: false });
+  try {
+    await useTaskStore.getState().updateTask('t1', { dueDate: undefined });
+    expect(cloud.update).toHaveBeenCalledWith({ due_date: null });
+    expect(only().dueDate).toBeUndefined();
+  } finally {
+    cloud.isSupabaseConfigured = false;
+    useAuthStore.setState({ user: null, isGuest: true });
+  }
 });
 
 it('does not contact the source when the date did not change', async () => {

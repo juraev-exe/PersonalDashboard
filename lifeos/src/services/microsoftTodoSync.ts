@@ -38,7 +38,11 @@ export const mapMicrosoftTaskToLifeOS = (
 ): MicrosoftTaskDraft => {
   // Map Status
   const status =
-    item.status === 'completed' ? TaskStatus.COMPLETED : TaskStatus.TODO;
+    item.status === 'completed'
+      ? TaskStatus.COMPLETED
+      : item.status === 'inProgress'
+        ? TaskStatus.IN_PROGRESS
+        : TaskStatus.TODO;
 
   // Map Priority
   let priority = TaskPriority.MEDIUM;
@@ -147,8 +151,12 @@ export const syncTaskStatusToMicrosoft = async (
   taskId: string,
   status: TaskStatus
 ): Promise<void> => {
-  const msStatus: 'completed' | 'notStarted' =
-    status === TaskStatus.COMPLETED ? 'completed' : 'notStarted';
+  const msStatus =
+    status === TaskStatus.COMPLETED
+      ? 'completed'
+      : status === TaskStatus.IN_PROGRESS
+        ? 'inProgress'
+        : 'notStarted';
 
   await updateTaskInList(listId, taskId, {
     status: msStatus,

@@ -162,10 +162,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       if (updates.status !== undefined) dbUpdates.status = updates.status;
       if (updates.priority !== undefined) dbUpdates.priority = updates.priority;
       if (updates.category !== undefined) dbUpdates.category = updates.category;
-      if (updates.dueDate !== undefined) dbUpdates.due_date = updates.dueDate || null;
+      // Present but undefined means cleared, which must reach the database too.
+      if ('dueDate' in updates) dbUpdates.due_date = updates.dueDate || null;
       if (updates.recurring !== undefined) dbUpdates.recurring = updates.recurring;
-      if (updates.recurringPattern !== undefined) dbUpdates.recurring_pattern = updates.recurringPattern || null;
-      if (updates.completedAt !== undefined) dbUpdates.completed_at = updates.completedAt || null;
+      if ('recurringPattern' in updates) dbUpdates.recurring_pattern = updates.recurringPattern || null;
+      if ('completedAt' in updates) dbUpdates.completed_at = updates.completedAt || null;
       if (updates.notionId !== undefined) dbUpdates.notion_id = updates.notionId || null;
       if (updates.todoId !== undefined) dbUpdates.todo_id = updates.todoId || null;
       if (updates.todoListId !== undefined) dbUpdates.todo_list_id = updates.todoListId || null;
