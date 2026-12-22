@@ -18,6 +18,18 @@ export type MicrosoftTaskDraft = Omit<Task, 'id' | 'createdAt'> & {
 };
 
 /**
+ * Graph sends UTC times without a "Z", which JavaScript would read as local
+ * time. Exactly midnight means Microsoft kept only the day, so that day is used.
+ */
+function completionTime(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const [day, time = ''] = value.split('T');
+  const dateOnly = /^00:00:00(\.0*)?Z?$/.test(time);
+  const parsed = new Date(dateOnly ? `${day}T00:00:00` : `${value.slice(0, 19)}Z`);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+}
+
+/**
  * Maps a Microsoft Graph To Do task into LifeOS Task structure
  */
 export const mapMicrosoftTaskToLifeOS = (
@@ -53,7 +65,7 @@ export const mapMicrosoftTaskToLifeOS = (
     category: TaskCategory.PERSONAL,
     dueDate,
     recurring: false,
-    completedAt: item.completedDateTime?.dateTime,
+    completedAt: completionTime(item.completedDateTime?.dateTime),
     todoId: item.id,
     todoListId: listId,
   };
@@ -113,6 +125,17 @@ export const exportTaskToMicrosoft = async (
     description: task.description,
     dueDate: task.dueDate,
     priority: importance,
+  });
+};
+
+/** Save a due date in Microsoft To Do. Empty clears it. */
+export const syncTaskDueDateToMicrosoft = async (
+  listId: string,
+  taskId: string,
+  dueDate: string | undefined
+): Promise<void> => {
+  await updateTaskInList(listId, taskId, {
+    dueDateTime: dueDate ? { dateTime: `${dueDate.slice(0, 10)}T00:00:00`, timeZone: 'UTC' } : null,
   });
 };
 

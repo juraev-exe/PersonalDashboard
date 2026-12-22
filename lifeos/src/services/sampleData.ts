@@ -60,6 +60,25 @@ interface Backup {
   xp: number;
 }
 
+/**
+ * The sample entry for a title, if there is one. An ordinary item must never
+ * match just because both its description and the lookup are undefined.
+ */
+function sampleFor<T>(samples: Record<string, T>, title: string): T | undefined {
+  return Object.hasOwn(samples, title) ? samples[title] : undefined;
+}
+
+/** Whether an item has both the title and the description of a sample. */
+function isSample(samples: Record<string, string>, item: { title: string; description?: string }): boolean {
+  const description = sampleFor(samples, item.title);
+  return description !== undefined && description === item.description;
+}
+
+function isInventedProject(p: Project): boolean {
+  const [description, progress] = sampleFor(PROJECTS, p.title) ?? [];
+  return description !== undefined && description === p.description && progress === p.progress;
+}
+
 /** Invented sessions start exactly on the hour, to the millisecond, with no notes. */
 function isInventedSession(s: PomodoroSession): boolean {
   const start = new Date(s.startTime);
@@ -73,7 +92,7 @@ function isInventedSession(s: PomodoroSession): boolean {
 }
 
 function isInventedNote(n: Note): boolean {
-  const [opening, length] = NOTES[n.title] ?? [];
+  const [opening, length] = sampleFor(NOTES, n.title) ?? [];
   return opening !== undefined && n.content.startsWith(opening) && n.content.length === length;
 }
 
@@ -95,12 +114,10 @@ export function findSampleData(): SampleData {
   );
 
   return {
-    tasks: getAll<Task>('tasks').filter((t) => TASKS[t.title] === t.description && !t.notionId && !t.todoId),
-    projects: getAll<Project>('projects').filter(
-      (p) => PROJECTS[p.title]?.[0] === p.description && PROJECTS[p.title][1] === p.progress
-    ),
+    tasks: getAll<Task>('tasks').filter((t) => isSample(TASKS, t) && !t.notionId && !t.todoId),
+    projects: getAll<Project>('projects').filter(isInventedProject),
     notes: getAll<Note>('notes').filter(isInventedNote),
-    calendar_events: getAll<CalendarEvent>('calendar_events').filter((e) => EVENTS[e.title] === e.description),
+    calendar_events: getAll<CalendarEvent>('calendar_events').filter((e) => isSample(EVENTS, e)),
     pomodoro_sessions,
     // Prayers ticked by hand always record a time. Invented ones never do.
     prayer_logs: getAll<PrayerLog>('prayer_logs').filter((l) => !l.time && isInventedDay(l.date)),

@@ -129,6 +129,7 @@ export interface NotionPage {
   id: string;
   url?: string;
   archived?: boolean;
+  last_edited_time?: string;
   properties: Record<string, any>;
 }
 

@@ -176,7 +176,8 @@ export const updateTaskInList = async (
     title: string;
     status: 'notStarted' | 'inProgress' | 'completed';
     importance: 'low' | 'normal' | 'high';
-    dueDateTime?: { dateTime: string; timeZone: string };
+    /** null clears the due date. */
+    dueDateTime: { dateTime: string; timeZone: string } | null;
   }>
 ): Promise<MicrosoftTodoTask> => {
   if (!listId || !taskId) throw new Error('List ID and Task ID are required');

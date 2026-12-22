@@ -29,6 +29,7 @@ import { useActivityStreak } from '../../hooks/useActivityStreak';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { navGroups } from './navConfig';
 import CommandPalette from './CommandPalette';
+import { mergeGoogleEvents } from '../../utils/calendarEvents';
 
 export default function TopNav() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -120,7 +121,7 @@ export default function TopNav() {
       .filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate <= today)
       .slice(0, 3)
       .map((t) => ({ id: t.id, title: t.title, sub: `Due ${t.dueDate === today ? 'today' : t.dueDate}`, path: '/tasks' }));
-    const events = [...localEvents, ...googleEvents]
+    const events = mergeGoogleEvents(localEvents, googleEvents)
       .filter((e) => e.date >= today)
       .sort((a, b) => `${a.date}${a.startTime ?? ''}`.localeCompare(`${b.date}${b.startTime ?? ''}`))
       .slice(0, 2)

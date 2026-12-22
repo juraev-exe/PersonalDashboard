@@ -79,3 +79,11 @@ it('leaves logs alone when there are no invented sessions to date them', () => {
   expect(found.habit_logs).toEqual([]);
   expect(found.prayer_logs).toEqual([]);
 });
+
+it('never matches ordinary items that have no description', () => {
+  localStorage.clear();
+  const ordinary = [{ id: 'a', title: 'Dentist' }, { id: 'b', title: 'constructor' }, { id: 'c', title: 'IELTS Mock Test' }];
+  for (const name of ['tasks', 'projects', 'calendar_events']) setAll(name, ordinary);
+  setAll('notes', [{ id: 'n', title: 'constructor', content: '' }]);
+  expect(countSampleData(findSampleData())).toBe(0);
+});

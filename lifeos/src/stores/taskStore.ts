@@ -14,8 +14,17 @@ import { awardProgress } from '../services/achievements';
 import { nextOccurrence } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
 import { isNotionReady } from './notionConnectionStore';
-import { fetchNotionTasks, pushTaskToNotion, pushTaskStatusToNotion } from '../services/notionSync';
-import { fetchMicrosoftTasks, syncTaskStatusToMicrosoft } from '../services/microsoftTodoSync';
+import {
+  fetchNotionTasks,
+  pushTaskDueDateToNotion,
+  pushTaskToNotion,
+  pushTaskStatusToNotion,
+} from '../services/notionSync';
+import {
+  fetchMicrosoftTasks,
+  syncTaskDueDateToMicrosoft,
+  syncTaskStatusToMicrosoft,
+} from '../services/microsoftTodoSync';
 
 const COLLECTION = 'tasks';
 let isSyncingNotion = false;
@@ -27,7 +36,7 @@ type SyncedTaskFields = Pick<
 >;
 
 /** The synced fields that differ, or null when the local copy is already current. */
-function changedFields(existing: Task, draft: SyncedTaskFields): Partial<Task> | null {
+function changedFields(existing: Task, draft: SyncedTaskFields & Pick<Task, 'completedAt'>): Partial<Task> | null {
   const changes: Partial<Task> = {};
   for (const key of ['title', 'description', 'status', 'priority', 'category', 'dueDate'] as const) {
     if ((existing[key] ?? '') !== (draft[key] ?? '')) {
@@ -36,9 +45,22 @@ function changedFields(existing: Task, draft: SyncedTaskFields): Partial<Task> |
     }
   }
   if (changes.status) {
-    changes.completedAt = changes.status === TaskStatus.COMPLETED ? new Date().toISOString() : '';
+    // The source's own time, so work finished on an earlier day counts for that day.
+    changes.completedAt =
+      changes.status === TaskStatus.COMPLETED ? draft.completedAt ?? new Date().toISOString() : '';
   }
   return Object.keys(changes).length > 0 ? changes : null;
+}
+
+/**
+ * Save a new due date where the task came from. Without this the next
+ * background pull would put the old date back.
+ */
+async function pushDueDate(task: Task, dueDate: string | undefined): Promise<void> {
+  if (task.notionId && isNotionReady()) await pushTaskDueDateToNotion(task.notionId, dueDate);
+  if (task.todoId && task.todoListId && useSettingsStore.getState().microsoftAccessToken) {
+    await syncTaskDueDateToMicrosoft(task.todoListId, task.todoId, dueDate);
+  }
 }
 
 interface TaskState {
@@ -49,7 +71,8 @@ interface TaskState {
   viewMode: 'list' | 'kanban' | 'calendar';
   loadTasks: () => Promise<void>;
   addTask: (task: Omit<Task, 'id' | 'createdAt'>) => Promise<Task>;
-  updateTask: (id: string, updates: Partial<Task>) => Promise<void>;
+  /** `fromSource` marks a change that was just pulled, so it is not sent back. */
+  updateTask: (id: string, updates: Partial<Task>, options?: { fromSource?: boolean }) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   completeTask: (id: string) => Promise<void>;
   setFilter: (filter: Partial<TaskState['filter']>) => void;
@@ -121,10 +144,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     return task;
   },
 
-  updateTask: async (id, updates) => {
+  updateTask: async (id, updates, { fromSource = false } = {}) => {
     const { user, isGuest } = useAuthStore.getState();
     const localKey = user && !isGuest ? `${COLLECTION}_${user.id}` : COLLECTION;
-    
+    const targetTask = get().tasks.find((t) => t.id === id);
+
+    // The source goes first: if it refuses, nothing changes and the caller is told.
+    if (!fromSource && targetTask && 'dueDate' in updates && (updates.dueDate || '') !== (targetTask.dueDate || '')) {
+      await pushDueDate(targetTask, updates.dueDate || undefined);
+    }
+
     // Issue 7: attempt cloud update FIRST, then apply locally only on success
     if (isSupabaseConfigured && !isGuest && user) {
       const dbUpdates: any = {};
@@ -154,11 +183,17 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     // Cloud succeeded (or offline) — now apply locally
     storage.update<Task>(localKey, id, updates);
 
-    const targetTask = get().tasks.find((t) => t.id === id);
-    if (updates.status !== undefined && targetTask?.notionId) {
-      pushTaskStatusToNotion(targetTask.notionId, updates.status).catch((e) =>
-        console.error('Failed to sync status update to Notion:', e)
-      );
+    if (!fromSource && updates.status !== undefined && updates.status !== targetTask?.status) {
+      if (targetTask?.notionId) {
+        pushTaskStatusToNotion(targetTask.notionId, updates.status).catch((e) =>
+          console.error('Failed to sync status update to Notion:', e)
+        );
+      }
+      if (targetTask?.todoId && targetTask.todoListId) {
+        syncTaskStatusToMicrosoft(targetTask.todoListId, targetTask.todoId, updates.status).catch((e) =>
+          console.error('Failed to sync status update to Microsoft To Do:', e)
+        );
+      }
     }
 
     set((s) => ({
@@ -274,7 +309,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           // Notion is the source of truth for synced rows; keep local-only fields.
           const changes = changedFields(existing, draft);
           if (changes) {
-            await get().updateTask(existing.id, changes);
+            await get().updateTask(existing.id, changes, { fromSource: true });
             updated++;
           }
         } else {
@@ -325,7 +360,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         if (existing) {
           const changes = changedFields(existing, draft);
           if (changes) {
-            await get().updateTask(existing.id, changes);
+            await get().updateTask(existing.id, changes, { fromSource: true });
             updated++;
           }
         } else {

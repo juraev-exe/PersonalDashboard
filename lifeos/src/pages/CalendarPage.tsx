@@ -4,6 +4,7 @@ import { useTaskStore } from '../stores/taskStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { getUpcomingEvents, createEvent, mapGoogleEvent } from '../services/googleCalendarService';
+import { UNTIMED_GOOGLE_START, withoutLocalCopies } from '../utils/calendarEvents';
 import type { CalendarEvent } from '../types';
 import { Plus, ChevronLeft, ChevronRight, Calendar, Clock, Bookmark, List, Trash2, CheckCircle, RefreshCw } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isSameMonth, addMonths, subMonths } from 'date-fns';
@@ -96,7 +97,7 @@ export default function CalendarPage() {
     });
 
     // Add Google Calendar events
-    googleEvents.forEach((g) => {
+    withoutLocalCopies(customEvents, googleEvents).forEach((g) => {
       eventsList.push({ ...g, title: `Google: ${g.title}`, color: '#58a6ff', isGenerated: true });
     });
 
@@ -133,7 +134,7 @@ export default function CalendarPage() {
     if (!title.trim()) return;
 
     const eventDate = format(selectedDate, 'yyyy-MM-dd');
-    const startHour = time || '09:00';
+    const startHour = time || UNTIMED_GOOGLE_START;
     const startTimeISO = new Date(`${eventDate}T${startHour}`).toISOString();
     const endTimeISO = new Date(new Date(startTimeISO).getTime() + 60 * 60 * 1000).toISOString();
 

@@ -79,6 +79,7 @@ import { describeDue, sortByUrgency } from '../services/dailyBrief';
 import { isAutoJournalText } from '../services/habitAutomation';
 import { startFocusOnTask } from '../services/focusTask';
 import { toLocalDateKey } from '../utils/activityDates';
+import { mergeGoogleEvents } from '../utils/calendarEvents';
 import { getDailyQuote } from '../data/quotes';
 import DailyBrief from '../components/DailyBrief';
 import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
@@ -656,7 +657,7 @@ export default function DashboardPage() {
     // Timed events in clock order, then everything without a time.
     const sortTime = (label: string) => (/^\d/.test(label) ? label : '~');
     const currentTime = format(now, 'HH:mm');
-    const combinedEvents = [...calendarEvents, ...googleEvents]
+    const combinedEvents = mergeGoogleEvents(calendarEvents, googleEvents)
       .filter((e) => e.date > today || (e.date === today && (!e.startTime || e.startTime >= currentTime)))
       .map((e) => ({
         id: e.id,

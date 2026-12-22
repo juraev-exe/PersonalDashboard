@@ -16,6 +16,7 @@ import { startFocusOnTask } from '../services/focusTask';
 import { formatDuration } from '../services/prayerTimes';
 import { TimerMode } from '../types';
 import type { UndoToastState } from './ui/BotanicalPrimitives';
+import { mergeGoogleEvents } from '../utils/calendarEvents';
 
 const ICONS: Record<BriefItem['id'], typeof Timer> = {
   timer: Timer,
@@ -69,7 +70,7 @@ export default function DailyBrief({
     now,
     today,
     tasks,
-    events: [...events, ...googleEvents],
+    events: mergeGoogleEvents(events, googleEvents),
     openHabits: habits
       .filter((h) => !h.archived && !habitLogs.some((l) => l.habitId === h.id && l.date === today && l.completed))
       .map((h) => h.name),
@@ -105,7 +106,10 @@ export default function DailyBrief({
         onToast({
           id: `moved-${Date.now()}`,
           message: `Moved ${previous.length} ${previous.length === 1 ? 'task' : 'tasks'} to today.`,
-          onUndo: () => void Promise.all(previous.map(({ id, dueDate }) => updateTask(id, { dueDate }))),
+          onUndo: () =>
+            void Promise.all(previous.map(({ id, dueDate }) => updateTask(id, { dueDate }))).catch(() =>
+              onToast({ id: `undo-error-${Date.now()}`, message: 'Could not undo that for every task.' })
+            ),
         });
       }
     } catch {

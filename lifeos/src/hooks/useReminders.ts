@@ -14,6 +14,7 @@ import { getPrayerStatus, type PrayerSlot } from '../services/prayerTimes';
 import { getPrayerPreferences } from './usePrayerTimes';
 import { getValue, setValue } from '../services/storage';
 import { toLocalDateKey } from '../utils/activityDates';
+import { mergeGoogleEvents } from '../utils/calendarEvents';
 
 /** How far ahead of an event to fire its reminder. */
 const EVENT_LEAD_MS = 10 * 60 * 1000;
@@ -122,7 +123,7 @@ async function fireDueReminders(): Promise<void> {
 
   const due = collectDueReminders({
     now,
-    events: [...events, ...googleEvents],
+    events: mergeGoogleEvents(events, googleEvents),
     prayer: settings.prayerReminders ? getPrayerStatus(now, getPrayerPreferences(settings)).current : null,
     isPrayerDone: usePrayerStore.getState().isPrayerCompleted,
     evening: settings.eveningReview
