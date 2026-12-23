@@ -52,7 +52,6 @@ import DraggableWidgetGrid, {
 import {
   AnimatedNumber,
   PillTabs,
-  FloatingUndoToast,
   type UndoToastState,
 } from '@/components/ui/BotanicalPrimitives';
 import { usePomodoroStore } from '../stores/pomodoroStore';
@@ -79,6 +78,7 @@ import { describeDue, sortByUrgency } from '../services/dailyBrief';
 import { isAutoJournalText } from '../services/habitAutomation';
 import { startFocusOnTask } from '../services/focusTask';
 import { toTaskData, type QuickTask } from '../services/quickTask';
+import { useToastStore } from '../stores/toastStore';
 import { toLocalDateKey } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 import { getDailyQuote } from '../data/quotes';
@@ -434,7 +434,7 @@ export default function DashboardPage() {
 
   // UI State
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
-  const [toast, setToast] = useState<UndoToastState | null>(null);
+  const setToast = useToastStore((s) => s.show);
   const [streakPop, setStreakPop] = useState(false);
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
   const [recentCompleted, setRecentCompleted] = useState<{ id: string; title: string; category: string; time: string }[]>([]);
@@ -1990,7 +1990,6 @@ export default function DashboardPage() {
       </AnimatePresence>
 
       {/* ── Signature Floating Bottom Pill Toast with Undo ── */}
-      <FloatingUndoToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

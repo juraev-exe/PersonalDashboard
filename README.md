@@ -30,7 +30,7 @@ Most personal-productivity stacks end up as five apps that quietly disagree abou
 
 A shared **gamification layer** — XP, levels, and achievements — sits underneath all of it, so progress in any module counts toward the same reward loop.
 
-**Quick task entry** reads plain language on the Dashboard, the Tasks page and in Ctrl+K: `Submit essay every friday !high #university` becomes a weekly, high-priority University task due Friday. It shows what it understood before saving.
+**Quick capture** (Ctrl+K, or New → Quick Add) turns one typed or spoken sentence into the right item: `Call mom tomorrow 5pm` becomes a calendar event, `Spent 25 on lunch` an expense, `Note: gift ideas` a note, and `Submit essay every friday !high #university` a weekly, high-priority University task. It shows what it understood before saving, and can be undone after. The task boxes on the Dashboard and the Tasks page read the same language.
 
 The **Weekly Review** compares a week with the one before it, lets you move or finish what is still open, and saves your reflections as a note.
 

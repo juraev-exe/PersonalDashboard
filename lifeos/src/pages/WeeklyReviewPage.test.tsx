@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import WeeklyReviewPage from './WeeklyReviewPage';
 import { useNoteStore } from '../stores/noteStore';
 import { useTaskStore } from '../stores/taskStore';
+import { useToastStore } from '../stores/toastStore';
 import { defaultWeekStart, findReviewNote, reviewTags, shiftDays } from '../services/weeklyReview';
 import { toLocalDateKey } from '../utils/activityDates';
 import { TaskCategory, TaskPriority, TaskStatus } from '../types';
@@ -15,6 +16,7 @@ const box = (name: string) => screen.getByRole('textbox', { name });
 beforeEach(() => {
   useNoteStore.setState({ notes: [], loaded: true, activeNoteId: null });
   useTaskStore.setState({ tasks: [] });
+  useToastStore.setState({ toast: null });
 });
 
 it('saves reflections into one note, however many boxes are filled', async () => {
@@ -86,6 +88,7 @@ it('moves an unfinished task and can undo it', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Move Essay to today' }));
   await waitFor(() => expect(due()).toBe(today));
-  await user.click(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(useToastStore.getState().toast).not.toBeNull());
+  useToastStore.getState().toast!.onUndo!();
   await waitFor(() => expect(due()).toBe(old));
 });

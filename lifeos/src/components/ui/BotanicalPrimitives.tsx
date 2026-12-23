@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Check } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useMediaQuery';
 
 /**
  * Smooth tabular-nums counter that interpolates cleanly whenever `value` changes.
@@ -162,6 +163,7 @@ export function FloatingUndoToast({
   onDismiss: () => void;
 }) {
   const reduce = useReducedMotion();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (!toast) return;
@@ -173,7 +175,10 @@ export function FloatingUndoToast({
     <div
       aria-live="polite"
       className="fixed inset-x-0 bottom-5 z-50 flex justify-center pointer-events-none px-4"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      style={{
+        // Phones have the navigation bar down there.
+        paddingBottom: `calc(${isMobile ? 'var(--spacing-bottomnav)' : '0px'} + env(safe-area-inset-bottom, 0px))`,
+      }}
     >
       <AnimatePresence mode="wait">
         {toast && (

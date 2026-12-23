@@ -973,7 +973,8 @@ select.input {
     display: none;
   }
 
-  main [style*="grid-template-columns"] {
+  /* Seven columns are the days of a week, which only make sense side by side. */
+  main [style*="grid-template-columns"]:not([style*="repeat(7"]) {
     grid-template-columns: 1fr !important;
   }
 

@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO, startOfISOWeek } from 'date-fns';
 import { Check, CheckSquare, ChevronLeft, ChevronRight, Clock, Moon, PenTool, Repeat } from 'lucide-react';
-import { FloatingUndoToast, type UndoToastState } from '../components/ui/BotanicalPrimitives';
+import type { UndoToastState } from '../components/ui/BotanicalPrimitives';
+import { useToastStore } from '../stores/toastStore';
 import { useToday } from '../hooks/useToday';
 import { describeDue } from '../services/dailyBrief';
 import {
@@ -48,8 +49,7 @@ function compare(now: number, before: number, show: (n: number) => string, basis
 export default function WeeklyReviewPage() {
   const today = useToday();
   const [weekStart, setWeekStart] = useState(() => defaultWeekStart(today));
-  const [toast, setToast] = useState<UndoToastState | null>(null);
-  const dismissToast = useCallback(() => setToast(null), []);
+  const setToast = useToastStore((s) => s.show);
 
   const sessions = usePomodoroStore((s) => s.sessions);
   const tasks = useTaskStore((s) => s.tasks);
@@ -301,7 +301,6 @@ export default function WeeklyReviewPage() {
 
       <Reflections key={weekStart} weekStart={weekStart} weekEnd={week.end} />
 
-      <FloatingUndoToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

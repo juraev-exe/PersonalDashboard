@@ -5,6 +5,7 @@ import { useProjectStore } from '../stores/projectStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { getUpcomingEvents, createEvent, mapGoogleEvent } from '../services/googleCalendarService';
 import { UNTIMED_GOOGLE_START, withoutLocalCopies } from '../utils/calendarEvents';
+import { useIsMobile } from '../hooks/useMediaQuery';
 import type { CalendarEvent } from '../types';
 import { Plus, ChevronLeft, ChevronRight, Calendar, Clock, Bookmark, List, Trash2, CheckCircle, RefreshCw } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isSameMonth, addMonths, subMonths } from 'date-fns';
@@ -15,6 +16,7 @@ const parseLocalDate = (dateStr: string) => {
 };
 
 export default function CalendarPage() {
+  const isMobile = useIsMobile();
   const customEvents = useCalendarStore((s) => s.events);
   const addEvent = useCalendarStore((s) => s.addEvent);
   const deleteEvent = useCalendarStore((s) => s.deleteEvent);
@@ -185,7 +187,7 @@ export default function CalendarPage() {
               {format(currentMonth, 'MMMM yyyy')}
             </h2>
             <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
-              Double click a cell to add a calendar event
+              {isMobile ? 'Tap a day to see its events' : 'Double click a cell to add a calendar event'}
             </p>
           </div>
           
@@ -245,8 +247,8 @@ export default function CalendarPage() {
                     setIsModalOpen(true);
                   }}
                   style={{
-                    minHeight: 96,
-                    padding: 8,
+                    minHeight: isMobile ? 54 : 96,
+                    padding: isMobile ? 4 : 8,
                     background: isSelected 
                       ? 'var(--color-bg-hover)' 
                       : isToday 
@@ -279,7 +281,14 @@ export default function CalendarPage() {
                     {format(day, 'd')}
                   </span>
 
-                  {/* Events dots / preview */}
+                  {/* Titles do not fit in a phone-sized cell, so events are dots there */}
+                  {isMobile ? (
+                    <div aria-label={events.length ? `${events.length} on this day` : undefined} style={{ display: 'flex', gap: 3, justifyContent: 'center', paddingBottom: 4 }}>
+                      {events.slice(0, 3).map((e) => (
+                        <span key={e.id} style={{ width: 5, height: 5, borderRadius: '50%', background: e.color }} />
+                      ))}
+                    </div>
+                  ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 6, overflow: 'hidden', maxHeight: 52 }}>
                     {events.slice(0, 3).map((e) => (
                       <div
@@ -307,6 +316,7 @@ export default function CalendarPage() {
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
               );
             })}

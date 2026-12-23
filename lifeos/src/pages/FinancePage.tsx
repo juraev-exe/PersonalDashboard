@@ -4,14 +4,13 @@
 
 import React, { useState, useMemo } from 'react';
 import { useFinanceStore } from '../stores/financeStore';
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/financeCategories';
+import { useCreateRequest } from '../hooks/useCreateRequest';
 import type { Transaction } from '../stores/financeStore';
 import { Plus, Trash2, ArrowUpDown, TrendingUp, TrendingDown, DollarSign, Calendar, Tag, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
-
-const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investments', 'Gifts', 'Other'];
-const EXPENSE_CATEGORIES = ['Food', 'Rent & Bills', 'Utilities', 'Travel/Transit', 'Subscribed Services', 'Shopping', 'Entertainment', 'Other'];
 
 const COLORS = [
   '#3fb950', // green
@@ -40,6 +39,8 @@ export default function FinancePage() {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
+
+  useCreateRequest(() => setIsModalOpen(true));
 
   const handleTypeChange = (newType: 'income' | 'expense') => {
     setType(newType);
@@ -202,7 +203,7 @@ export default function FinancePage() {
               style={{ width: '130px', height: '36px', fontSize: 13 }}
             >
               <option value="all">All Categories</option>
-              {[...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES].map((cat) => (
+              {[...new Set([...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES])].map((cat) => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
             </select>

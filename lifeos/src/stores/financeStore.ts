@@ -24,7 +24,7 @@ export interface Transaction {
 interface FinanceState {
   transactions: Transaction[];
   loadTransactions: () => Promise<void>;
-  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>;
+  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => Promise<Transaction>;
   deleteTransaction: (id: string) => Promise<void>;
 }
 
@@ -101,6 +101,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         console.error('Gamification error in transaction log:', err);
       }
     }, 0);
+    return transaction;
   },
 
   deleteTransaction: async (id) => {

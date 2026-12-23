@@ -7,8 +7,10 @@ import { format } from 'date-fns';
 import NotionSyncButton from '../components/NotionSyncButton';
 import MicrosoftTodoSyncButton from '../components/MicrosoftTodoSyncButton';
 import QuickTaskInput from '../components/QuickTaskInput';
-import { toTaskData } from '../services/quickTask';
+import { parseQuickTask, toTaskData } from '../services/quickTask';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useSpeechInput } from '../hooks/useSpeechInput';
+import { useCreateRequest } from '../hooks/useCreateRequest';
 import { PillTabs } from '../components/ui/BotanicalPrimitives';
 
 export default function TasksPage() {
@@ -41,63 +43,23 @@ export default function TasksPage() {
   const [recurring, setRecurring] = useState(false);
   const [recurringPattern, setRecurringPattern] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
 
-  const [isListening, setIsListening] = useState(false);
-
-  const startListening = () => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert('Speech Recognition is not supported in this browser. Please use Chrome, Edge, or Safari.');
-      return;
+  // Dictation fills the form, so "math homework friday high priority" needs no more typing.
+  const speech = useSpeechInput((transcript) => {
+    const spoken = parseQuickTask(transcript);
+    setTitle((prev) => (prev ? `${prev} ${spoken.title}` : spoken.title));
+    if (spoken.priority) setPriority(spoken.priority);
+    if (spoken.dueDate) setDueDate(spoken.dueDate);
+    if (spoken.recurringPattern) {
+      setRecurring(true);
+      setRecurringPattern(spoken.recurringPattern);
     }
 
-    const recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.lang = 'en-US';
-    recognition.interimResults = false;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event.error);
-      setIsListening(false);
-    };
-
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      if (transcript) {
-        setTitle((prev) => (prev ? `${prev} ${transcript}` : transcript));
-
-        const lowerTranscript = transcript.toLowerCase();
-        if (lowerTranscript.includes('urgent')) {
-          setPriority(TaskPriority.URGENT);
-        } else if (lowerTranscript.includes('high')) {
-          setPriority(TaskPriority.HIGH);
-        } else if (lowerTranscript.includes('medium')) {
-          setPriority(TaskPriority.MEDIUM);
-        } else if (lowerTranscript.includes('low')) {
-          setPriority(TaskPriority.LOW);
-        }
-
-        if (lowerTranscript.includes('programming') || lowerTranscript.includes('coding')) {
-          setCategory(TaskCategory.PROGRAMMING);
-        } else if (lowerTranscript.includes('security') || lowerTranscript.includes('cybersecurity')) {
-          setCategory(TaskCategory.CYBERSECURITY);
-        } else if (lowerTranscript.includes('math') || lowerTranscript.includes('logic')) {
-          setCategory(TaskCategory.UNIVERSITY);
-        } else if (lowerTranscript.includes('study') || lowerTranscript.includes('read')) {
-          setCategory(TaskCategory.STUDY);
-        }
-      }
-    };
-
-    recognition.start();
-  };
+    const words = transcript.toLowerCase();
+    if (/\b(programming|coding)\b/.test(words)) setCategory(TaskCategory.PROGRAMMING);
+    else if (/security\b/.test(words)) setCategory(TaskCategory.CYBERSECURITY);
+    else if (/\b(maths?|logic)\b/.test(words)) setCategory(TaskCategory.UNIVERSITY);
+    else if (/\b(study|read)\b/.test(words)) setCategory(TaskCategory.STUDY);
+  });
 
   // Reset form
   const resetForm = () => {
@@ -115,6 +77,7 @@ export default function TasksPage() {
     resetForm();
     setIsModalOpen(true);
   };
+  useCreateRequest(handleOpenAddModal);
 
   const handleOpenEditModal = (task: Task) => {
     setEditingTask(task);
@@ -632,13 +595,13 @@ export default function TasksPage() {
                 <div>
                   <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
                     Title
-                    <button
+                    {speech.supported && <button
                       type="button"
-                      onClick={startListening}
+                      onClick={speech.toggle}
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: isListening ? 'var(--color-rose)' : 'var(--color-text-muted)',
+                        color: speech.listening ? 'var(--color-rose)' : 'var(--color-text-muted)',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -647,9 +610,9 @@ export default function TasksPage() {
                         fontWeight: 600,
                         padding: 0
                       }}
-                      title="Dictate title and keywords using voice input"
+                      title="Say the task, with its date and priority"
                     >
-                      {isListening ? (
+                      {speech.listening ? (
                         <>
                           <MicOff size={12} className="animate-pulse" />
                           <span style={{ color: 'var(--color-rose)' }}>Listening...</span>
@@ -660,7 +623,7 @@ export default function TasksPage() {
                           <span>Voice Input</span>
                         </>
                       )}
-                    </button>
+                    </button>}
                   </label>
                   <input
                     type="text"
@@ -670,6 +633,9 @@ export default function TasksPage() {
                     onChange={(e) => setTitle(e.target.value)}
                     className="input"
                   />
+                  {speech.error && (
+                    <p role="alert" style={{ fontSize: 12, color: 'var(--color-rose)', marginTop: 6 }}>{speech.error}</p>
+                  )}
                 </div>
 
                 <div>

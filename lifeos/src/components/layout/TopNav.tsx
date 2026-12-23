@@ -29,6 +29,7 @@ import { useActivityStreak } from '../../hooks/useActivityStreak';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { navGroups } from './navConfig';
 import CommandPalette from './CommandPalette';
+import { CREATE_REQUEST } from '../../hooks/useCreateRequest';
 import { mergeGoogleEvents } from '../../utils/calendarEvents';
 
 export default function TopNav() {
@@ -244,8 +245,8 @@ export default function TopNav() {
           <button
             onClick={() => setSearchOpen(true)}
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-full active:scale-[0.97]"
-            title="Search (⌘K)"
-            aria-label="Search"
+            title="Search or add (Ctrl+K)"
+            aria-label="Search or add"
             style={{
               height: 36,
               background: 'var(--color-bg-card)',
@@ -302,10 +303,11 @@ export default function TopNav() {
                   }}
                 >
                   {[
-                    { label: 'New Task', icon: CheckSquare, onClick: () => navigate('/tasks') },
+                    { label: 'Quick Add', icon: Plus, onClick: () => setSearchOpen(true) },
+                    { label: 'New Task', icon: CheckSquare, onClick: () => navigate('/tasks', CREATE_REQUEST) },
                     { label: 'Start Focus Session', icon: Timer, onClick: () => navigate('/focus') },
                     { label: 'Track Habit', icon: Repeat, onClick: () => navigate('/habits') },
-                    { label: 'Log Expense / Income', icon: DollarSign, onClick: () => navigate('/finance') },
+                    { label: 'Log Expense / Income', icon: DollarSign, onClick: () => navigate('/finance', CREATE_REQUEST) },
                     { label: 'Sync Integrations', icon: Plug, onClick: () => openIntegrationsModal() },
                   ].map((action) => {
                     const ActionIcon = action.icon;

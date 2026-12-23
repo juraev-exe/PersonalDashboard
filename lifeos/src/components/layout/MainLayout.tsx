@@ -7,6 +7,8 @@ import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import TopNav from './TopNav';
 import IntegrationsModal from '../IntegrationsModal';
+import { FloatingUndoToast } from '../ui/BotanicalPrimitives';
+import { useToastStore } from '../../stores/toastStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { usePomodoroStore } from '../../stores/pomodoroStore';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
@@ -21,6 +23,8 @@ export default function MainLayout() {
   const integrationsModalOpen = useSettingsStore((s) => s.integrationsModalOpen);
   const closeIntegrationsModal = useSettingsStore((s) => s.closeIntegrationsModal);
   const isRunning = usePomodoroStore((s) => s.isRunning);
+  const toast = useToastStore((s) => s.toast);
+  const dismissToast = useToastStore((s) => s.dismiss);
   const isMobile = useIsMobile();
   const location = useLocation();
   const reduceMotion = useReducedMotion();
@@ -78,6 +82,7 @@ export default function MainLayout() {
         </main>
       </div>
       {showBottomNav && <BottomNav />}
+      <FloatingUndoToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

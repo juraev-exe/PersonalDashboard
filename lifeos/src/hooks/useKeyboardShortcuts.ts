@@ -18,12 +18,9 @@ export const useKeyboardShortcuts = () => {
         return;
       }
 
-      // Check shortcuts
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        // Handled by TopNav search, but we could trigger a global state here if needed
-        return;
-      }
-      
+      // Leave browser shortcuts such as Ctrl+P and Ctrl+S alone. Ctrl+K is handled by TopNav.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
       // 'P' for Pomodoro
       if (e.key.toLowerCase() === 'p') {
         navigate('/pomodoro');
