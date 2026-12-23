@@ -21,6 +21,7 @@ import {
   DollarSign,
   ShieldAlert,
   Layers,
+  CheckCircle,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -53,6 +54,7 @@ export const navGroups: NavGroup[] = [
       { path: '/prayers', label: 'Prayers', icon: Moon },
       { path: '/goals', label: 'Goals', icon: Target },
       { path: '/journal', label: 'Journal', icon: PenTool },
+      { path: '/review', label: 'Weekly Review', icon: CheckCircle },
       { path: '/finance', label: 'Finance', icon: DollarSign },
       { path: '/detox', label: 'Digital Detox', icon: ShieldAlert },
     ],

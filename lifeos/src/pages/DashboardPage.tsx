@@ -78,11 +78,13 @@ import { saveCheckin, type MoodChoice } from '../services/checkins';
 import { describeDue, sortByUrgency } from '../services/dailyBrief';
 import { isAutoJournalText } from '../services/habitAutomation';
 import { startFocusOnTask } from '../services/focusTask';
+import { toTaskData, type QuickTask } from '../services/quickTask';
 import { toLocalDateKey } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 import { getDailyQuote } from '../data/quotes';
 import DailyBrief from '../components/DailyBrief';
 import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
+import QuickTaskInput from '../components/QuickTaskInput';
 
 /* ------------------------------------------------------------------ *
  * Constants & Helpers
@@ -435,7 +437,6 @@ export default function DashboardPage() {
   const [toast, setToast] = useState<UndoToastState | null>(null);
   const [streakPop, setStreakPop] = useState(false);
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
-  const [quickTaskTitle, setQuickTaskTitle] = useState('');
   const [recentCompleted, setRecentCompleted] = useState<{ id: string; title: string; category: string; time: string }[]>([]);
   const [justCompletedDelta, setJustCompletedDelta] = useState<string | null>(null);
 
@@ -777,24 +778,15 @@ export default function DashboardPage() {
     }
   };
 
-  const handleQuickAddTask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = quickTaskTitle.trim();
-    if (!trimmed) return;
-    await addTask({
-      title: trimmed,
-      description: '',
-      priority: TaskPriority.MEDIUM,
-      category: TaskCategory.PERSONAL,
-      status: TaskStatus.TODO,
-      recurring: false,
-      dueDate: today,
-    });
-    setQuickTaskTitle('');
+  const handleQuickAddTask = async (quick: QuickTask) => {
+    const task = await addTask(toTaskData(quick, { dueDate: today }));
     setQuickTaskOpen(false);
     setToast({
       id: `added-${Date.now()}`,
-      message: `Added "${trimmed}" to today's plan.`,
+      message:
+        task.dueDate === today
+          ? `Added "${task.title}" to today's plan.`
+          : `Added "${task.title}". ${describeDue(task.dueDate, today)}.`,
     });
   };
 
@@ -1116,35 +1108,15 @@ export default function DashboardPage() {
       {/* Inline Smooth Quick-Log Drawer */}
       <AnimatePresence>
         {quickTaskOpen && (
-          <motion.form
-            onSubmit={handleQuickAddTask}
+          <motion.div
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px) scale(0.99)' }}
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px) scale(1)' }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px) scale(0.99)' }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-            className="tendly-card p-4 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
+            className="tendly-card p-4"
           >
-            <input
-              type="text"
-              value={quickTaskTitle}
-              onChange={(e) => setQuickTaskTitle(e.target.value)}
-              placeholder="Task title"
-              autoFocus
-              className="input flex-1"
-            />
-            <div className="flex items-center gap-2">
-              <button type="submit" className="btn btn-primary btn-sm" disabled={!quickTaskTitle.trim()}>
-                <Plus size={13} /> Add task
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickTaskOpen(false)}
-                className="btn btn-ghost btn-sm"
-              >
-                Cancel
-              </button>
-            </div>
-          </motion.form>
+            <QuickTaskInput onAdd={handleQuickAddTask} onCancel={() => setQuickTaskOpen(false)} autoFocus />
+          </motion.div>
         )}
       </AnimatePresence>
 

@@ -10,6 +10,7 @@ import {
   Search,
   Timer,
   CheckSquare,
+  CheckCircle,
   Sun,
   Moon,
   RefreshCw,
@@ -31,12 +32,15 @@ import { useTaskStore } from '../../stores/taskStore';
 import { useHabitStore } from '../../stores/habitStore';
 import { useNoteStore } from '../../stores/noteStore';
 import { useProjectStore } from '../../stores/projectStore';
+import { describeDue } from '../../services/dailyBrief';
+import { parseQuickTask, toTaskData } from '../../services/quickTask';
+import { toLocalDateKey } from '../../utils/activityDates';
 
 interface CommandItem {
   id: string;
   title: string;
   subtitle?: string;
-  category: 'Actions' | 'Navigation' | 'Tasks' | 'Notes' | 'Projects';
+  category: 'Actions' | 'Navigation' | 'Tasks' | 'Notes' | 'Projects' | 'Create';
   icon: React.ComponentType<{ size?: number; className?: string }>;
   action: () => void;
   shortcut?: string;
@@ -63,6 +67,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
 
   const tasks = useTaskStore((s) => s.tasks);
+  const addTask = useTaskStore((s) => s.addTask);
   const habits = useHabitStore((s) => s.habits);
   const notes = useNoteStore((s) => s.notes);
   const projects = useProjectStore((s) => s.projects);
@@ -224,6 +229,17 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
         },
       },
       {
+        id: 'nav-review',
+        title: 'Weekly Review',
+        subtitle: 'Look back and plan the week ahead',
+        category: 'Navigation',
+        icon: CheckCircle,
+        action: () => {
+          navigate('/review');
+          onClose();
+        },
+      },
+      {
         id: 'nav-settings',
         title: 'Settings',
         subtitle: 'Preferences and data management',
@@ -290,6 +306,29 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
     return [...matchedTasks, ...matchedNotes, ...matchedProjects];
   }, [query, tasks, notes, projects, navigate, onClose]);
 
+  // Turn whatever was typed into a task. Listed last, so Enter still opens the best match.
+  const createCommand = useMemo<CommandItem | null>(() => {
+    const quick = parseQuickTask(query);
+    if (!quick.title) return null;
+    const details = [
+      quick.dueDate && describeDue(quick.dueDate, toLocalDateKey(new Date())!),
+      quick.recurringPattern && `Repeats ${quick.recurringPattern}`,
+      quick.priority && `${quick.priority} priority`,
+      quick.category,
+    ].filter(Boolean);
+    return {
+      id: 'create-task',
+      title: `Add task "${quick.title}"`,
+      subtitle: details.join(' · ') || 'No deadline',
+      category: 'Create',
+      icon: Plus,
+      action: () => {
+        void addTask(toTaskData(quick)).then(() => navigate('/tasks'));
+        onClose();
+      },
+    };
+  }, [query, addTask, navigate, onClose]);
+
   // Combined filtered results
   const filteredCommands = useMemo(() => {
     if (!query.trim()) return baseCommands;
@@ -297,8 +336,8 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
     const matchedBase = baseCommands.filter(
       (c) => c.title.toLowerCase().includes(q) || (c.subtitle && c.subtitle.toLowerCase().includes(q))
     );
-    return [...dynamicCommands, ...matchedBase];
-  }, [query, baseCommands, dynamicCommands]);
+    return [...dynamicCommands, ...matchedBase, ...(createCommand ? [createCommand] : [])];
+  }, [query, baseCommands, dynamicCommands, createCommand]);
 
   // Group by category
   const groupedCommands = useMemo(() => {
@@ -384,7 +423,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
                   setQuery(e.target.value);
                   setSelectedIndex(0);
                 }}
-                placeholder="Type a command or search tasks, notes, projects..."
+                placeholder="Search, run a command, or type a new task..."
                 className="w-full bg-transparent text-sm sm:text-base text-foreground placeholder:text-muted-foreground/60 outline-none"
               />
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[11px] font-mono rounded bg-foreground/5 text-muted-foreground border border-border/50">

@@ -25,6 +25,7 @@ const ProjectsPage = React.lazy(() => import('./pages/ProjectsPage'));
 const CalendarPage = React.lazy(() => import('./pages/CalendarPage'));
 const NotesPage = React.lazy(() => import('./pages/NotesPage'));
 const JournalPage = React.lazy(() => import('./pages/JournalPage'));
+const WeeklyReviewPage = React.lazy(() => import('./pages/WeeklyReviewPage'));
 const FocusPage = React.lazy(() => import('./pages/FocusPage'));
 const GoalsPage = React.lazy(() => import('./pages/GoalsPage'));
 const AnalyticsPage = React.lazy(() => import('./pages/AnalyticsPage'));
@@ -145,6 +146,7 @@ function App() {
             <Route path="/calendar" element={<Suspense fallback={<PageSpinner />}><CalendarPage /></Suspense>} />
             <Route path="/notes" element={<Suspense fallback={<PageSpinner />}><NotesPage /></Suspense>} />
             <Route path="/journal" element={<Suspense fallback={<PageSpinner />}><JournalPage /></Suspense>} />
+            <Route path="/review" element={<Suspense fallback={<PageSpinner />}><WeeklyReviewPage /></Suspense>} />
             <Route path="/goals" element={<Suspense fallback={<PageSpinner />}><GoalsPage /></Suspense>} />
             <Route path="/analytics" element={<Suspense fallback={<PageSpinner />}><AnalyticsPage /></Suspense>} />
             <Route path="/settings" element={<Suspense fallback={<PageSpinner />}><SettingsPage /></Suspense>} />

@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import NotionSyncButton from '../components/NotionSyncButton';
 import MicrosoftTodoSyncButton from '../components/MicrosoftTodoSyncButton';
+import QuickTaskInput from '../components/QuickTaskInput';
+import { toTaskData } from '../services/quickTask';
 import { useSettingsStore } from '../stores/settingsStore';
 import { PillTabs } from '../components/ui/BotanicalPrimitives';
 
@@ -258,6 +260,14 @@ export default function TasksPage() {
             </button>
           </div>
         </div>
+
+      <div className="tendly-card" style={{ padding: 16 }}>
+        <QuickTaskInput
+          onAdd={async (quick) => {
+            await addTask(toTaskData(quick));
+          }}
+        />
+      </div>
 
       {/* Filter and View toolbar */}
       <div className="tendly-card" style={{ padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -30,6 +30,10 @@ Most personal-productivity stacks end up as five apps that quietly disagree abou
 
 A shared **gamification layer** — XP, levels, and achievements — sits underneath all of it, so progress in any module counts toward the same reward loop.
 
+**Quick task entry** reads plain language on the Dashboard, the Tasks page and in Ctrl+K: `Submit essay every friday !high #university` becomes a weekly, high-priority University task due Friday. It shows what it understood before saving.
+
+The **Weekly Review** compares a week with the one before it, lets you move or finish what is still open, and saves your reflections as a note.
+
 Tasks and Habits also sync two-way with Notion: property mapping is type-based rather than assuming a fixed database schema, so it adapts to however you've named your columns instead of requiring a specific template.
 
 ## Why it's built this way
@@ -96,7 +100,7 @@ Serves the dev server on `http://localhost:5173` (see [`Dockerfile`](lifeos/Dock
 ```
 lifeos/
 ├─ src/
-│  ├─ pages/       13 route components — one per module screen
+│  ├─ pages/       one route component per module screen
 │  ├─ stores/      Zustand stores, one per domain (tasks, habits, prayers, …)
 │  ├─ services/    storage.ts / supabase.ts / dbMapper.ts / google & notion clients
 │  ├─ components/  layout (Sidebar, BottomNav, TopNav, Interactive3DOrb, …) and icons

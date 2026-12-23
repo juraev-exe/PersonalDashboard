@@ -14,6 +14,8 @@ const COLLECTION = 'notes';
 
 interface NoteState {
   notes: Note[];
+  /** False until the first load finishes, so nothing saves a second copy of a note it cannot see yet. */
+  loaded: boolean;
   activeNoteId: string | null;
   searchQuery: string;
   loadNotes: () => Promise<void>;
@@ -28,6 +30,7 @@ interface NoteState {
 
 export const useNoteStore = create<NoteState>((set, get) => ({
   notes: [],
+  loaded: false,
   activeNoteId: null,
   searchQuery: '',
 
@@ -40,7 +43,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
           .select('*')
           .eq('user_id', user.id);
         if (!error && data) {
-          set({ notes: data.map(mapNoteFromDB) });
+          set({ notes: data.map(mapNoteFromDB), loaded: true });
           return;
         }
       } catch (e) {
@@ -48,7 +51,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       }
     }
     const notes = storage.getAll<Note>(COLLECTION);
-    set({ notes });
+    set({ notes, loaded: true });
   },
 
   addNote: async (data) => {
