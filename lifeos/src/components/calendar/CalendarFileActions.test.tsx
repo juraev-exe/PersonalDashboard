@@ -1,0 +1,57 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useCalendarStore } from '../../stores/calendarStore';
+import CalendarFileActions from './CalendarFileActions';
+
+const ics = (...titles: string[]) =>
+  new File(
+    [['BEGIN:VCALENDAR', 'VERSION:2.0', ...titles.flatMap((t, i) => [
+      'BEGIN:VEVENT', `UID:${i}`, `SUMMARY:${t}`, 'DTSTART:20261228T090000', 'END:VEVENT',
+    ]), 'END:VCALENDAR'].join('\r\n')],
+    'timetable.ics',
+  );
+const real = useCalendarStore.getState();
+const titles = () => useCalendarStore.getState().events.map((e) => e.title);
+const choose = (file: File) => userEvent.upload(screen.getByLabelText('Calendar file'), file);
+
+beforeEach(() => useCalendarStore.setState({ events: [], addEvents: real.addEvents }));
+
+it('adds the events of a file, and undoes exactly those', async () => {
+  await real.addEvent({ title: 'Mine', date: '2026-12-01', type: 'event', color: '#3fb950' });
+  render(<CalendarFileActions />);
+  await choose(ics('Math', 'Physics'));
+  expect(await screen.findByRole('status')).toHaveTextContent('Added 2 events from timetable.ics');
+  expect(titles()).toEqual(['Mine', 'Math', 'Physics']);
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(titles()).toEqual(['Mine']));
+});
+
+it('adds only what is new when the same file comes again', async () => {
+  render(<CalendarFileActions />);
+  await choose(ics('Math'));
+  await screen.findByText(/Added 1 event /);
+  await choose(ics('Math', 'Physics'));
+  expect(await screen.findByText(/1 was already here/)).toHaveTextContent('Added 1 event from');
+  await choose(ics('Math'));
+  expect(await screen.findByText(/Nothing new/)).toBeInTheDocument();
+  expect(titles()).toEqual(['Math', 'Physics']);
+});
+
+it('explains a file it cannot read, and a save that failed', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<CalendarFileActions />);
+  await choose(new File(['hello'], 'notes.ics'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('not a calendar file');
+  useCalendarStore.setState({ addEvents: () => Promise.reject(new Error('row-level security')) });
+  await choose(ics('Math'));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('could not be saved'));
+});
+
+it('offers a download only when there is something to export', () => {
+  const { rerender } = render(<CalendarFileActions />);
+  expect(screen.getByRole('button', { name: /Export/ })).toBeDisabled();
+  useCalendarStore.setState({ events: [{ id: 'a', title: 'A', date: '2026-12-01', type: 'event', color: '#3fb950' }] });
+  rerender(<CalendarFileActions />);
+  expect(screen.getByRole('button', { name: /Export/ })).toBeEnabled();
+});
