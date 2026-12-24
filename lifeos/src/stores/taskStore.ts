@@ -10,7 +10,7 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapTaskFromDB, mapTaskToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
-import { markSaved, markUnsaved, unsavedIds, warnUnsaved } from '../services/unsaved';
+import { markSaved, markUnsaved, sentCopy, setSentCopy, unsavedIds, warnUnsaved } from '../services/unsaved';
 import { awardProgress } from '../services/achievements';
 import { nextOccurrence } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
@@ -93,18 +93,55 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return turn;
 }
 
+/**
+ * An earlier send reached the account without us hearing back, and the task may
+ * have been edited elsewhere since. Takes the account's copy and puts only what
+ * changed on this device on top. With nothing changed here, the task is saved.
+ */
+function joinEdits(userId: string, local: Task, remote: Task): Task {
+  const sent = sentCopy<Task>(COLLECTION, userId, local.id) ?? local;
+  const edited = (Object.keys({ ...sent, ...local }) as (keyof Task)[]).filter((key) => local[key] !== sent[key]);
+  const joined: Task = { ...remote, ...Object.fromEntries(edited.map((key) => [key, local[key]])) };
+
+  storage.update<Task>(`${COLLECTION}_${userId}`, local.id, joined);
+  if (edited.length === 0) markSaved(COLLECTION, userId, local.id);
+  else setSentCopy(COLLECTION, userId, remote);
+  if (accountId() === userId) {
+    useTaskStore.setState((s) => ({ tasks: s.tasks.map((t) => (t.id === local.id ? joined : t)) }));
+  }
+  return joined;
+}
+
 /** Sends one task, again if it was edited on the way. Returns why it was not saved, if so. */
 async function sendTask(userId: string, id: string): Promise<{ code?: string; message: string } | null> {
   const read = () => storage.getById<Task>(`${COLLECTION}_${userId}`, id);
+  let inAccount = false;
+  if (sentCopy(COLLECTION, userId, id)) {
+    try {
+      const { data, error } = await supabase!.from('tasks').select('*').eq('id', id);
+      if (error) return error;
+      const local = read();
+      if (local && data?.[0]) {
+        inAccount = true;
+        joinEdits(userId, local, mapTaskFromDB(data[0]));
+        if (!unsavedIds(COLLECTION, userId).includes(id)) return null;
+      }
+    } catch (e) {
+      return { message: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
   let task = read();
   while (task) {
+    if (!inAccount) setSentCopy(COLLECTION, userId, task);
     try {
-      // Upsert, because an earlier try may have arrived without us hearing back.
       const { error } = await supabase!.from('tasks').upsert(mapTaskToDB(task, userId));
       if (error) return error;
     } catch (e) {
       return { message: e instanceof Error ? e.message : String(e) };
     }
+    inAccount = true;
+    setSentCopy(COLLECTION, userId, task);
     const now = read();
     if (JSON.stringify(now) === JSON.stringify(task)) break;
     task = now;
@@ -172,8 +209,13 @@ export const useTaskStore = create<TaskState>((set, get) => ({
                 r.id !== task.id &&
                 ((task.notionId && r.notionId === task.notionId) || (task.todoId && r.todoId === task.todoId))
             );
-            if (importedElsewhere) markSaved(COLLECTION, userId, task.id);
-            else kept.push(task);
+            if (importedElsewhere) {
+              markSaved(COLLECTION, userId, task.id);
+              continue;
+            }
+            const arrived = remoteTasks.find((r) => r.id === task.id);
+            const joined = arrived ? joinEdits(userId, task, arrived) : task;
+            if (unsavedIds(COLLECTION, userId).includes(task.id)) kept.push(joined);
           }
           const keptIds = new Set(kept.map((t) => t.id));
           const tasks = [...remoteTasks.filter((t) => !keptIds.has(t.id)), ...kept];

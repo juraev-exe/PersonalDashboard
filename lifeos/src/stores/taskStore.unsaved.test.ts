@@ -16,6 +16,8 @@ const cloud = vi.hoisted(() => {
     /** Runs while a write is on its way, before it is answered. */
     during: null as (() => Promise<unknown> | void) | null,
     writes: 0,
+    /** The write arrives, but its answer does not. */
+    loseReply: false,
   };
   const save = async (row: Row) => {
     state.writes++;
@@ -24,12 +26,12 @@ const cloud = vi.hoisted(() => {
     await during?.();
     const error = state.refuse(row);
     if (!error) rows.set(row.id, { ...rows.get(row.id), ...row });
-    return { error };
+    return { error: state.loseReply ? { code: '', message: 'TypeError: Failed to fetch' } : error };
   };
   const from = () => ({
     select: () => ({
-      eq: async (_column: string, userId: string) => ({
-        data: [...rows.values()].filter((r) => r.user_id === userId),
+      eq: async (column: string, value: string) => ({
+        data: [...rows.values()].filter((r) => r[column] === value),
         error: null,
       }),
     }),
@@ -65,7 +67,7 @@ const reload = async () => {
 beforeEach(() => {
   localStorage.clear();
   cloud.rows.clear();
-  Object.assign(cloud.state, { refuse: () => null, during: null, writes: 0 });
+  Object.assign(cloud.state, { refuse: () => null, during: null, writes: 0, loseReply: false });
   useTaskStore.setState({ tasks: [], loaded: true, unsavedIds: [] });
   useToastStore.setState({ toast: null });
   signIn('u1');
@@ -130,6 +132,50 @@ it('does not lose an edit made while the task is being saved', async () => {
   cloud.state.during = () => store().updateTask(id, { title: 'Long essay' });
   await store().saveUnsavedTasks();
   await reload();
+  expect(titles()).toEqual(['Long essay']);
+});
+
+/** A task that reached the account while this device was told nothing. */
+const addWithLostReply = async () => {
+  cloud.state.loseReply = true;
+  const { id } = await store().addTask(draft);
+  cloud.state.loseReply = false;
+  expect(store().unsavedIds).toEqual([id]);
+  return id;
+};
+const editElsewhere = (id: string, changes: object) => cloud.rows.set(id, { ...cloud.rows.get(id)!, ...changes });
+const retries: [string, () => Promise<void>][] = [
+  ['reloading', reload],
+  ['trying again', () => store().saveUnsavedTasks()],
+];
+
+it.each(retries)('keeps newer edits from another device when %s after a lost reply', async (_name, retry) => {
+  const id = await addWithLostReply();
+  editElsewhere(id, { title: 'Long essay', status: 'completed' });
+  await retry();
+  expect(cloud.rows.get(id)).toMatchObject({ title: 'Long essay', status: 'completed' });
+  expect(store().tasks[0]).toMatchObject({ title: 'Long essay', status: 'completed' });
+  expect(store().unsavedIds).toEqual([]);
+});
+
+it.each(retries)('joins edits from both devices when %s after a lost reply', async (_name, retry) => {
+  const id = await addWithLostReply();
+  await store().updateTask(id, { title: 'Long essay' });
+  editElsewhere(id, { status: 'completed' });
+  await retry();
+  expect(cloud.rows.get(id)).toMatchObject({ title: 'Long essay', status: 'completed' });
+  expect(store().tasks[0]).toMatchObject({ title: 'Long essay', status: 'completed' });
+  expect(store().unsavedIds).toEqual([]);
+});
+
+it('keeps a local edit when a second try fails as well', async () => {
+  const id = await addWithLostReply();
+  await store().updateTask(id, { title: 'Long essay' });
+  cloud.state.refuse = missingColumn;
+  await store().saveUnsavedTasks();
+  cloud.state.refuse = () => null;
+  await reload();
+  expect(cloud.rows.get(id)).toMatchObject({ title: 'Long essay' });
   expect(titles()).toEqual(['Long essay']);
 });
 
