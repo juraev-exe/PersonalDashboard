@@ -5,6 +5,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Download, Upload } from 'lucide-react';
+import { readCalendarFile } from '../../services/readCalendarFile';
 import { useCalendarStore } from '../../stores/calendarStore';
 import { notYetAdded } from '../../utils/calendarEvents';
 
@@ -40,11 +41,9 @@ export default function CalendarFileActions() {
     e.target.value = ''; // Lets the same file be chosen again.
     if (!file) return;
     void run(async () => {
-      const text = await file.text();
-      const { parseCalendarFile } = await import('../../services/calendarFile');
       let parsed;
       try {
-        parsed = parseCalendarFile(text);
+        parsed = await readCalendarFile(file);
       } catch (error) {
         return { message: (error as Error).message, failed: true };
       }

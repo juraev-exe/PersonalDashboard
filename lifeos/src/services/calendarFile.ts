@@ -20,8 +20,10 @@ const COLOR = '#a371f7';
 /** A series can run forever, so only this much of it is added. */
 const SERIES_PAST_DAYS = 30;
 const SERIES_FUTURE_YEARS = 1;
-/** Stops a file that repeats every second from freezing the page. */
+/** Repeats looked at per series, including those too old to add. */
 const MAX_REPEATS = 20_000;
+/** A file with more than this is refused as a whole. */
+export const MAX_EVENTS = 5_000;
 
 const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
 
@@ -99,6 +101,7 @@ export function parseCalendarFile(text: string, now = new Date()): ParsedCalenda
   let cutOff = false;
 
   for (const component of all) {
+    if (events.length > MAX_EVENTS) break;
     if (component.hasProperty('recurrence-id')) continue;
     try {
       const uid = component.getFirstPropertyValue('uid');
@@ -111,7 +114,7 @@ export function parseCalendarFile(text: string, now = new Date()): ParsedCalenda
         continue;
       }
       const repeats = event.iterator();
-      for (let i = 0; i < MAX_REPEATS; i++) {
+      for (let i = 0; i < MAX_REPEATS && events.length <= MAX_EVENTS; i++) {
         const next = repeats.next();
         if (!next) break;
         const { item, startDate, endDate } = event.getOccurrenceDetails(next);
@@ -125,6 +128,9 @@ export function parseCalendarFile(text: string, now = new Date()): ParsedCalenda
     } catch (error) {
       console.warn('Skipped an event the calendar file describes badly:', error);
     }
+  }
+  if (events.length > MAX_EVENTS) {
+    throw new Error('That calendar has more than 5,000 events. Export a shorter period and try again.');
   }
 
   const order = (e: NewCalendarEvent) => `${e.date} ${e.startTime ?? ''} ${e.title}`;

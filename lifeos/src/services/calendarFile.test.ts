@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { format } from 'date-fns';
 import type { CalendarEvent } from '../types';
-import { parseCalendarFile, toCalendarFile } from './calendarFile';
+import { MAX_EVENTS, parseCalendarFile, toCalendarFile } from './calendarFile';
 
 const now = new Date(2026, 11, 24, 12);
 const file = (...lines: string[]) =>
@@ -113,6 +113,20 @@ describe('parseCalendarFile', () => {
   it('refuses a file that is not a calendar', () => {
     expect(() => parseCalendarFile('Subject,Start Date\nExam,1/2/2027', now)).toThrow('not a calendar file');
     expect(() => parseCalendarFile('', now)).toThrow('not a calendar file');
+  });
+});
+
+describe('the limit on events in one file', () => {
+  const lab = (i: number) => vevent(`UID:${i}`, `SUMMARY:Lab ${i}`, 'DTSTART:20261228T090000');
+  const labs = (count: number) => Array.from({ length: count }, (_, i) => lab(i)).flat();
+
+  it('takes a file right at the limit and refuses one above it', () => {
+    expect(parse(...labs(MAX_EVENTS)).events).toHaveLength(MAX_EVENTS);
+    expect(() => parse(...labs(MAX_EVENTS + 1))).toThrow('more than 5,000 events');
+  });
+
+  it('refuses events that repeat every second', () => {
+    expect(() => parse(...vevent('UID:1', 'DTSTART:20261228T090000', 'RRULE:FREQ=SECONDLY'))).toThrow('more than 5,000 events');
   });
 });
 

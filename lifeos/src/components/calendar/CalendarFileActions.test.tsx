@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { parseCalendarFile } from '../../services/calendarFile';
 import { useCalendarStore } from '../../stores/calendarStore';
 import CalendarFileActions from './CalendarFileActions';
 
@@ -15,7 +16,23 @@ const real = useCalendarStore.getState();
 const titles = () => useCalendarStore.getState().events.map((e) => e.title);
 const choose = (file: File) => userEvent.upload(screen.getByLabelText('Calendar file'), file);
 
-beforeEach(() => useCalendarStore.setState({ events: [], addEvents: real.addEvents }));
+/** jsdom has no workers: this one reads the file with the real parser. */
+class InstantWorker {
+  onmessage?: (e: { data: unknown }) => void;
+  terminate() {}
+  postMessage(text: string) {
+    try {
+      this.onmessage?.({ data: { parsed: parseCalendarFile(text) } });
+    } catch (error) {
+      this.onmessage?.({ data: { problem: (error as Error).message } });
+    }
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('Worker', InstantWorker);
+  useCalendarStore.setState({ events: [], addEvents: real.addEvents });
+});
 
 it('adds the events of a file, and undoes exactly those', async () => {
   await real.addEvent({ title: 'Mine', date: '2026-12-01', type: 'event', color: '#3fb950' });
