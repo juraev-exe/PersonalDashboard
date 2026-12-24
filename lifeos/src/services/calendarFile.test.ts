@@ -90,6 +90,25 @@ describe('parseCalendarFile', () => {
     ]);
   });
 
+  it('keeps the rest of a series when one date is moved beyond the year', () => {
+    const { events, endsAt } = parse(
+      ...vevent('UID:a', 'SUMMARY:Math', 'DTSTART:20261228T090000', 'RRULE:FREQ=WEEKLY;COUNT=3'),
+      ...vevent('UID:a', 'RECURRENCE-ID:20261228T090000', 'SUMMARY:Math', 'DTSTART:20280110T090000')
+    );
+    expect(datesOf(events)).toEqual(['2027-01-04', '2027-01-11']);
+    expect(endsAt).toBe('2027-12-24');
+  });
+
+  it('adds a date from beyond the year that was moved to next week', () => {
+    const { events } = parse(
+      ...vevent('UID:a', 'SUMMARY:Math', 'DTSTART:20261228T090000', 'RRULE:FREQ=YEARLY'),
+      ...vevent('UID:a', 'RECURRENCE-ID:20291228T090000', 'SUMMARY:Math (early)', 'DTSTART:20261230T150000'),
+      ...vevent('UID:a', 'RECURRENCE-ID:20281228T090000', 'SUMMARY:Math', 'DTSTART:20261231T150000', 'STATUS:CANCELLED'),
+      ...vevent('UID:a', 'RECURRENCE-ID:20301228T090000', 'SUMMARY:Math', 'DTSTART:20301229T150000')
+    );
+    expect(events.map((e) => `${e.date} ${e.title}`)).toEqual(['2026-12-28 Math', '2026-12-30 Math (early)']);
+  });
+
   it('stops an endless series a year ahead and says so, without its distant past', () => {
     const { events, endsAt } = parse(...vevent('UID:1', 'SUMMARY:Pay rent', 'DTSTART:20200101T090000', 'RRULE:FREQ=MONTHLY'));
     expect(events[0].date).toBe('2026-12-01');

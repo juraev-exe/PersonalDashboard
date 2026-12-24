@@ -100,6 +100,13 @@ export function parseCalendarFile(text: string, now = new Date()): ParsedCalenda
   const events: NewCalendarEvent[] = [];
   let cutOff = false;
 
+  const addRepeat = (item: ICAL.Event, startTime: ICAL.Time, endTime: ICAL.Time) => {
+    if (isCancelled(item)) return;
+    const start = toDate(startTime, undefined);
+    if (start > until) cutOff = true;
+    else if (start >= from) events.push(...toEntries(item, startTime, endTime));
+  };
+
   for (const component of all) {
     if (events.length > MAX_EVENTS) break;
     if (component.hasProperty('recurrence-id')) continue;
@@ -117,13 +124,17 @@ export function parseCalendarFile(text: string, now = new Date()): ParsedCalenda
       for (let i = 0; i < MAX_REPEATS && events.length <= MAX_EVENTS; i++) {
         const next = repeats.next();
         if (!next) break;
-        const { item, startDate, endDate } = event.getOccurrenceDetails(next);
-        const start = toDate(startDate, undefined);
-        if (start > until) {
+        // The planned date decides where to stop, because a single date can be moved anywhere.
+        if (toDate(next, undefined) > until) {
           cutOff = true;
+          for (const change of exceptions) {
+            const moved = new ICAL.Event(change);
+            if (toDate(moved.recurrenceId, undefined) > until) addRepeat(moved, moved.startDate, moved.endDate);
+          }
           break;
         }
-        if (start >= from && !isCancelled(item)) events.push(...toEntries(item, startDate, endDate));
+        const { item, startDate, endDate } = event.getOccurrenceDetails(next);
+        addRepeat(item, startDate, endDate);
       }
     } catch (error) {
       console.warn('Skipped an event the calendar file describes badly:', error);

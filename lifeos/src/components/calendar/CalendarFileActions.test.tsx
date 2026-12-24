@@ -31,7 +31,7 @@ class InstantWorker {
 
 beforeEach(() => {
   vi.stubGlobal('Worker', InstantWorker);
-  useCalendarStore.setState({ events: [], addEvents: real.addEvents });
+  useCalendarStore.setState({ events: [], addEvents: real.addEvents, deleteEvents: real.deleteEvents });
 });
 
 it('adds the events of a file, and undoes exactly those', async () => {
@@ -40,7 +40,7 @@ it('adds the events of a file, and undoes exactly those', async () => {
   await choose(ics('Math', 'Physics'));
   expect(await screen.findByRole('status')).toHaveTextContent('Added 2 events from timetable.ics');
   expect(titles()).toEqual(['Mine', 'Math', 'Physics']);
-  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Undo import' }));
   await waitFor(() => expect(titles()).toEqual(['Mine']));
 });
 
@@ -53,6 +53,35 @@ it('adds only what is new when the same file comes again', async () => {
   await choose(ics('Math'));
   expect(await screen.findByText(/Nothing new/)).toBeInTheDocument();
   expect(titles()).toEqual(['Math', 'Physics']);
+});
+
+it('keeps Undo after an export, a file with nothing new, and a file it cannot read', async () => {
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  render(<CalendarFileActions />);
+  await choose(ics('Math'));
+  await screen.findByText(/Added 1 event /);
+  await userEvent.click(screen.getByRole('button', { name: 'Export' }));
+  await waitFor(() => expect(screen.queryByText(/Added 1 event /)).not.toBeInTheDocument());
+  await choose(ics('Math'));
+  await screen.findByText(/Nothing new/);
+  await choose(new File(['hello'], 'notes.ics'));
+  await screen.findByRole('alert');
+  await userEvent.click(screen.getByRole('button', { name: 'Undo import' }));
+  await waitFor(() => expect(titles()).toEqual([]));
+  expect(screen.queryByRole('button', { name: 'Undo import' })).not.toBeInTheDocument();
+});
+
+it('lets a failed Undo be tried again', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<CalendarFileActions />);
+  await choose(ics('Math', 'Physics'));
+  useCalendarStore.setState({ deleteEvents: () => Promise.reject(new Error('offline')) });
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo import' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Not all of those events could be removed');
+  useCalendarStore.setState({ deleteEvents: real.deleteEvents });
+  await userEvent.click(screen.getByRole('button', { name: 'Undo import' }));
+  await waitFor(() => expect(titles()).toEqual([]));
 });
 
 it('explains a file it cannot read, and a save that failed', async () => {

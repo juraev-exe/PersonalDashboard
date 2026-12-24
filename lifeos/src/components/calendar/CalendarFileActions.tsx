@@ -14,8 +14,6 @@ const count = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
 interface Result {
   message: string;
   failed?: boolean;
-  /** The events to take out again on Undo. */
-  added?: string[];
 }
 
 export default function CalendarFileActions() {
@@ -23,6 +21,8 @@ export default function CalendarFileActions() {
   const hasEvents = useCalendarStore((s) => s.events.length > 0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  /** What the last import added. Kept apart from the message, so Undo stays until it is used. */
+  const [added, setAdded] = useState<string[]>([]);
 
   const run = async (work: () => Promise<Result | null>, failure: string) => {
     setBusy(true);
@@ -51,10 +51,9 @@ export default function CalendarFileActions() {
       const { events, addEvents } = useCalendarStore.getState();
       const fresh = notYetAdded(events, parsed.events);
       if (fresh.length === 0) return { message: `Nothing new in ${file.name}. Its events are already here.` };
-      const added = await addEvents(fresh);
+      setAdded((await addEvents(fresh)).map((event) => event.id));
       const known = parsed.events.length - fresh.length;
       return {
-        added: added.map((event) => event.id),
         message: [
           `Added ${count(fresh.length)} from ${file.name}.`,
           known > 0 && `${known} ${known === 1 ? 'was' : 'were'} already here.`,
@@ -64,10 +63,11 @@ export default function CalendarFileActions() {
     }, 'The events could not be saved. Nothing was added.');
   };
 
-  const undo = (ids: string[]) =>
+  const undo = () =>
     run(async () => {
-      await useCalendarStore.getState().deleteEvents(ids);
-      return { message: `Removed ${count(ids.length)}.` };
+      await useCalendarStore.getState().deleteEvents(added);
+      setAdded([]);
+      return { message: `Removed ${count(added.length)}.` };
     }, 'Not all of those events could be removed. Check your connection.');
 
   const exportFile = () =>
@@ -93,14 +93,16 @@ export default function CalendarFileActions() {
           <Download size={13} /> Export
         </button>
       </div>
-      {result && (
+      {(result || added.length > 0) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5 }}>
-          <p role={result.failed ? 'alert' : 'status'} style={{ color: result.failed ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>
-            {result.message}
-          </p>
-          {result.added && (
-            <button type="button" onClick={() => undo(result.added!)} disabled={busy} className="btn btn-ghost btn-sm">
-              Undo
+          {result && (
+            <p role={result.failed ? 'alert' : 'status'} style={{ color: result.failed ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>
+              {result.message}
+            </p>
+          )}
+          {added.length > 0 && (
+            <button type="button" onClick={undo} disabled={busy} className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
+              Undo import
             </button>
           )}
         </div>

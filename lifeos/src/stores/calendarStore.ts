@@ -16,6 +16,7 @@ import { v4 as uuid } from 'uuid';
 const COLLECTION = 'calendar_events';
 /** IDs travel in the address of a delete request, which has a length limit. */
 const DELETE_BATCH = 100;
+const LOAD_PAGE = 1000;
 
 interface CalendarState {
   events: CalendarEvent[];
@@ -50,14 +51,21 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
     const { user, isGuest } = useAuthStore.getState();
     if (isSupabaseConfigured && !isGuest && user) {
       try {
-        const { data, error } = await supabase!
-          .from('calendar_events')
-          .select('*')
-          .eq('user_id', user.id);
-        if (!error && data) {
-          set({ events: data.map(mapCalendarEventFromDB) });
-          return;
+        // Supabase hands out a limited number of rows per request, 1,000 by default.
+        const rows: any[] = [];
+        for (;;) {
+          const { data, count, error } = await supabase!
+            .from('calendar_events')
+            .select('*', { count: 'exact' })
+            .eq('user_id', user.id)
+            .order('id')
+            .range(rows.length, rows.length + LOAD_PAGE - 1);
+          if (error) throw error;
+          rows.push(...data);
+          if (data.length === 0 || rows.length >= (count ?? 0)) break;
         }
+        set({ events: rows.map(mapCalendarEventFromDB) });
+        return;
       } catch (e) {
         console.error('Error loading calendar events from Supabase:', e);
       }
