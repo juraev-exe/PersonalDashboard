@@ -10,6 +10,7 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapTaskFromDB, mapTaskToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
+import { markSaved, markUnsaved, unsavedIds, warnUnsaved } from '../services/unsaved';
 import { awardProgress } from '../services/achievements';
 import { nextOccurrence } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
@@ -63,14 +64,67 @@ async function pushDueDate(task: Task, dueDate: string | undefined): Promise<voi
   }
 }
 
+/** The signed-in account's id, or null when tasks live only on this device. */
+function accountId(): string | null {
+  const { user, isGuest } = useAuthStore.getState();
+  return isSupabaseConfigured && !isGuest && user ? user.id : null;
+}
+
+/** Whether the account does not have this task yet, so this device's copy is the real one. */
+function isUnsaved(id: string): boolean {
+  const userId = accountId();
+  return userId !== null && unsavedIds(COLLECTION, userId).includes(id);
+}
+
+/** To add to an "Added" message, which would otherwise cover the warning. */
+export function unsavedNote(id: string): string {
+  return isUnsaved(id) ? ' Your account did not save it, so it is only on this device for now.' : '';
+}
+
+let lastTurn: Promise<unknown> = Promise.resolve();
+
+/**
+ * Loading, saving and deleting unsaved tasks take turns. Otherwise a list that
+ * was requested before a save could arrive after it and drop the task.
+ */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = lastTurn.then(work);
+  lastTurn = turn.catch(() => {});
+  return turn;
+}
+
+/** Sends one task, again if it was edited on the way. Returns why it was not saved, if so. */
+async function sendTask(userId: string, id: string): Promise<{ code?: string; message: string } | null> {
+  const read = () => storage.getById<Task>(`${COLLECTION}_${userId}`, id);
+  let task = read();
+  while (task) {
+    try {
+      // Upsert, because an earlier try may have arrived without us hearing back.
+      const { error } = await supabase!.from('tasks').upsert(mapTaskToDB(task, userId));
+      if (error) return error;
+    } catch (e) {
+      return { message: e instanceof Error ? e.message : String(e) };
+    }
+    const now = read();
+    if (JSON.stringify(now) === JSON.stringify(task)) break;
+    task = now;
+  }
+  markSaved(COLLECTION, userId, id);
+  return null;
+}
+
 interface TaskState {
   tasks: Task[];
+  /** Tasks the account refused or never received. They exist only on this device. */
+  unsavedIds: string[];
   /** False until the first load finishes. Syncing before then would import duplicates. */
   loaded: boolean;
   filter: { status?: TaskStatus; category?: string; priority?: string };
   viewMode: 'list' | 'kanban' | 'calendar';
   loadTasks: () => Promise<void>;
   addTask: (task: Omit<Task, 'id' | 'createdAt'>) => Promise<Task>;
+  /** Try again to save what the account does not have. Tells the user if anything is left. */
+  saveUnsavedTasks: () => Promise<void>;
   /** `fromSource` marks a change that was just pulled, so it is not sent back. */
   updateTask: (id: string, updates: Partial<Task>, options?: { fromSource?: boolean }) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
@@ -85,6 +139,7 @@ interface TaskState {
 
 export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: [],
+  unsavedIds: [],
   loaded: false,
   filter: {},
   viewMode: 'list',
@@ -93,55 +148,87 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const { user, isGuest } = useAuthStore.getState();
     // Partition local cache by user to prevent cross-account data leakage (Issue 3)
     const localKey = user && !isGuest ? `${COLLECTION}_${user.id}` : COLLECTION;
-    const localTasks = storage.getAll<Task>(localKey);
+    const userId = accountId();
 
-    if (isSupabaseConfigured && !isGuest && user) {
-      try {
-        const { data, error } = await supabase!
-          .from('tasks')
-          .select('*')
-          .eq('user_id', user.id);
+    if (userId) {
+      const loadedFromCloud = await inTurn(async () => {
+        try {
+          const { data, error } = await supabase!
+            .from('tasks')
+            .select('*')
+            .eq('user_id', userId);
+          if (error || !data) return false;
 
-        if (!error && data) {
           const remoteTasks = data.map(mapTaskFromDB);
-          // Cloud is the source of truth — no local-to-cloud backup on load.
-          // Local-only tasks are already saved locally; they are NOT pushed to
-          // cloud automatically to avoid resurrecting deleted items (Issue 5)
-          // and to avoid cross-account uploads (Issue 3).
-          storage.setAll(localKey, remoteTasks);
-          set({ tasks: remoteTasks, loaded: true });
-          return;
+          // Cloud is the source of truth. A local task missing from it was deleted
+          // on another device, so it goes (Issue 5), unless the cloud never
+          // confirmed having it: then this is the only copy.
+          const unsaved = new Set(unsavedIds(COLLECTION, userId));
+          const kept: Task[] = [];
+          for (const task of storage.getAll<Task>(localKey)) {
+            if (!unsaved.has(task.id)) continue;
+            const importedElsewhere = remoteTasks.some(
+              (r) =>
+                r.id !== task.id &&
+                ((task.notionId && r.notionId === task.notionId) || (task.todoId && r.todoId === task.todoId))
+            );
+            if (importedElsewhere) markSaved(COLLECTION, userId, task.id);
+            else kept.push(task);
+          }
+          const keptIds = new Set(kept.map((t) => t.id));
+          const tasks = [...remoteTasks.filter((t) => !keptIds.has(t.id)), ...kept];
+          storage.setAll(localKey, tasks);
+          set({ tasks, unsavedIds: [...keptIds], loaded: true });
+          return true;
+        } catch (e) {
+          console.error('Error loading tasks from Supabase, keeping local copy:', e);
+          return false;
         }
-      } catch (e) {
-        console.error('Error loading tasks from Supabase, keeping local copy:', e);
+      });
+      if (loadedFromCloud) {
+        if (get().unsavedIds.length > 0) await get().saveUnsavedTasks();
+        return;
       }
     }
 
-    set({ tasks: localTasks, loaded: true });
+    set({
+      tasks: storage.getAll<Task>(localKey),
+      unsavedIds: userId ? unsavedIds(COLLECTION, userId) : [],
+      loaded: true,
+    });
   },
 
   addTask: async (taskData) => {
     const { user, isGuest } = useAuthStore.getState();
     const task: Task = { ...taskData, id: uuid(), createdAt: new Date().toISOString() };
     const localKey = user && !isGuest ? `${COLLECTION}_${user.id}` : COLLECTION;
+    const userId = accountId();
 
-    // 1. Always save locally first (failsafe offline-first guarantee)
+    // Always save locally first, marked as unsaved until the cloud confirms it.
     storage.create<Task>(localKey, task);
-
-    // 2. Persist to cloud if online and logged in — log error if failed, but preserve local task
-    if (isSupabaseConfigured && !isGuest && user) {
-      try {
-        const { error } = await supabase!.from('tasks').insert(mapTaskToDB(task, user.id));
-        if (error) {
-          console.warn('Could not persist task to Supabase (preserved in local storage):', error.message);
-        }
-      } catch (e: any) {
-        console.warn('Network error persisting task to Supabase (preserved in local storage):', e?.message || e);
-      }
-    }
-
+    if (userId) markUnsaved(COLLECTION, userId, task.id);
     set((s) => ({ tasks: [...s.tasks, task] }));
+
+    if (userId) await get().saveUnsavedTasks();
     return task;
+  },
+
+  saveUnsavedTasks: async () => {
+    const userId = accountId();
+    if (!userId) return;
+    await inTurn(async () => {
+      for (const id of unsavedIds(COLLECTION, userId)) {
+        const error = await sendTask(userId, id);
+        if (!error) continue;
+        console.warn('Could not save a task to Supabase (kept on this device):', error.message);
+        // 22 and 23 are about this one task. Anything else would refuse the rest too.
+        if (!/^2[23]/.test(error.code ?? '')) break;
+      }
+      if (accountId() !== userId) return;
+      const left = unsavedIds(COLLECTION, userId);
+      set({ unsavedIds: left });
+      if (left.length > 0) warnUnsaved(left.length, 'task');
+    });
   },
 
   updateTask: async (id, updates, { fromSource = false } = {}) => {
@@ -154,8 +241,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       await pushDueDate(targetTask, updates.dueDate || undefined);
     }
 
-    // Issue 7: attempt cloud update FIRST, then apply locally only on success
-    if (isSupabaseConfigured && !isGuest && user) {
+    // Issue 7: attempt cloud update FIRST, then apply locally only on success.
+    // A task the cloud does not have yet is sent whole later, edits included.
+    if (isSupabaseConfigured && !isGuest && user && !isUnsaved(id)) {
       const dbUpdates: any = {};
       if (updates.title !== undefined) dbUpdates.title = updates.title;
       if (updates.description !== undefined) dbUpdates.description = updates.description;
@@ -205,23 +293,32 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   deleteTask: async (id) => {
     const { user, isGuest } = useAuthStore.getState();
     const localKey = user && !isGuest ? `${COLLECTION}_${user.id}` : COLLECTION;
-    
-    // Issue 7: attempt cloud delete FIRST
-    if (isSupabaseConfigured && !isGuest && user) {
-      const { error } = await supabase!
-        .from('tasks')
-        .delete()
-        .eq('id', id);
-      if (error) {
-        console.error('Error deleting task in Supabase:', error.message);
-        throw new Error(`Cloud delete failed: ${error.message}`);
-      }
-    }
+    const userId = accountId();
 
-    // Cloud succeeded — now remove locally
-    storage.remove<Task>(localKey, id);
-    
-    set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) }));
+    const remove = async () => {
+      // Issue 7: attempt cloud delete FIRST
+      if (userId) {
+        const { error } = await supabase!
+          .from('tasks')
+          .delete()
+          .eq('id', id);
+        if (error) {
+          console.error('Error deleting task in Supabase:', error.message);
+          throw new Error(`Cloud delete failed: ${error.message}`);
+        }
+      }
+
+      // Cloud succeeded — now remove locally
+      storage.remove<Task>(localKey, id);
+      if (userId) markSaved(COLLECTION, userId, id);
+      set((s) => ({
+        tasks: s.tasks.filter((t) => t.id !== id),
+        unsavedIds: s.unsavedIds.filter((other) => other !== id),
+      }));
+    };
+
+    // A save that is on its way must land first, or it would bring the task back.
+    await (isUnsaved(id) ? inTurn(remove) : remove());
   },
 
   completeTask: async (id) => {
@@ -230,7 +327,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const updates = { status: TaskStatus.COMPLETED, completedAt: new Date().toISOString() };
     const targetTask = get().tasks.find((t) => t.id === id);
 
-    if (isSupabaseConfigured && !isGuest && user) {
+    if (isSupabaseConfigured && !isGuest && user && !isUnsaved(id)) {
       const { error } = await supabase!
         .from('tasks')
         .update({ status: updates.status, completed_at: updates.completedAt })
@@ -245,7 +342,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         console.warn('Could not update local storage cache on completion:', err);
       }
     } else {
-      // Guest or offline user: local storage is the source of truth, so write errors must not be swallowed
+      // Guest, offline user or unsaved task: local storage is the source of truth, so write errors must not be swallowed
       storage.update<Task>(localKey, id, updates);
     }
 

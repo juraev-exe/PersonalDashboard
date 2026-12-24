@@ -15,8 +15,9 @@ This guide provides instructions on how to set up the Supabase database schemas 
 2. Open your project.
 3. Click on the **SQL Editor** tab in the sidebar.
 4. Click **New query** (or **New Blank Query**).
-5. Copy the entire contents of the migration file:
-   [20260602000000_init_schema.sql](file:///c:/Users/JJ/Documents/Projects_2026/PersonalDashboard/supabase/migrations/20260602000000_init_schema.sql)
+5. Copy the SQL:
+   - **New project:** all of [lifeos/supabase_schema.sql](../lifeos/supabase_schema.sql).
+   - **Existing project:** the files in [migrations](migrations) you have not run yet, oldest first. If you only ever ran `20260602000000_init_schema.sql`, then [20261224000000_match_app_schema.sql](migrations/20261224000000_match_app_schema.sql) alone brings it up to date, and it is safe to run twice.
 6. Paste the SQL into the editor.
 7. Click **Run**. All tables, indexes, RLS policies, and seed achievements will be created!
 
@@ -46,9 +47,10 @@ If you prefer managing migrations locally:
 
 ## Row Level Security (RLS) & Policies
 All tables have Row Level Security enabled to protect user data:
-- Tables like `tasks`, `pomodoro_sessions`, `habits`, `prayer_logs`, `projects`, `notes`, `calendar_events`, and `user_statistics` enforce a check of `auth.uid() = user_id`. Users can only select, insert, update, or delete their own data.
+- Tables like `tasks`, `pomodoro_sessions`, `habits`, `prayer_logs`, `projects`, `notes`, `calendar_events`, `transactions`, `bad_habits`, `bad_habit_logs`, `screentime_logs`, and `user_statistics` enforce a check of `auth.uid() = user_id`. Users can only select, insert, update, or delete their own data.
 - The `achievements` table contains static metadata that is readable by all users but cannot be modified by regular users.
 - The `habit_logs` table allows managing logs if the parent habit belongs to the currently authenticated user.
+- The plan columns on `users` and the `stripe_events` table can only be written by the payment functions.
 
 ---
 

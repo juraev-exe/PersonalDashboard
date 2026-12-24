@@ -9,6 +9,7 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { mapHabitFromDB, mapHabitToDB, mapHabitLogFromDB, mapHabitLogToDB } from '../services/dbMapper';
 import { v4 as uuid } from 'uuid';
+import { warnUnsaved } from '../services/unsaved';
 import { awardProgress } from '../services/achievements';
 import { countDayStreak } from '../utils/activityDates';
 import { useSettingsStore } from './settingsStore';
@@ -61,7 +62,8 @@ export const useHabitStore = create<HabitState>((set, get) => ({
 
           for (const localHabit of unsyncedHabits) {
             try {
-              await supabase!.from('habits').insert(mapHabitToDB(localHabit, user.id));
+              const { error } = await supabase!.from('habits').insert(mapHabitToDB(localHabit, user.id));
+              if (error) throw error;
             } catch (err) {
               console.warn('Could not auto-backup local habit:', err);
             }
@@ -104,9 +106,12 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     
     if (isSupabaseConfigured && !isGuest && user) {
       try {
-        await supabase!.from('habits').insert(mapHabitToDB(habit, user.id));
+        const { error } = await supabase!.from('habits').insert(mapHabitToDB(habit, user.id));
+        if (error) throw error;
       } catch (e) {
-        console.error('Error saving habit to Supabase (saved locally):', e);
+        // loadHabits sends it again the next time the app opens.
+        console.warn('Could not save a habit to Supabase (kept on this device):', e);
+        warnUnsaved(1, 'habit');
       }
     }
     
