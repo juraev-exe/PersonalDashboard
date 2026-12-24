@@ -3,11 +3,13 @@ import { useCalendarStore } from '../stores/calendarStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { getUpcomingEvents, createEvent, mapGoogleEvent } from '../services/googleCalendarService';
-import { UNTIMED_GOOGLE_START, withoutLocalCopies } from '../utils/calendarEvents';
+import { getUpcomingEvents, mapGoogleEvent } from '../services/googleCalendarService';
+import { clockTime, withoutLocalCopies } from '../utils/calendarEvents';
+import EventDialog from '../components/calendar/EventDialog';
+import CalendarFileActions from '../components/calendar/CalendarFileActions';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import type { CalendarEvent } from '../types';
-import { Plus, ChevronLeft, ChevronRight, Calendar, Clock, Bookmark, List, Trash2, CheckCircle, RefreshCw } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, Calendar, Clock, Bookmark, List, Trash2, CheckCircle, RefreshCw, Edit3 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isSameMonth, addMonths, subMonths } from 'date-fns';
 
 const parseLocalDate = (dateStr: string) => {
@@ -18,7 +20,6 @@ const parseLocalDate = (dateStr: string) => {
 export default function CalendarPage() {
   const isMobile = useIsMobile();
   const customEvents = useCalendarStore((s) => s.events);
-  const addEvent = useCalendarStore((s) => s.addEvent);
   const deleteEvent = useCalendarStore((s) => s.deleteEvent);
 
   const tasks = useTaskStore((s) => s.tasks);
@@ -28,18 +29,12 @@ export default function CalendarPage() {
   const [googleEvents, setGoogleEvents] = useState<CalendarEvent[]>([]);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
-  const [syncToGoogle, setSyncToGoogle] = useState(false);
 
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   
-  // Modal states
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [type, setType] = useState<'task' | 'exam' | 'deadline' | 'event' | 'study_plan'>('event');
-  const [color, setColor] = useState('#3fb950');
-  const [time, setTime] = useState('');
+  /** The event being edited, or 'new' while adding one. */
+  const [dialog, setDialog] = useState<CalendarEvent | 'new' | null>(null);
 
   const fetchGoogleEvents = useCallback(async () => {
     if (!googleCalendarToken) return;
@@ -124,46 +119,14 @@ export default function CalendarPage() {
   };
 
   const getEventsForDate = (date: Date) => {
-    return allEvents.filter(e => isSameDay(parseLocalDate(e.date), date));
+    return allEvents
+      .filter(e => isSameDay(parseLocalDate(e.date), date))
+      .sort((a, b) => clockTime(a.startTime).localeCompare(clockTime(b.startTime)));
   };
 
   const selectedDayEvents = useMemo(() => {
     return getEventsForDate(selectedDate);
   }, [selectedDate, allEvents]);
-
-  const handleSaveEvent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-
-    const eventDate = format(selectedDate, 'yyyy-MM-dd');
-    const startHour = time || UNTIMED_GOOGLE_START;
-    const startTimeISO = new Date(`${eventDate}T${startHour}`).toISOString();
-    const endTimeISO = new Date(new Date(startTimeISO).getTime() + 60 * 60 * 1000).toISOString();
-
-    if (syncToGoogle && googleCalendarToken) {
-      try {
-        await createEvent(title, description, startTimeISO, endTimeISO);
-        fetchGoogleEvents();
-      } catch (err: any) {
-        alert(`Failed to add event to Google Calendar: ${err.message}`);
-      }
-    }
-
-    addEvent({
-      title,
-      description: description || undefined,
-      date: eventDate,
-      startTime: time || undefined,
-      type,
-      color
-    });
-
-    setIsModalOpen(false);
-    setTitle('');
-    setDescription('');
-    setTime('');
-    setSyncToGoogle(false);
-  };
 
   const getEventBadgeColor = (t: string) => {
     switch (t) {
@@ -176,7 +139,7 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24, alignItems: 'start' }}>
+    <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
       
       {/* Left Column: Calendar Grid */}
       <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -224,14 +187,14 @@ export default function CalendarPage() {
         {/* Calendar Grid */}
         <div>
           {/* Days of week header */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', marginBottom: 10, fontWeight: 700, fontSize: 12, color: 'var(--color-text-secondary)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', marginBottom: 10, fontWeight: 700, fontSize: 12, color: 'var(--color-text-secondary)' }}>
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
               <div key={d} style={{ padding: '8px 0' }}>{d}</div>
             ))}
           </div>
 
           {/* Days grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 1, background: 'var(--color-border)', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--color-border)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 1, background: 'var(--color-border)', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--color-border)' }}>
             {calendarDays.map((day, idx) => {
               const events = getEventsForDate(day);
               const isSelected = isSameDay(day, selectedDate);
@@ -244,7 +207,7 @@ export default function CalendarPage() {
                   onClick={() => setSelectedDate(day)}
                   onDoubleClick={() => {
                     setSelectedDate(day);
-                    setIsModalOpen(true);
+                    setDialog('new');
                   }}
                   style={{
                     minHeight: isMobile ? 54 : 96,
@@ -322,6 +285,8 @@ export default function CalendarPage() {
             })}
           </div>
         </div>
+
+        <CalendarFileActions />
       </div>
 
       {/* Right Column: Day Events & Details */}
@@ -339,7 +304,7 @@ export default function CalendarPage() {
               </p>
             </div>
             
-            <button onClick={() => setIsModalOpen(true)} className="btn btn-ghost btn-icon btn-sm" title="Add Event">
+            <button onClick={() => setDialog('new')} className="btn btn-ghost btn-icon btn-sm" title="Add Event">
               <Plus size={18} />
             </button>
           </div>
@@ -350,7 +315,7 @@ export default function CalendarPage() {
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexGrow: 1, color: 'var(--color-text-muted)', textAlign: 'center', padding: '20px 0' }}>
                 <Calendar size={32} style={{ marginBottom: 8, opacity: 0.3 }} />
                 <p style={{ fontSize: 13 }}>No events scheduled.</p>
-                <button onClick={() => setIsModalOpen(true)} className="btn btn-secondary btn-sm" style={{ marginTop: 10 }}>
+                <button onClick={() => setDialog('new')} className="btn btn-secondary btn-sm" style={{ marginTop: 10 }}>
                   Add Event
                 </button>
               </div>
@@ -374,19 +339,31 @@ export default function CalendarPage() {
                     </span>
                     
                     {!event.isGenerated && (
-                      <button
-                        onClick={() => deleteEvent(event.id)}
-                        className="btn btn-ghost btn-icon btn-sm"
-                        style={{ width: 20, height: 20, color: 'var(--color-rose)', flexShrink: 0 }}
-                        title="Delete Event"
-                      >
-                        <Trash2 size={12} />
-                      </button>
+                      <span style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                        <button
+                          onClick={() => setDialog(customEvents.find((e) => e.id === event.id) ?? null)}
+                          className="btn btn-ghost btn-icon btn-sm"
+                          style={{ width: 28, height: 28, color: 'var(--color-text-secondary)' }}
+                          title="Edit event"
+                          aria-label={`Edit ${event.title}`}
+                        >
+                          <Edit3 size={13} />
+                        </button>
+                        <button
+                          onClick={() => deleteEvent(event.id)}
+                          className="btn btn-ghost btn-icon btn-sm"
+                          style={{ width: 28, height: 28, color: 'var(--color-rose)' }}
+                          title="Delete event"
+                          aria-label={`Delete ${event.title}`}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </span>
                     )}
                   </div>
 
                   {event.description && (
-                    <p style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                    <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
                       {event.description}
                     </p>
                   )}
@@ -397,7 +374,7 @@ export default function CalendarPage() {
                     </span>
                     {event.startTime && (
                       <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Clock size={11} /> {event.startTime}
+                        <Clock size={11} /> {clockTime(event.startTime)}{event.endTime ? ` to ${clockTime(event.endTime)}` : ''}
                       </span>
                     )}
                   </div>
@@ -409,113 +386,13 @@ export default function CalendarPage() {
 
       </div>
 
-      {/* Add Calendar Event Modal */}
-      {isModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>Add Calendar Event</h3>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 18 }}>×</button>
-            </div>
-            <form onSubmit={handleSaveEvent}>
-              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Date</label>
-                  <div style={{ padding: '10px 14px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 14, color: 'var(--color-text-primary)' }}>
-                    {format(selectedDate, 'EEEE, MMMM d, yyyy')}
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Title</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="E.g., Cybersecurity Exam, Team Meeting..."
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="input"
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Description</label>
-                  <textarea
-                    placeholder="Enter event details..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="input"
-                    rows={3}
-                  />
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Event Type</label>
-                    <select
-                      value={type}
-                      onChange={(e) => setType(e.target.value as any)}
-                      className="input"
-                    >
-                      <option value="event">General Event</option>
-                      <option value="exam">Exam</option>
-                      <option value="study_plan">Study Plan</option>
-                      <option value="task">Task</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Start Time</label>
-                    <input
-                      type="time"
-                      value={time}
-                      onChange={(e) => setTime(e.target.value)}
-                      className="input"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 8 }}>Label Color</label>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    {['#3fb950', '#58a6ff', '#d29922', '#f85149', '#a371f7', '#56d364'].map((col) => (
-                      <button
-                        key={col}
-                        type="button"
-                        onClick={() => setColor(col)}
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: '50%',
-                          border: color === col ? '2px solid white' : 'none',
-                          background: col,
-                          cursor: 'pointer',
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {googleCalendarToken && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer', marginTop: 10 }}>
-                    <input
-                      type="checkbox"
-                      checked={syncToGoogle}
-                      onChange={(e) => setSyncToGoogle(e.target.checked)}
-                      style={{ width: 14, height: 14, cursor: 'pointer' }}
-                    />
-                    Add event to Google Calendar
-                  </label>
-                )}
-
-              </div>
-              <div className="modal-footer">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Cancel</button>
-                <button type="submit" className="btn btn-primary">Add Event</button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {dialog && (
+        <EventDialog
+          event={dialog === 'new' ? null : dialog}
+          date={format(selectedDate, 'yyyy-MM-dd')}
+          onClose={() => setDialog(null)}
+          onGoogleChange={fetchGoogleEvents}
+        />
       )}
     </div>
   );

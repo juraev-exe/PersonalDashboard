@@ -8,12 +8,14 @@ import type { CalendarEvent } from '../types';
 export const UNTIMED_GOOGLE_START = '09:00';
 
 /** 'HH:mm' on this device. Older imported events carry a full ISO timestamp. */
-function clockTime(startTime: string | undefined): string {
+export function clockTime(startTime: string | undefined): string {
   if (!startTime) return '';
   return startTime.includes('T') ? new Date(startTime).toTimeString().slice(0, 5) : startTime.padStart(5, '0');
 }
 
-const eventKey = (e: CalendarEvent, time: string) => `${e.date} ${time} ${e.title.trim()}`;
+type EventFields = Omit<CalendarEvent, 'id'>;
+
+const eventKey = (e: EventFields, time: string) => `${e.date} ${time} ${e.title.trim()}`;
 
 /**
  * Google events that are not just the copy made by "sync to Google". The two
@@ -32,4 +34,15 @@ export function withoutLocalCopies(local: CalendarEvent[], google: CalendarEvent
 /** Every event once: local ones, then what only Google has. */
 export function mergeGoogleEvents(local: CalendarEvent[], google: CalendarEvent[]): CalendarEvent[] {
   return [...local, ...withoutLocalCopies(local, google)];
+}
+
+/** Incoming events that are not on the calendar yet, so the same file can be added twice. */
+export function notYetAdded<T extends EventFields>(existing: CalendarEvent[], incoming: T[]): T[] {
+  const known = new Set(existing.map((e) => eventKey(e, clockTime(e.startTime))));
+  return incoming.filter((e) => {
+    const key = eventKey(e, clockTime(e.startTime));
+    if (known.has(key)) return false;
+    known.add(key);
+    return true;
+  });
 }

@@ -34,6 +34,8 @@ A shared **gamification layer** — XP, levels, and achievements — sits undern
 
 The **Weekly Review** compares a week with the one before it, lets you move or finish what is still open, and saves your reflections as a note.
 
+The **Calendar** also takes `.ics` files from Outlook, Apple Calendar or a university timetable, including repeating events, and exports its own events the same way.
+
 Tasks and Habits also sync two-way with Notion: property mapping is type-based rather than assuming a fixed database schema, so it adapts to however you've named your columns instead of requiring a specific template.
 
 ## Why it's built this way

@@ -40,6 +40,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "framer-motion": "^12.40.0",
+    "ical.js": "^2.2.1",
     "motion": "^13.4.6",
     "popmotion": "^11.0.5",
     "react": "^19.2.6",
