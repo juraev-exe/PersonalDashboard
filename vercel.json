@@ -11,6 +11,10 @@
     {
       "source": "/api/microsoft/:path*",
       "destination": "/api/microsoft"
+    },
+    {
+      "source": "/((?!api/|assets/|.*\\.).*)",
+      "destination": "/index.html"
     }
   ]
 }
