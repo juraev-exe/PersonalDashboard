@@ -17,12 +17,14 @@ import { useJournalStore } from '../stores/journalStore';
 import { useGoalStore } from '../stores/goalStore';
 import { useFinanceStore } from '../stores/financeStore';
 import { useDetoxStore } from '../stores/detoxStore';
+import { keepDayInSync, useDayStore } from '../stores/dayStore';
 import * as storage from '../services/storage';
 import { createStarterHabits, achievementDefinitions } from '../data/seed';
 
 export function useInitData() {
   const initialized = useRef(false);
   const authInitialized = useAuthStore((s) => s.initialized);
+  const accountId = useAuthStore((s) => s.user?.id);
 
   const loadSessions = usePomodoroStore((s) => s.loadSessions);
   const loadTasks = useTaskStore((s) => s.loadTasks);
@@ -75,4 +77,11 @@ export function useInitData() {
     loadTransactions();
     loadDetoxData();
   }, [authInitialized, loadSessions, loadTasks, loadHabits, loadPrayers, loadProjects, loadNotes, loadEntries, loadGoals, loadEvents, loadGamification, loadTransactions, loadDetoxData, theme]);
+
+  // Each account has its own My Day, so it loads again when someone else signs in.
+  useEffect(() => {
+    if (!authInitialized) return;
+    void useDayStore.getState().load();
+    return keepDayInSync();
+  }, [authInitialized, accountId]);
 }

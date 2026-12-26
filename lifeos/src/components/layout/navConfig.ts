@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   Layers,
   CheckCircle,
+  Sun,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -40,6 +41,7 @@ export const navGroups: NavGroup[] = [
     title: 'Core',
     items: [
       { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { path: '/day', label: 'My Day', icon: Sun },
       { path: '/tasks', label: 'Tasks', icon: CheckSquare },
       { path: '/habits', label: 'Habits', icon: Repeat },
       { path: '/focus', label: 'Focus & Timer', icon: Timer },

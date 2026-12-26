@@ -1,0 +1,61 @@
+import { expect, it } from 'vitest';
+import { TaskCategory, TaskPriority, TaskStatus, type CalendarEvent, type DayEntry, type Task } from '../types';
+import { buildSchedule, formatMinutes, isNow, lastPlannedDay, recentFoods, sleepDuration, sumOf } from './dayLog';
+
+const day = '2026-12-26';
+let count = 0;
+const entry = (patch: Partial<DayEntry>): DayEntry => {
+  const at = new Date(Date.UTC(2026, 11, 26, 8, count++)).toISOString();
+  return { id: `e${count}`, kind: 'plan', date: day, amount: 0, title: '', done: false, createdAt: at, updatedAt: at, ...patch };
+};
+
+it('adds up one kind on one day, without removed entries', () => {
+  const entries = [
+    entry({ kind: 'water', amount: 250 }),
+    entry({ kind: 'water', amount: 500 }),
+    entry({ kind: 'water', amount: 250, deleted: true }),
+    entry({ kind: 'water', amount: 250, date: '2026-12-25' }),
+    entry({ kind: 'food', amount: 300 }),
+  ];
+  expect(sumOf(entries, 'water', day)).toBe(750);
+});
+
+it('measures sleep across midnight and within one day', () => {
+  expect(sleepDuration('23:15', '07:00')).toBe(465);
+  expect(sleepDuration('01:00', '08:30')).toBe(450);
+  expect([formatMinutes(465), formatMinutes(480), formatMinutes(45), formatMinutes(0)]).toEqual(['7h 45m', '8h', '45m', '0m']);
+});
+
+it('suggests each food once, with the calories entered last', () => {
+  const entries = [
+    entry({ kind: 'food', title: 'Plov', amount: 600 }),
+    entry({ kind: 'food', title: 'Soup', amount: 200 }),
+    entry({ kind: 'food', title: 'plov', amount: 650 }),
+    entry({ kind: 'food', title: 'Cake', amount: 400, deleted: true }),
+  ];
+  expect(recentFoods(entries)).toEqual([{ name: 'plov', calories: 650 }, { name: 'Soup', calories: 200 }]);
+});
+
+it('puts plan items, events and due tasks in clock order', () => {
+  const event = (patch: Partial<CalendarEvent>): CalendarEvent => ({ id: 'c', title: '', date: day, type: 'event', color: '', ...patch });
+  const task = (patch: Partial<Task>): Task => ({
+    id: 't', title: '', description: '', status: TaskStatus.TODO, priority: TaskPriority.LOW,
+    category: TaskCategory.PERSONAL, recurring: false, createdAt: '', ...patch,
+  });
+  const items = buildSchedule(
+    day,
+    [entry({ title: 'Lunch', startTime: '13:00' }), entry({ title: 'Read' }), entry({ title: 'Gone', deleted: true })],
+    [event({ title: 'Class', startTime: '09:00', endTime: '10:30' }), event({ title: 'Other day', date: '2026-12-27' })],
+    // Supabase returns due dates as full timestamps.
+    [task({ title: 'Pay rent', dueDate: `${day}T00:00:00+00:00`, status: TaskStatus.COMPLETED }), task({ title: 'Later', dueDate: '2026-12-28' })]
+  );
+  expect(items.map((i) => i.title)).toEqual(['Class', 'Lunch', 'Read', 'Pay rent']);
+  expect(items[3].done).toBe(true);
+  expect([isNow(items[0], '09:00'), isNow(items[0], '10:30'), isNow(items[1], '13:00')]).toEqual([true, false, false]);
+});
+
+it('offers the latest plan of the past week', () => {
+  const plans = ['2026-12-10', '2026-12-22', '2026-12-24', '2026-12-28'].map((date) => entry({ date }));
+  expect(lastPlannedDay(plans, day)).toBe('2026-12-24');
+  expect(lastPlannedDay(plans.slice(0, 1), day)).toBeNull();
+});

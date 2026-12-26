@@ -143,6 +143,35 @@ export interface PrayerLog {
   time?: string;
 }
 
+export type DayEntryKind = 'water' | 'food' | 'sleep' | 'exercise' | 'plan';
+
+/** One thing logged or planned on a day in My Day. */
+export interface DayEntry {
+  id: string;
+  kind: DayEntryKind;
+  date: string; // YYYY-MM-DD
+  /** Millilitres of water, kilocalories of food, minutes of sleep or exercise. 0 for a plan item. */
+  amount: number;
+  title: string;
+  /** 'HH:mm' */
+  startTime?: string;
+  endTime?: string;
+  done: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Kept as a marker, so other devices learn about the removal. */
+  deleted?: boolean;
+  /** This version is in the account. Only used on this device. */
+  synced?: boolean;
+}
+
+export interface DayGoals {
+  waterMl: number;
+  calories: number;
+  sleepMinutes: number;
+  exerciseMinutes: number;
+}
+
 /** Where the user is, for weather and prayer times. */
 export interface UserLocation {
   name: string;
@@ -170,6 +199,9 @@ export type HabitAutoSource =
   | 'tasks_completed'
   | 'prayers_completed'
   | 'journal_entry'
+  | 'water_glasses'
+  | 'exercise_minutes'
+  | 'sleep_hours'
   | 'github_contributions'
   | 'codeforces_solved';
 
@@ -308,6 +340,8 @@ export interface AppSettings {
   /** One notification at 20:00 listing what is still open today. */
   eveningReview?: boolean;
   weeklyFocusGoalHours?: number;
+  /** Daily targets in My Day. */
+  dayGoals?: DayGoals;
   /** Auto-complete rules by habit id. */
   habitAutomations?: Record<string, HabitAutomation>;
   /** Supabase Project URL */
