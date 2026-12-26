@@ -1,0 +1,121 @@
+import { beforeEach, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { format, subDays } from 'date-fns';
+import MyDayPage from './MyDayPage';
+import { useAuthStore } from '../stores/authStore';
+import { useCalendarStore } from '../stores/calendarStore';
+import { useDayStore } from '../stores/dayStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { useTaskStore } from '../stores/taskStore';
+import { useToastStore } from '../stores/toastStore';
+
+const card = (name: string) => within(screen.getByRole('region', { name }));
+const key = (daysAgo = 0) => format(subDays(new Date(), daysAgo), 'yyyy-MM-dd');
+
+beforeEach(() => {
+  useAuthStore.setState({ user: null, isGuest: true });
+  useDayStore.setState({ entries: [], owner: 'day_entries_guest', syncFailed: false });
+  useCalendarStore.setState({ events: [], googleEvents: [] });
+  useTaskStore.setState({ tasks: [] });
+  useSettingsStore.setState({ dayGoals: undefined });
+  useToastStore.setState({ toast: null });
+});
+
+it('counts water and takes the last drink back', async () => {
+  const user = userEvent.setup();
+  render(<MyDayPage />);
+  await user.click(card('Water').getByRole('button', { name: /Glass/ }));
+  await user.click(card('Water').getByRole('button', { name: /Bottle/ }));
+  expect(card('Water').getByText('5 glasses to go')).toBeInTheDocument();
+  await user.click(card('Water').getByRole('button', { name: 'Undo last' }));
+  expect(card('Water').getByText('7 glasses to go')).toBeInTheDocument();
+});
+
+it('fills in typical calories, but keeps a number typed by hand', async () => {
+  const user = userEvent.setup();
+  render(<MyDayPage />);
+  const food = card('Calories').getByRole('combobox', { name: 'Food' });
+  const calories = card('Calories').getByRole('spinbutton', { name: 'Calories' });
+  await user.type(food, 'Boiled egg');
+  expect(calories).toHaveValue(78);
+  await user.clear(calories);
+  await user.type(calories, '90');
+  await user.type(food, ' and salt');
+  expect(calories).toHaveValue(90);
+  await user.click(card('Calories').getByRole('button', { name: 'Add' }));
+  await user.click(card('Calories').getByRole('button', { name: 'Log Boiled egg and salt again, 90 kcal' }));
+  expect(card('Calories').getByText('1,820 kcal left')).toBeInTheDocument();
+});
+
+it('brings a removed food back with Undo', async () => {
+  const user = userEvent.setup();
+  useDayStore.getState().addEntries([{ kind: 'food', date: key(), title: 'Soup', amount: 200 }]);
+  render(<MyDayPage />);
+  await user.click(screen.getByRole('button', { name: 'Remove Soup' }));
+  expect(screen.queryByRole('button', { name: 'Remove Soup' })).toBeNull();
+  useToastStore.getState().toast!.onUndo!();
+  expect(await screen.findByRole('button', { name: 'Remove Soup' })).toBeInTheDocument();
+});
+
+it('saves one night, and changes it instead of adding a second', async () => {
+  const user = userEvent.setup();
+  render(<MyDayPage />);
+  const sleep = card('Sleep');
+  fireEvent.change(sleep.getByLabelText('Went to bed'), { target: { value: '23:00' } });
+  fireEvent.change(sleep.getByLabelText('Woke up'), { target: { value: '06:30' } });
+  await user.click(sleep.getByRole('button', { name: 'Save 7h 30m' }));
+  fireEvent.change(sleep.getByLabelText('Woke up'), { target: { value: '07:00' } });
+  await user.click(sleep.getByRole('button', { name: 'Save 8h' }));
+  expect(sleep.getByText('Goal reached')).toBeInTheDocument();
+  expect(useDayStore.getState().entries).toHaveLength(1);
+});
+
+it('plans the day: add, refuse a bad time, edit and tick off', async () => {
+  const user = userEvent.setup();
+  render(<MyDayPage />);
+  const plan = card('Daily plan');
+  await user.type(plan.getByLabelText('What'), 'Study');
+  fireEvent.change(plan.getByLabelText('From'), { target: { value: '10:00' } });
+  fireEvent.change(plan.getByLabelText('To'), { target: { value: '09:00' } });
+  await user.click(plan.getByRole('button', { name: 'Add' }));
+  expect(plan.getByRole('alert')).toHaveTextContent('after the start');
+  fireEvent.change(plan.getByLabelText('To'), { target: { value: '11:00' } });
+  await user.click(plan.getByRole('button', { name: 'Add' }));
+
+  await user.click(plan.getByRole('button', { name: 'Edit Study' }));
+  await user.type(plan.getByLabelText('What'), ' math');
+  await user.click(plan.getByRole('button', { name: 'Save' }));
+  await user.click(plan.getByRole('checkbox', { name: 'Study math' }));
+  expect(plan.getByText('1 of 1 done')).toBeInTheDocument();
+  expect(useDayStore.getState().entries).toMatchObject([{ title: 'Study math', startTime: '10:00', endTime: '11:00', done: true }]);
+});
+
+it('copies the last plan with nothing ticked', async () => {
+  const user = userEvent.setup();
+  useDayStore.getState().addEntries([{ kind: 'plan', date: key(1), title: 'Gym', startTime: '18:00', done: true }]);
+  render(<MyDayPage />);
+  await user.click(screen.getByRole('button', { name: /Copy the plan from/ }));
+  expect(screen.getByRole('checkbox', { name: 'Gym' })).not.toBeChecked();
+  expect(screen.queryByRole('button', { name: /Copy the plan from/ })).toBeNull();
+});
+
+it('shows only the plan for days to come', async () => {
+  const user = userEvent.setup();
+  render(<MyDayPage />);
+  await user.click(screen.getByRole('button', { name: 'Next day' }));
+  expect(screen.getByRole('region', { name: 'Daily plan' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Water' })).toBeNull();
+});
+
+it('saves goals', async () => {
+  const user = userEvent.setup();
+  render(<MyDayPage />);
+  await user.click(screen.getByRole('button', { name: 'Goals' }));
+  const water = screen.getByLabelText('Water, in ml');
+  await user.clear(water);
+  await user.type(water, '3000');
+  await user.click(screen.getByRole('button', { name: 'Save goals' }));
+  expect(useSettingsStore.getState().dayGoals).toMatchObject({ waterMl: 3000, sleepMinutes: 480 });
+  expect(card('Water').getByText('of 3,000 ml')).toBeInTheDocument();
+});

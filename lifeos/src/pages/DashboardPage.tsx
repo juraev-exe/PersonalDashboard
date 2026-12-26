@@ -83,6 +83,9 @@ import { toLocalDateKey } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 import { getDailyQuote } from '../data/quotes';
 import DailyBrief from '../components/DailyBrief';
+import DayPlanCard from '../components/day/DayPlanCard';
+import FoodCard from '../components/day/FoodCard';
+import WaterCard from '../components/day/WaterCard';
 import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
 import QuickTaskInput from '../components/QuickTaskInput';
 
@@ -1161,6 +1164,29 @@ export default function DashboardPage() {
               focusMinutesWeek={weekFocusTotal * 60}
               onToast={setToast}
             />
+
+            {/* ── My Day: water, calories and what is next on the plan ── */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <WaterCard date={today} />
+              <FoodCard
+                date={today}
+                compact
+                action={
+                  <button onClick={() => navigate('/day')} className="btn btn-secondary btn-sm">
+                    <Plus size={13} /> Log food
+                  </button>
+                }
+              />
+              <DayPlanCard
+                date={today}
+                limit={4}
+                action={
+                  <button onClick={() => navigate('/day')} className="btn btn-secondary btn-sm">
+                    Open My Day
+                  </button>
+                }
+              />
+            </div>
 
             {/* ── ROW 1: Asymmetric 7:5 Bento (Monthly Progress + Weekly Momentum Chart) ── */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

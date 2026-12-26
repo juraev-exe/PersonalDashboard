@@ -24,6 +24,7 @@ const activity = (patch: Partial<ActivitySnapshot> = {}): ActivitySnapshot => ({
   tasks: [],
   prayerLogs: [],
   journalEntries: [],
+  dayEntries: [],
   github: null,
   codeforces: null,
   ...patch,
@@ -83,5 +84,15 @@ it('does not take the mood check-in for a journal entry', async () => {
   await applyHabitAutomations(entry('Daily check-in: feeling great.'), now);
   expect(done()).toBe(false);
   await applyHabitAutomations(entry('Long day, good progress.'), now);
+  expect(done()).toBe(true);
+});
+
+it('completes a water habit from the glasses logged in My Day', async () => {
+  useRule({ source: 'water_glasses', threshold: 8 });
+  const drank = (amount: number) =>
+    activity({ dayEntries: [{ id: 'w', kind: 'water', date: today, amount, title: '', done: false, createdAt: '', updatedAt: '' }] });
+  await applyHabitAutomations(drank(1750), now);
+  expect(done()).toBe(false);
+  await applyHabitAutomations(drank(2000), now);
   expect(done()).toBe(true);
 });

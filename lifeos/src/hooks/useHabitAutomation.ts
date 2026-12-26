@@ -9,6 +9,7 @@ import { usePomodoroStore } from '../stores/pomodoroStore';
 import { useTaskStore } from '../stores/taskStore';
 import { usePrayerStore } from '../stores/prayerStore';
 import { useJournalStore } from '../stores/journalStore';
+import { useDayStore } from '../stores/dayStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useDeveloperActivityStore } from '../stores/developerActivityStore';
 import { isRuleMet, type ActivitySnapshot } from '../services/habitAutomation';
@@ -56,6 +57,7 @@ export function useHabitAutomation() {
   const tasks = useTaskStore((s) => s.tasks);
   const prayerLogs = usePrayerStore((s) => s.logs);
   const journalEntries = useJournalStore((s) => s.entries);
+  const dayEntries = useDayStore((s) => s.entries);
   const github = useDeveloperActivityStore((s) => s.github);
   const codeforces = useDeveloperActivityStore((s) => s.codeforces);
   const today = useToday();
@@ -77,6 +79,7 @@ export function useHabitAutomation() {
             tasks: useTaskStore.getState().tasks,
             prayerLogs: usePrayerStore.getState().logs,
             journalEntries: useJournalStore.getState().entries,
+            dayEntries: useDayStore.getState().entries,
             github: useDeveloperActivityStore.getState().github,
             codeforces: useDeveloperActivityStore.getState().codeforces,
           });
@@ -86,5 +89,5 @@ export function useHabitAutomation() {
       }
     };
     void run();
-  }, [habits, rules, sessions, tasks, prayerLogs, journalEntries, github, codeforces, today]);
+  }, [habits, rules, sessions, tasks, prayerLogs, journalEntries, dayEntries, github, codeforces, today]);
 }
