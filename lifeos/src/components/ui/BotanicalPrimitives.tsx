@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Check } from 'lucide-react';
+import { AlertTriangle, Check } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 
 /**
@@ -153,6 +153,8 @@ export interface UndoToastState {
   message: string;
   onUndo?: () => void;
   undoLabel?: string;
+  /** Something needs attention, so no tick. */
+  warning?: boolean;
 }
 
 export function FloatingUndoToast({
@@ -218,7 +220,7 @@ export function FloatingUndoToast({
                 color: 'var(--color-toast-icon-fg)',
               }}
             >
-              <Check size={14} strokeWidth={2.5} />
+              {toast.warning ? <AlertTriangle size={14} strokeWidth={2.5} /> : <Check size={14} strokeWidth={2.5} />}
             </span>
             <span className="text-[13px] font-medium pr-2 tracking-[-0.01em]">
               {toast.message}

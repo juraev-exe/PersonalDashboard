@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import NotionSyncButton from '../components/NotionSyncButton';
 import MicrosoftTodoSyncButton from '../components/MicrosoftTodoSyncButton';
 import QuickTaskInput from '../components/QuickTaskInput';
+import UnsavedTasksNotice from '../components/UnsavedTasksNotice';
 import { parseQuickTask, toTaskData } from '../services/quickTask';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSpeechInput } from '../hooks/useSpeechInput';
@@ -223,6 +224,8 @@ export default function TasksPage() {
             </button>
           </div>
         </div>
+
+      <UnsavedTasksNotice />
 
       <div className="tendly-card" style={{ padding: 16 }}>
         <QuickTaskInput

@@ -55,7 +55,7 @@ import {
   type UndoToastState,
 } from '@/components/ui/BotanicalPrimitives';
 import { usePomodoroStore } from '../stores/pomodoroStore';
-import { useTaskStore } from '../stores/taskStore';
+import { unsavedNote, useTaskStore } from '../stores/taskStore';
 import { useHabitStore } from '../stores/habitStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useCalendarStore } from '../stores/calendarStore';
@@ -480,7 +480,7 @@ export default function DashboardPage() {
     const trimmed = scratchpadText.trim();
     if (!trimmed) return;
     const firstLine = trimmed.split('\n')[0].substring(0, 80);
-    await addTask({
+    const { id } = await addTask({
       title: firstLine,
       description: trimmed,
       priority: TaskPriority.MEDIUM,
@@ -491,9 +491,11 @@ export default function DashboardPage() {
     });
     setScratchpadText('');
     localStorage.removeItem(SCRATCHPAD_KEY);
+    const note = unsavedNote(id);
     setToast({
       id: `scratch-${Date.now()}`,
-      message: `Added "${firstLine}" to Today's priorities.`,
+      message: `Added "${firstLine}" to Today's priorities.${note}`,
+      warning: !!note,
     });
   };
 
@@ -780,13 +782,15 @@ export default function DashboardPage() {
 
   const handleQuickAddTask = async (quick: QuickTask) => {
     const task = await addTask(toTaskData(quick, { dueDate: today }));
+    const note = unsavedNote(task.id);
     setQuickTaskOpen(false);
     setToast({
       id: `added-${Date.now()}`,
       message:
-        task.dueDate === today
+        (task.dueDate === today
           ? `Added "${task.title}" to today's plan.`
-          : `Added "${task.title}". ${describeDue(task.dueDate, today)}.`,
+          : `Added "${task.title}". ${describeDue(task.dueDate, today)}.`) + note,
+      warning: !!note,
     });
   };
 

@@ -5,42 +5,49 @@
 import { useCalendarStore } from '../stores/calendarStore';
 import { useFinanceStore } from '../stores/financeStore';
 import { useNoteStore } from '../stores/noteStore';
-import { useTaskStore } from '../stores/taskStore';
+import { unsavedNote, useTaskStore } from '../stores/taskStore';
 import { useToastStore } from '../stores/toastStore';
 import { captureTitle, describeCapture, type Capture } from './quickCapture';
 import { toTaskData } from './quickTask';
 
+interface Stored {
+  undo: () => Promise<void>;
+  /** Anything the user should know about how it was saved. */
+  note?: string;
+}
+
 /** Writes the item and returns how to remove it again. */
-async function store(capture: Capture): Promise<() => Promise<void>> {
+async function store(capture: Capture): Promise<Stored> {
   switch (capture.kind) {
     case 'task': {
       const { id } = await useTaskStore.getState().addTask(toTaskData(capture));
-      return () => useTaskStore.getState().deleteTask(id);
+      return { undo: () => useTaskStore.getState().deleteTask(id), note: unsavedNote(id) };
     }
     case 'event': {
       const { kind: _kind, ...fields } = capture;
       const { id } = await useCalendarStore.getState().addEvent({ ...fields, type: 'event', color: '#3fb950' });
-      return () => useCalendarStore.getState().deleteEvent(id);
+      return { undo: () => useCalendarStore.getState().deleteEvent(id) };
     }
     case 'transaction': {
       const { kind: _kind, ...fields } = capture;
       const { id } = await useFinanceStore.getState().addTransaction(fields);
-      return () => useFinanceStore.getState().deleteTransaction(id);
+      return { undo: () => useFinanceStore.getState().deleteTransaction(id) };
     }
     case 'note': {
       const { id } = await useNoteStore.getState().addNote({ title: capture.title, content: capture.content, tags: [] });
-      return () => useNoteStore.getState().deleteNote(id);
+      return { undo: () => useNoteStore.getState().deleteNote(id) };
     }
   }
 }
 
 /** Saves, then confirms with an Undo button. Throws when nothing was saved. */
 export async function saveCapture(capture: Capture): Promise<void> {
-  const undo = await store(capture);
+  const { undo, note } = await store(capture);
   const { show } = useToastStore.getState();
   show({
     id: `capture-${Date.now()}`,
-    message: `Added "${captureTitle(capture)}" · ${describeCapture(capture)}`,
+    message: `Added "${captureTitle(capture)}" · ${describeCapture(capture)}${note ? `.${note}` : ''}`,
+    warning: !!note,
     onUndo: () => {
       undo().catch((error) => {
         console.error('Could not undo a quick capture:', error);
