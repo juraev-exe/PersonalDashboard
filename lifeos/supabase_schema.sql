@@ -18,10 +18,24 @@ CREATE TABLE IF NOT EXISTS public.users (
     xp INTEGER DEFAULT 0 NOT NULL,
     total_xp INTEGER DEFAULT 0 NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    plan TEXT DEFAULT 'free'::text NOT NULL,
+    stripe_customer_id TEXT,
+    stripe_subscription_id TEXT,
+    plan_expires_at TIMESTAMPTZ,
     CONSTRAINT level_positive CHECK (level > 0),
     CONSTRAINT xp_non_negative CHECK (xp >= 0),
     CONSTRAINT total_xp_non_negative CHECK (total_xp >= 0)
 );
+
+CREATE INDEX IF NOT EXISTS idx_users_stripe_customer
+    ON public.users(stripe_customer_id)
+    WHERE stripe_customer_id IS NOT NULL;
+
+-- People may edit their own row, so without this anyone could give themselves
+-- Pro. Only the payment functions (service_role) may write the plan columns.
+REVOKE INSERT, UPDATE ON public.users FROM anon, authenticated;
+GRANT INSERT (id, name, email, avatar, level, xp, total_xp, created_at) ON public.users TO authenticated;
+GRANT UPDATE (name, email, avatar, level, xp, total_xp) ON public.users TO authenticated;
 
 -- ==========================================
 -- 3. Tasks Table (With Notion & Microsoft Sync)
@@ -40,6 +54,8 @@ CREATE TABLE IF NOT EXISTS public.tasks (
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     completed_at TIMESTAMPTZ,
     notion_id TEXT,
+    todo_id TEXT,
+    todo_list_id TEXT,
     CONSTRAINT check_status CHECK (status IN ('todo', 'in_progress', 'completed')),
     CONSTRAINT check_priority CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
     CONSTRAINT check_recurring_pattern CHECK (recurring_pattern IS NULL OR recurring_pattern IN ('daily', 'weekly', 'monthly'))
@@ -239,7 +255,76 @@ CREATE TABLE IF NOT EXISTS public.user_statistics (
 );
 
 -- ==========================================
--- My Day Table (water, food, sleep, exercise, daily plan)
+-- 16. Transactions Table
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    amount NUMERIC NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT DEFAULT ''::text NOT NULL,
+    date DATE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT check_transaction_type CHECK (type IN ('income', 'expense')),
+    CONSTRAINT amount_positive CHECK (amount > 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_user ON public.transactions(user_id, date);
+
+-- ==========================================
+-- 17. Bad Habits Table
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.bad_habits (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color TEXT DEFAULT '#f85149'::text NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_bad_habits_user ON public.bad_habits(user_id);
+
+-- ==========================================
+-- 18. Bad Habit Logs Table
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.bad_habit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    habit_id UUID NOT NULL REFERENCES public.bad_habits(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    occurred BOOLEAN DEFAULT false NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_bad_habit_logs_user ON public.bad_habit_logs(user_id, date);
+CREATE INDEX IF NOT EXISTS idx_bad_habit_logs_habit ON public.bad_habit_logs(habit_id, date);
+
+-- ==========================================
+-- 19. Screen Time Logs Table
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.screentime_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    hours NUMERIC NOT NULL,
+    category TEXT NOT NULL,
+    CONSTRAINT hours_in_a_day CHECK (hours >= 0 AND hours <= 24)
+);
+
+CREATE INDEX IF NOT EXISTS idx_screentime_logs_user ON public.screentime_logs(user_id, date);
+
+-- ==========================================
+-- 20. Stripe Events Table (Written by the Webhook Only)
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.stripe_events (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    processed_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    data JSONB
+);
+
+-- ==========================================
+-- 21. My Day Table (water, food, sleep, exercise, daily plan)
 -- ==========================================
 CREATE TABLE IF NOT EXISTS public.day_entries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -260,7 +345,7 @@ CREATE TABLE IF NOT EXISTS public.day_entries (
 CREATE INDEX IF NOT EXISTS idx_day_entries_user ON public.day_entries(user_id, date);
 
 -- ==============================================================
--- 16. Row Level Security (RLS) Policies
+-- 22. Row Level Security (RLS) Policies
 -- ==============================================================
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
@@ -276,6 +361,12 @@ ALTER TABLE public.goals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.achievements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_achievements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_statistics ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bad_habits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bad_habit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.screentime_logs ENABLE ROW LEVEL SECURITY;
+-- No policy for this one: only the webhook (service_role) may use it.
+ALTER TABLE public.stripe_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.day_entries ENABLE ROW LEVEL SECURITY;
 
 -- Policies
@@ -298,10 +389,14 @@ CREATE POLICY "Users manage own goals" ON public.goals FOR ALL USING (auth.uid()
 CREATE POLICY "Anyone can read achievements" ON public.achievements FOR SELECT TO public USING (true);
 CREATE POLICY "Users manage own unlocked achievements" ON public.user_achievements FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "Users manage own statistics" ON public.user_statistics FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users manage own transactions" ON public.transactions FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users manage own bad habits" ON public.bad_habits FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users manage own bad habit logs" ON public.bad_habit_logs FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users manage own screentime logs" ON public.screentime_logs FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "Users manage own day entries" ON public.day_entries FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- ==============================================================
--- 17. Seed Achievements
+-- 23. Seed Achievements
 -- ==============================================================
 INSERT INTO public.achievements (id, title, description, icon, xp_reward, condition) VALUES
 ('first_pomodoro', 'First Focus', 'Complete your first Pomodoro session', '🎯', 50, 'pomodoros >= 1'),
