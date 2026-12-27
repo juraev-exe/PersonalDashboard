@@ -105,7 +105,7 @@ function hoursOn(date: string, event: CalendarEvent): { start: string; end: stri
   const start = clockTime(event.startTime);
   const end = clockTime(event.endTime);
   const lastDay = event.endDate ?? event.date;
-  if (!start || (date > event.date && date < lastDay)) return { start: '', end: '' };
+  if (!start || (date > event.date && (date < lastDay || end === '00:00'))) return { start: '', end: '' };
   if (date > event.date) return { start: '00:00', end };
   return { start, end: date < lastDay || (end && end < start) ? '24:00' : end };
 }

@@ -72,6 +72,9 @@ it('shows an event on every day it covers', () => {
   expect(on('2026-12-26', untilMidnight)).toEqual([['22:00', '24:00']]);
   expect(on('2026-12-27', untilMidnight)).toEqual([]);
 
+  const wholeLastDay = { start: at(25, 22), end: at(27, 0) };
+  expect(on('2026-12-26', wholeLastDay)).toEqual([['', '']]);
+
   const long = { start: at(25, 9), end: at(27, 17) };
   expect(on('2026-12-26', long)).toEqual([['', '']]);
 });
