@@ -32,6 +32,8 @@ import { useSettingsStore } from './settingsStore';
 import { useTaskStore } from './taskStore';
 
 const CODE_KEY = 'sync_code';
+/** A new code that did not finish linking. The server may know it already, so the next try uses it again. */
+const NEW_CODE_KEY = 'sync_new_code';
 const LAST_KEY = 'sync_last';
 /** Tells other tabs which collections changed. */
 const CHANGED_KEY = 'sync_changed';
@@ -105,6 +107,9 @@ function explain(e: unknown): string {
   const { code, message } = (e ?? {}) as { code?: string; message?: string };
   if (code === 'PGRST202') return "Sync isn't set up on the server yet.";
   if (message?.includes('space is full')) return 'The shared storage is full.';
+  if (message?.includes('no more spaces')) {
+    return 'The server takes no new codes. Enter the code from a device that already syncs.';
+  }
   return 'Could not sync. LifeOS will try again.';
 }
 
@@ -160,7 +165,13 @@ export const useDeviceSyncStore = create<DeviceSyncState>((set, get) => {
     syncing: false,
     lastSyncedAt: getValue<number | null>(LAST_KEY, null),
     error: '',
-    start: () => link(createSyncCode(), false),
+    start: async () => {
+      const code = getValue<string | null>(NEW_CODE_KEY, null) ?? createSyncCode();
+      setValue(NEW_CODE_KEY, code);
+      const linked = await link(code, false);
+      if (linked) localStorage.removeItem(`lifeos_${NEW_CODE_KEY}`);
+      return linked;
+    },
     join: (code) => link(code, true),
     stop: () => {
       localStorage.removeItem(`lifeos_${CODE_KEY}`);

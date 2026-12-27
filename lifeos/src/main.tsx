@@ -11,12 +11,16 @@ import { useReminders } from './hooks/useReminders';
 import { useFocusTimerEngine } from './hooks/useFocusTimerEngine';
 import { useAuthStore } from './stores/authStore';
 import { keepDevicesInSync } from './stores/deviceSyncStore';
+import { keepAccountData } from './services/accountData';
 import { refreshAndroidPermission } from './services/notifications';
 import { isAndroidApp } from './services/platform';
 import '@fontsource-variable/inter/index.css';
 import '@fontsource-variable/plus-jakarta-sans/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import './index.css';
+
+// Before the stores load and before anything syncs.
+keepAccountData();
 
 if (isAndroidApp) {
   void import('./services/androidApp').then(({ setUpAndroidApp }) => setUpAndroidApp());

@@ -3,7 +3,7 @@ import { useTaskStore } from '../stores/taskStore';
 import { TaskStatus, TaskPriority, TaskCategory, type Task } from '../types';
 import { Plus, Search, Calendar, Trash2, Edit3, Check, X, Mic, MicOff, Plug } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { addDays, format } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import { toLocalDateKey } from '../utils/activityDates';
 import { deleteWithUndo } from '../services/deleteWithUndo';
 import { useToastStore } from '../stores/toastStore';
@@ -31,7 +31,7 @@ function dueLabel(task: Task): { text: string; late: boolean } | null {
         ? 'Tomorrow'
         : key === toLocalDateKey(addDays(now, -1))
           ? 'Yesterday'
-          : format(new Date(task.dueDate!), key.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy');
+          : format(parseISO(key), key.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy');
   return { text, late: key < today && task.status !== TaskStatus.COMPLETED };
 }
 

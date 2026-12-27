@@ -37,7 +37,8 @@ it('warns when an entry could not be saved, until it is', async () => {
   const user = userEvent.setup();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   render(<MyDayPage />);
-  const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+  // On the prototype: a real browser storage would take a method put on itself for a saved item.
+  const full = vi.spyOn(Object.getPrototypeOf(localStorage) as Storage, 'setItem').mockImplementation(() => {
     throw new DOMException('full', 'QuotaExceededError');
   });
   await user.click(card('Water').getByRole('button', { name: /Glass/ }));

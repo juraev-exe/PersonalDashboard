@@ -64,7 +64,8 @@ it('says when the browser cannot save, and saves everything once it can', async 
   signIn(null);
   await store().load();
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+  // On the prototype: a real browser storage would take a method put on itself for a saved item.
+  const full = vi.spyOn(Object.getPrototypeOf(localStorage) as Storage, 'setItem').mockImplementation(() => {
     throw new DOMException('full', 'QuotaExceededError');
   });
   drink(250);

@@ -19,7 +19,22 @@
         "useHttpsScheme": true
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' data: blob:",
+        "worker-src": "'self' blob:",
+        "frame-src": "https://open.spotify.com",
+        "connect-src": "'self' ipc: http://ipc.localhost https://*.supabase.co wss://*.supabase.co https://personal-dashboard-vert-six.vercel.app https://www.googleapis.com https://sheets.googleapis.com https://api.github.com https://github-contributions-api.jogruber.de https://codeforces.com https://api.open-meteo.com https://geocoding-api.open-meteo.com",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'self'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
   },
   "bundle": {
     "active": true,

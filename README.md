@@ -84,7 +84,13 @@ The schema lives in [`supabase/migrations`](supabase/migrations) — see [`supab
 
 ### Sync between devices
 
-Sync needs a Supabase project with [`20261227120000_device_sync.sql`](supabase/migrations/20261227120000_device_sync.sql) applied. One device makes a 26-character code, and the others enter it. The data is encrypted on the device with a key made from that code, so the server only stores unreadable text. Anyone with the code can read and change the data, and a lost code cannot be recovered. When two devices change the same item, the latest change wins.
+Sync needs a Supabase project with [`20261227120000_device_sync.sql`](supabase/migrations/20261227120000_device_sync.sql) and then [`20261227180000_device_sync_limits.sql`](supabase/migrations/20261227180000_device_sync_limits.sql) applied. One device makes a 26-character code, and the others enter it. The data is encrypted on the device with a key made from that code, so the server only stores unreadable text. Anyone with the code can read and change the data, and a lost code cannot be recovered. When two devices change the same item, the latest change wins.
+
+Anyone who opens the website can start a code of their own, and the server has room for only 10. Once your devices are linked, close it to new codes in the Supabase SQL Editor. Your devices keep syncing, and others can still join with your code:
+
+```sql
+UPDATE public.lifeos_sync_setup SET accepts_new = FALSE;
+```
 
 ### Android app
 
