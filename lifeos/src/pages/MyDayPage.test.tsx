@@ -165,6 +165,18 @@ describe('Google events on other days', () => {
     expect(new Date(url.searchParams.get('timeMax')!)).toEqual(startOfDay(new Date()));
   });
 
+  it('tries a failed day again once back online', async () => {
+    const user = userEvent.setup();
+    google.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    google.mockImplementation(async () => Response.json({ items: [{ id: 'g', summary: 'Dentist', start: { date: key(1) } }] }));
+    render(<MyDayPage />);
+    await user.click(screen.getByRole('button', { name: 'Previous day' }));
+    expect(await screen.findByText('Google Calendar events for this day could not be loaded.')).toBeInTheDocument();
+    fireEvent(window, new Event('online'));
+    expect(await screen.findByText('Dentist')).toBeInTheDocument();
+    expect(screen.queryByText('Google Calendar events for this day could not be loaded.')).toBeNull();
+  });
+
   it('says so when Google cannot be reached', async () => {
     const user = userEvent.setup();
     google.mockImplementation(async () => new Response('', { status: 401 }));

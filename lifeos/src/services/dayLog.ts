@@ -100,6 +100,16 @@ export interface ScheduleItem {
   done: boolean;
 }
 
+/** The hours an event takes on one of its days. Empty for a whole day. */
+function hoursOn(date: string, event: CalendarEvent): { start: string; end: string } {
+  const start = clockTime(event.startTime);
+  const end = clockTime(event.endTime);
+  const lastDay = event.endDate ?? event.date;
+  if (!start || (date > event.date && date < lastDay)) return { start: '', end: '' };
+  if (date > event.date) return { start: '00:00', end };
+  return { start, end: date < lastDay || (end && end < start) ? '24:00' : end };
+}
+
 /** The day in clock order: plan items, calendar events and tasks due. Untimed ones come last. */
 export function buildSchedule(date: string, entries: DayEntry[], events: CalendarEvent[], tasks: Task[]): ScheduleItem[] {
   const items: ScheduleItem[] = [
@@ -113,14 +123,13 @@ export function buildSchedule(date: string, entries: DayEntry[], events: Calenda
       done: e.done,
     })),
     ...events
-      .filter((e) => e.date === date)
+      .filter((e) => e.date <= date && date <= (e.endDate ?? e.date))
       .map((e) => ({
         key: `event-${e.id}`,
         source: 'event' as const,
         id: e.id,
         title: e.title,
-        start: clockTime(e.startTime),
-        end: clockTime(e.endTime),
+        ...hoursOn(date, e),
         done: false,
       })),
     ...tasks

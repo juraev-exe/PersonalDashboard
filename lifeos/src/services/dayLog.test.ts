@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { TaskCategory, TaskPriority, TaskStatus, type CalendarEvent, type DayEntry, type Task } from '../types';
+import { mapGoogleEvent } from './googleCalendarService';
 import { buildSchedule, formatMinutes, isNow, lastPlannedDay, recentFoods, sleepDuration, sumOf } from './dayLog';
 
 const day = '2026-12-26';
@@ -52,6 +53,27 @@ it('puts plan items, events and due tasks in clock order', () => {
   expect(items.map((i) => i.title)).toEqual(['Class', 'Lunch', 'Read', 'Pay rent']);
   expect(items[3].done).toBe(true);
   expect([isNow(items[0], '09:00'), isNow(items[0], '10:30'), isNow(items[1], '13:00')]).toEqual([true, false, false]);
+});
+
+it('shows an event on every day it covers', () => {
+  const on = (date: string, item: object) =>
+    buildSchedule(date, [], [mapGoogleEvent({ id: 'g', summary: 'Trip', ...item })!], []).map((i) => [i.start, i.end]);
+  const at = (d: number, hour: number) => ({ dateTime: new Date(2026, 11, d, hour).toISOString() });
+
+  // Google gives the day after the last one as the end of an all-day event.
+  const weekend = { start: { date: '2026-12-25' }, end: { date: '2026-12-28' } };
+  expect(['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'].map((d) => on(d, weekend).length)).toEqual([0, 1, 1, 1, 0]);
+
+  const night = { start: at(26, 22), end: at(27, 1) };
+  expect(on('2026-12-26', night)).toEqual([['22:00', '24:00']]);
+  expect(on('2026-12-27', night)).toEqual([['00:00', '01:00']]);
+
+  const untilMidnight = { start: at(26, 22), end: at(27, 0) };
+  expect(on('2026-12-26', untilMidnight)).toEqual([['22:00', '24:00']]);
+  expect(on('2026-12-27', untilMidnight)).toEqual([]);
+
+  const long = { start: at(25, 9), end: at(27, 17) };
+  expect(on('2026-12-26', long)).toEqual([['', '']]);
 });
 
 it('offers the latest plan of the past week', () => {

@@ -267,6 +267,8 @@ export interface CalendarEvent {
   title: string;
   description?: string;
   date: string;
+  /** Last day of an event that covers several, from Google only. */
+  endDate?: string;
   startTime?: string;
   endTime?: string;
   type: 'task' | 'exam' | 'deadline' | 'event' | 'study_plan';

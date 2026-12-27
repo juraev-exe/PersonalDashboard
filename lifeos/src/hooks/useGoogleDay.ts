@@ -17,6 +17,7 @@ export function useGoogleDay(date: string): { events: CalendarEvent[]; error: st
   const token = useSettingsStore((s) => s.googleCalendarToken);
   const upcoming = useCalendarStore((s) => s.googleEvents);
   const [day, setDay] = useState<{ date: string; events?: CalendarEvent[]; error: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setDay(null);
@@ -35,7 +36,15 @@ export function useGoogleDay(date: string): { events: CalendarEvent[]; error: st
     return () => {
       current = false;
     };
-  }, [date, today, token]);
+  }, [date, today, token, attempt]);
+
+  const failed = Boolean(day?.error);
+  useEffect(() => {
+    if (!failed) return;
+    const retry = () => setAttempt((n) => n + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed]);
 
   const shown = day?.date === date ? day : null;
   return { events: shown?.events ?? upcoming, error: shown?.error ?? '' };
