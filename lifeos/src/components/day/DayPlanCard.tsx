@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Check, Copy, Edit3, Plus, Trash2 } from 'lucide-react';
+import { useGoogleDay } from '../../hooks/useGoogleDay';
 import { useToday } from '../../hooks/useToday';
 import { buildSchedule, entriesOf, isNow, lastPlannedDay, type ScheduleItem } from '../../services/dayLog';
 import { useCalendarStore } from '../../stores/calendarStore';
@@ -31,7 +32,7 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
   const time = useClock();
   const entries = useDayStore((s) => s.entries);
   const events = useCalendarStore((s) => s.events);
-  const googleEvents = useCalendarStore((s) => s.googleEvents);
+  const { events: googleEvents, error: googleError } = useGoogleDay(date);
   const tasks = useTaskStore((s) => s.tasks);
 
   const [editing, setEditing] = useState<string | null>(null);
@@ -147,6 +148,8 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
           {error && <p role="alert" className="w-full text-[12.5px]" style={{ color: 'var(--color-danger)' }}>{error}</p>}
         </form>
       )}
+
+      {googleError && <p role="status" className="text-[12.5px] text-muted-foreground">{googleError}</p>}
 
       {shown.length === 0 ? (
         <p className="text-[13px] text-muted-foreground py-2">

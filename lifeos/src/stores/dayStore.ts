@@ -105,7 +105,11 @@ export const useDayStore = create<DayState>((set, get) => {
   /** One at a time, so an older version never arrives after a newer one. */
   const sync = (withPull: boolean): Promise<void> => {
     const userId = cloudUser();
-    if (!userId) return Promise.resolve();
+    if (!userId) {
+      // A warning left by the account that was signed in before.
+      set({ syncFailed: false });
+      return Promise.resolve();
+    }
     const key = collection();
     queue = queue.then(async () => {
       if (key !== collection()) return;

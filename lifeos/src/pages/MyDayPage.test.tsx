@@ -1,7 +1,7 @@
-import { beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { format, subDays } from 'date-fns';
+import { format, startOfDay, subDays } from 'date-fns';
 import MyDayPage from './MyDayPage';
 import { useAuthStore } from '../stores/authStore';
 import { useCalendarStore } from '../stores/calendarStore';
@@ -118,4 +118,58 @@ it('saves goals', async () => {
   await user.click(screen.getByRole('button', { name: 'Save goals' }));
   expect(useSettingsStore.getState().dayGoals).toMatchObject({ waterMl: 3000, sleepMinutes: 480 });
   expect(card('Water').getByText('of 3,000 ml')).toBeInTheDocument();
+});
+
+it('replaces and clears a night that two devices logged', async () => {
+  const user = userEvent.setup();
+  const night = { kind: 'sleep', date: key(), title: 'Sleep', amount: 480, startTime: '23:00', endTime: '07:00' } as const;
+  useDayStore.getState().addEntries([night, night]);
+  render(<MyDayPage />);
+  const sleep = card('Sleep');
+  expect(sleep.getByText('8h')).toBeInTheDocument();
+  await user.click(sleep.getByRole('button', { name: 'Clear' }));
+  expect(sleep.getByText('Not logged yet')).toBeInTheDocument();
+  useToastStore.getState().toast!.onUndo!();
+  expect(await sleep.findByText('8h')).toBeInTheDocument();
+});
+
+it('shows a logged zero in the last 7 days', () => {
+  useDayStore.getState().addEntries([{ kind: 'food', date: key(), title: 'Water with lemon', amount: 0 }]);
+  render(<MyDayPage />);
+  const today = within(screen.getByRole('row', { name: /^Today/ }));
+  expect(today.getByText('0')).toBeInTheDocument();
+  expect(today.getAllByLabelText('not logged')).toHaveLength(3);
+});
+
+describe('Google events on other days', () => {
+  const google = vi.fn();
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', google.mockReset());
+    useSettingsStore.setState({ googleCalendarToken: 'test' });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    useSettingsStore.setState({ googleCalendarToken: '' });
+  });
+
+  it('fetches the day that is shown', async () => {
+    const user = userEvent.setup();
+    google.mockImplementation(async () => Response.json({ items: [{ id: 'g', summary: 'Dentist', start: { date: key(1) } }] }));
+    render(<MyDayPage />);
+    await user.click(screen.getByRole('button', { name: 'Previous day' }));
+    expect(await screen.findByText('Dentist')).toBeInTheDocument();
+    const url = new URL(google.mock.lastCall![0]);
+    expect(new Date(url.searchParams.get('timeMin')!)).toEqual(startOfDay(subDays(new Date(), 1)));
+    expect(new Date(url.searchParams.get('timeMax')!)).toEqual(startOfDay(new Date()));
+  });
+
+  it('says so when Google cannot be reached', async () => {
+    const user = userEvent.setup();
+    google.mockImplementation(async () => new Response('', { status: 401 }));
+    render(<MyDayPage />);
+    await user.click(screen.getByRole('button', { name: 'Next day' }));
+    expect(await screen.findByText('Google sign-in expired. Reconnect it in Settings.')).toBeInTheDocument();
+  });
 });

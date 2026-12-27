@@ -59,3 +59,13 @@ it('offers the latest plan of the past week', () => {
   expect(lastPlannedDay(plans, day)).toBe('2026-12-24');
   expect(lastPlannedDay(plans.slice(0, 1), day)).toBeNull();
 });
+
+it('counts one night once, in its latest version', () => {
+  const nights = [
+    entry({ id: 'phone', kind: 'sleep', amount: 450 }),
+    entry({ id: 'laptop', kind: 'sleep', amount: 480 }),
+  ];
+  expect(sumOf(nights, 'sleep', day)).toBe(480);
+  expect(sumOf([...nights].reverse(), 'sleep', day)).toBe(480);
+  expect(sumOf([nights[0], { ...nights[1], deleted: true }], 'sleep', day)).toBe(450);
+});

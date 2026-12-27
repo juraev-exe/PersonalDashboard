@@ -39,12 +39,13 @@ export function mapGoogleEvent(item: any): CalendarEvent | null {
 }
 
 /**
- * Fetch upcoming events from primary calendar
+ * Fetch upcoming events from primary calendar, up to timeMax when given
  */
-export const getUpcomingEvents = async (timeMin = new Date().toISOString(), maxResults = 10) => {
+export const getUpcomingEvents = async (timeMin = new Date().toISOString(), maxResults = 10, timeMax?: string) => {
   try {
     const url = new URL(`${GOOGLE_CALENDAR_API}/calendars/primary/events`);
     url.searchParams.append('timeMin', timeMin);
+    if (timeMax) url.searchParams.append('timeMax', timeMax);
     url.searchParams.append('maxResults', maxResults.toString());
     url.searchParams.append('singleEvents', 'true');
     url.searchParams.append('orderBy', 'startTime');

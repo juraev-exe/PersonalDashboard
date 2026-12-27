@@ -26,8 +26,14 @@ export const GOAL_LIMITS: Record<keyof DayGoals, { min: number; max: number }> =
 export const entriesOf = (entries: DayEntry[], kind: DayEntryKind, date: string): DayEntry[] =>
   entries.filter((e) => e.kind === kind && e.date === date && !e.deleted);
 
+/** The night that ended on this day. Two devices may each have logged it, so only the latest version counts. */
+export const nightOf = (entries: DayEntry[], date: string): DayEntry | undefined =>
+  entriesOf(entries, 'sleep', date).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))[0];
+
 export const sumOf = (entries: DayEntry[], kind: DayEntryKind, date: string): number =>
-  entriesOf(entries, kind, date).reduce((sum, e) => sum + e.amount, 0);
+  kind === 'sleep'
+    ? nightOf(entries, date)?.amount ?? 0
+    : entriesOf(entries, kind, date).reduce((sum, e) => sum + e.amount, 0);
 
 /** "7h 30m", "45m" */
 export function formatMinutes(minutes: number): string {

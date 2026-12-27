@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Bed } from 'lucide-react';
 import { useDayGoals } from '../../hooks/useDayGoals';
-import { entriesOf, formatMinutes, sleepDuration } from '../../services/dayLog';
+import { entriesOf, formatMinutes, nightOf, sleepDuration } from '../../services/dayLog';
 import { useDayStore } from '../../stores/dayStore';
 import DayCard, { removeWithUndo } from './DayCard';
 
@@ -10,8 +10,7 @@ export default function SleepCard({ date }: { date: string }) {
   const id = useId();
   const entries = useDayStore((s) => s.entries);
   const { sleepMinutes: goal } = useDayGoals();
-  const nights = entriesOf(entries, 'sleep', date);
-  const night = nights[0];
+  const night = nightOf(entries, date);
   const [bed, setBed] = useState('');
   const [wake, setWake] = useState('');
 
@@ -20,13 +19,20 @@ export default function SleepCard({ date }: { date: string }) {
     setWake(night?.endTime ?? '');
   }, [date, night?.startTime, night?.endTime]);
 
-  const slept = nights.reduce((sum, n) => sum + n.amount, 0);
+  const slept = night?.amount ?? 0;
   const minutes = bed && wake ? sleepDuration(bed, wake) : 0;
   const changed = bed !== (night?.startTime ?? '') || wake !== (night?.endTime ?? '');
+
+  /** Other copies of this night would show up again once this one is cleared. */
+  const removeCopies = () =>
+    entriesOf(entries, 'sleep', date)
+      .filter((n) => n.id !== night?.id)
+      .forEach((n) => useDayStore.getState().updateEntry(n.id, { deleted: true }));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!minutes) return;
+    removeCopies();
     const fields = { amount: minutes, startTime: bed, endTime: wake };
     const { addEntries, updateEntry } = useDayStore.getState();
     if (night) updateEntry(night.id, fields);
@@ -58,7 +64,10 @@ export default function SleepCard({ date }: { date: string }) {
           </button>
         )}
         {night && !changed && (
-          <button type="button" className="btn btn-ghost" onClick={() => removeWithUndo(night, 'Sleep')}>Clear</button>
+          <button type="button" className="btn btn-ghost" onClick={() => {
+            removeCopies();
+            removeWithUndo(night, 'Sleep');
+          }}>Clear</button>
         )}
       </form>
     </DayCard>

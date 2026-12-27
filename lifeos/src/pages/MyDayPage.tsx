@@ -8,7 +8,7 @@ import FoodCard from '../components/day/FoodCard';
 import SleepCard from '../components/day/SleepCard';
 import WaterCard from '../components/day/WaterCard';
 import { useToday } from '../hooks/useToday';
-import { formatMinutes, sumOf } from '../services/dayLog';
+import { entriesOf, formatMinutes, sumOf } from '../services/dayLog';
 import { HISTORY_DAYS, useDayStore } from '../stores/dayStore';
 
 const PLAN_AHEAD_DAYS = 30;
@@ -36,7 +36,8 @@ export default function MyDayPage() {
         return {
           day,
           water: sumOf(entries, 'water', day),
-          food: sumOf(entries, 'food', day),
+          // Zero is a valid amount for food, so it has to look different from nothing logged.
+          food: entriesOf(entries, 'food', day).length ? sumOf(entries, 'food', day).toLocaleString() : '',
           sleep: sumOf(entries, 'sleep', day),
           exercise: sumOf(entries, 'exercise', day),
         };
@@ -108,7 +109,7 @@ export default function MyDayPage() {
                   </th>
                   {[
                     d.water && `${d.water.toLocaleString()} ml`,
-                    d.food && d.food.toLocaleString(),
+                    d.food,
                     d.sleep && formatMinutes(d.sleep),
                     d.exercise && formatMinutes(d.exercise),
                   ].map((value, i) => (

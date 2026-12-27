@@ -139,3 +139,13 @@ it('merges by the latest version', () => {
   expect(mergeEntries([newer], [old])).toEqual([newer]);
   expect(mergeEntries([old], [newer])).toEqual([newer]);
 });
+
+it('drops the sync warning after signing out', async () => {
+  cloud.state.offline = true;
+  drink();
+  await store().load();
+  expect(store().syncFailed).toBe(true);
+  signIn(null);
+  await store().load();
+  expect(store().syncFailed).toBe(false);
+});
