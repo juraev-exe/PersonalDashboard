@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { format, startOfDay, subDays } from 'date-fns';
 import MyDayPage from './MyDayPage';
@@ -7,6 +7,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useCalendarStore } from '../stores/calendarStore';
 import { useDayStore } from '../stores/dayStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useSyncStore } from '../stores/syncStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useToastStore } from '../stores/toastStore';
 
@@ -15,7 +16,7 @@ const key = (daysAgo = 0) => format(subDays(new Date(), daysAgo), 'yyyy-MM-dd');
 
 beforeEach(() => {
   useAuthStore.setState({ user: null, isGuest: true });
-  useDayStore.setState({ entries: [], owner: 'day_entries_guest', syncFailed: false });
+  useDayStore.setState({ entries: [], owner: 'day_entries_guest', syncFailed: false, saveFailed: false });
   useCalendarStore.setState({ events: [], googleEvents: [] });
   useTaskStore.setState({ tasks: [] });
   useSettingsStore.setState({ dayGoals: undefined });
@@ -30,6 +31,21 @@ it('counts water and takes the last drink back', async () => {
   expect(card('Water').getByText('5 glasses to go')).toBeInTheDocument();
   await user.click(card('Water').getByRole('button', { name: 'Undo last' }));
   expect(card('Water').getByText('7 glasses to go')).toBeInTheDocument();
+});
+
+it('warns when an entry could not be saved, until it is', async () => {
+  const user = userEvent.setup();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<MyDayPage />);
+  const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+  await user.click(card('Water').getByRole('button', { name: /Glass/ }));
+  expect(screen.getByRole('alert')).toHaveTextContent('could not be saved');
+  full.mockRestore();
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  vi.restoreAllMocks();
 });
 
 it('fills in typical calories, but keeps a number typed by hand', async () => {
@@ -141,7 +157,7 @@ it('shows a logged zero in the last 7 days', () => {
   expect(today.getAllByLabelText('not logged')).toHaveLength(3);
 });
 
-describe('Google events on other days', () => {
+describe('Google events', () => {
   const google = vi.fn();
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -152,6 +168,18 @@ describe('Google events on other days', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     useSettingsStore.setState({ googleCalendarToken: '' });
+    useSyncStore.setState({ errors: {} });
+  });
+
+  it('says so when the background refresh could not get today', async () => {
+    const expired = 'Google sign-in expired. Reconnect it in Settings.';
+    useSyncStore.setState({ errors: { 'Google Calendar': expired } });
+    render(<MyDayPage />);
+    expect(screen.getByText(expired)).toBeInTheDocument();
+    act(() => useSyncStore.setState({ errors: { 'Google Calendar': 'Google Calendar API error: 500' } }));
+    expect(screen.getByText('Google Calendar events for this day could not be loaded.')).toBeInTheDocument();
+    act(() => useSettingsStore.setState({ googleCalendarToken: '' }));
+    expect(screen.queryByText('Google Calendar events for this day could not be loaded.')).toBeNull();
   });
 
   it('fetches the day that is shown', async () => {

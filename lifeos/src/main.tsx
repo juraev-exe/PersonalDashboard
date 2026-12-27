@@ -10,10 +10,18 @@ import { useInitData } from './hooks/useInitData';
 import { useReminders } from './hooks/useReminders';
 import { useFocusTimerEngine } from './hooks/useFocusTimerEngine';
 import { useAuthStore } from './stores/authStore';
-import { useSettingsStore } from './stores/settingsStore';
-import { supabase } from './services/supabase';
-import AuthPage from './pages/AuthPage';
+import { keepDevicesInSync } from './stores/deviceSyncStore';
+import { refreshAndroidPermission } from './services/notifications';
+import { isAndroidApp } from './services/platform';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/plus-jakarta-sans/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
 import './index.css';
+
+if (isAndroidApp) {
+  void import('./services/androidApp').then(({ setUpAndroidApp }) => setUpAndroidApp());
+  void refreshAndroidPermission();
+}
 
 
 // Lazy-loaded pages — each gets its own chunk for faster initial load
@@ -34,7 +42,6 @@ const SettingsPage = React.lazy(() => import('./pages/SettingsPage'));
 const FinancePage = React.lazy(() => import('./pages/FinancePage'));
 const DetoxPage = React.lazy(() => import('./pages/DetoxPage'));
 const WidgetGridDemoPage = React.lazy(() => import('./components/ui/demo'));
-const PricingPage = React.lazy(() => import('./pages/PricingPage'));
 
 // Minimal loading fallback for lazy pages
 function PageSpinner() {
@@ -63,12 +70,9 @@ const queryClient = new QueryClient({
 });
 
 function App() {
-  const initializeAuth = useAuthStore((s) => s.initializeAuth);
-  const user = useAuthStore((s) => s.user);
-  const loading = useAuthStore((s) => s.loading);
-  const setGoogleSession = useSettingsStore((s) => s.setGoogleSession);
+  const watchConnection = useAuthStore((s) => s.watchConnection);
 
-  // Initialize data stores after auth is ready
+  // Load everything saved in this browser
   useInitData();
 
   // Runs the focus timer on every page, and resumes it after a reload
@@ -77,93 +81,36 @@ function App() {
   // Event, prayer and evening reminders
   useReminders();
 
-  useEffect(() => {
-    initializeAuth();
-  }, [initializeAuth]);
+  useEffect(() => watchConnection(), [watchConnection]);
 
-  // ── Capture Google provider_token after OAuth redirect ─────────────────────
-  useEffect(() => {
-    if (!supabase) return;
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (
-          session?.provider_token &&
-          session.user?.app_metadata?.provider === 'google'
-        ) {
-          const email = session.user.email ?? '';
-          setGoogleSession(session.provider_token, email);
-        }
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, [setGoogleSession]);
-  // ──────────────────────────────────────────────────────────────────────────
-
-
-  if (loading) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--color-black)',
-        gap: 16,
-      }}>
-        <div style={{
-          width: 32,
-          height: 32,
-          borderRadius: '50%',
-          border: '3px solid var(--color-fallback-ink)',
-          borderTopColor: 'var(--color-chart-emerald)',
-          animation: 'spin 1s linear infinite',
-        }} />
-        <span style={{ fontSize: 13, color: 'var(--color-fallback-muted)', fontFamily: 'system-ui, sans-serif' }}>Loading LifeOS…</span>
-        <style dangerouslySetInnerHTML={{ __html: `
-          @keyframes spin {
-            to { transform: rotate(360deg); }
-          }
-        `}} />
-      </div>
-    );
-  }
+  // Phone, Windows and web share the same data once they are linked
+  useEffect(() => keepDevicesInSync(), []);
 
   return (
     <BrowserRouter>
       <OfflineIndicator />
       <Routes>
-        {user ? (
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/pomodoro" element={<Suspense fallback={<PageSpinner />}><PomodoroPage /></Suspense>} />
-            <Route path="/focus" element={<Suspense fallback={<PageSpinner />}><FocusPage /></Suspense>} />
-            <Route path="/tasks" element={<Suspense fallback={<PageSpinner />}><TasksPage /></Suspense>} />
-            <Route path="/day" element={<Suspense fallback={<PageSpinner />}><MyDayPage /></Suspense>} />
-            <Route path="/habits" element={<Suspense fallback={<PageSpinner />}><HabitsPage /></Suspense>} />
-            <Route path="/prayers" element={<Suspense fallback={<PageSpinner />}><PrayersPage /></Suspense>} />
-            <Route path="/projects" element={<Suspense fallback={<PageSpinner />}><ProjectsPage /></Suspense>} />
-            <Route path="/calendar" element={<Suspense fallback={<PageSpinner />}><CalendarPage /></Suspense>} />
-            <Route path="/notes" element={<Suspense fallback={<PageSpinner />}><NotesPage /></Suspense>} />
-            <Route path="/journal" element={<Suspense fallback={<PageSpinner />}><JournalPage /></Suspense>} />
-            <Route path="/review" element={<Suspense fallback={<PageSpinner />}><WeeklyReviewPage /></Suspense>} />
-            <Route path="/goals" element={<Suspense fallback={<PageSpinner />}><GoalsPage /></Suspense>} />
-            <Route path="/analytics" element={<Suspense fallback={<PageSpinner />}><AnalyticsPage /></Suspense>} />
-            <Route path="/settings" element={<Suspense fallback={<PageSpinner />}><SettingsPage /></Suspense>} />
-            <Route path="/finance" element={<Suspense fallback={<PageSpinner />}><FinancePage /></Suspense>} />
-            <Route path="/detox" element={<Suspense fallback={<PageSpinner />}><DetoxPage /></Suspense>} />
-            <Route path="/widget-demo" element={<Suspense fallback={<PageSpinner />}><WidgetGridDemoPage /></Suspense>} />
-            <Route path="/pricing" element={<Suspense fallback={<PageSpinner />}><PricingPage /></Suspense>} />
-            <Route path="*" element={<DashboardPage />} />
-          </Route>
-        ) : (
-          <>
-            <Route path="/pricing" element={<Suspense fallback={<PageSpinner />}><PricingPage /></Suspense>} />
-            <Route path="*" element={<AuthPage />} />
-          </>
-        )}
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/pomodoro" element={<Suspense fallback={<PageSpinner />}><PomodoroPage /></Suspense>} />
+          <Route path="/focus" element={<Suspense fallback={<PageSpinner />}><FocusPage /></Suspense>} />
+          <Route path="/tasks" element={<Suspense fallback={<PageSpinner />}><TasksPage /></Suspense>} />
+          <Route path="/day" element={<Suspense fallback={<PageSpinner />}><MyDayPage /></Suspense>} />
+          <Route path="/habits" element={<Suspense fallback={<PageSpinner />}><HabitsPage /></Suspense>} />
+          <Route path="/prayers" element={<Suspense fallback={<PageSpinner />}><PrayersPage /></Suspense>} />
+          <Route path="/projects" element={<Suspense fallback={<PageSpinner />}><ProjectsPage /></Suspense>} />
+          <Route path="/calendar" element={<Suspense fallback={<PageSpinner />}><CalendarPage /></Suspense>} />
+          <Route path="/notes" element={<Suspense fallback={<PageSpinner />}><NotesPage /></Suspense>} />
+          <Route path="/journal" element={<Suspense fallback={<PageSpinner />}><JournalPage /></Suspense>} />
+          <Route path="/review" element={<Suspense fallback={<PageSpinner />}><WeeklyReviewPage /></Suspense>} />
+          <Route path="/goals" element={<Suspense fallback={<PageSpinner />}><GoalsPage /></Suspense>} />
+          <Route path="/analytics" element={<Suspense fallback={<PageSpinner />}><AnalyticsPage /></Suspense>} />
+          <Route path="/settings" element={<Suspense fallback={<PageSpinner />}><SettingsPage /></Suspense>} />
+          <Route path="/finance" element={<Suspense fallback={<PageSpinner />}><FinancePage /></Suspense>} />
+          <Route path="/detox" element={<Suspense fallback={<PageSpinner />}><DetoxPage /></Suspense>} />
+          <Route path="/widget-demo" element={<Suspense fallback={<PageSpinner />}><WidgetGridDemoPage /></Suspense>} />
+          <Route path="*" element={<DashboardPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

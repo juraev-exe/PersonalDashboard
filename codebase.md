@@ -31,6 +31,8 @@ PersonalDashboard/
 │   │   ├── types/          # TypeScript interfaces and enums
 │   │   ├── index.css       # Global styles
 │   │   └── main.tsx        # Application entry point
+│   ├── android/            # Android app (Capacitor)
+│   ├── src-tauri/          # Windows app (Tauri)
 │   ├── package.json        # Dependencies and scripts
 │   └── vite.config.ts      # Vite configuration
 └── supabase/               # Backend Configuration
@@ -43,7 +45,7 @@ PersonalDashboard/
 
 ### 1. State Management (Zustand)
 The application uses multiple domain-specific stores to manage state and persistence:
-- `authStore`: Handles user authentication (Supabase + Guest Mode).
+- `authStore`: Holds the one local user. There is no sign-in; a Google connection from Settings only adds a session for the calendar and the server's Notion key.
 - `taskStore`, `habitStore`, `projectStore`, etc.: Manage specific data entities.
 - **Persistence Strategy:** Stores implement a hybrid approach, persisting data to Supabase if authenticated, or falling back to `LocalStorage` for guest/offline usage.
 
@@ -53,6 +55,9 @@ Encapsulates communication with external APIs:
 - `notionService.ts`: Integration with Notion for notes and projects.
 - `googleCalendarService.ts`: Integration with Google Calendar for events.
 - `dbMapper.ts`: Maps database records to frontend TypeScript interfaces.
+- `deviceSync.ts` and `syncCrypto.ts`: Encrypted sync between devices that share a code. The latest change wins.
+- `platform.ts`: Tells the website, the Android app and the Windows app apart.
+- `saveFile.ts` and `phoneReminders.ts`: Saving files and showing reminders on Android.
 
 ### 3. Gamification System
 A central `gamificationStore` tracks user progress:

@@ -1,4 +1,5 @@
 import { useSettingsStore } from '../stores/settingsStore';
+import { apiUrl } from './platform';
 import { serverKeyHeaders, useNotionConnectionStore } from '../stores/notionConnectionStore';
 
 /**
@@ -6,7 +7,7 @@ import { serverKeyHeaders, useNotionConnectionStore } from '../stores/notionConn
  * In a production dashboard setup, these API requests are routed through
  * our Vercel Serverless Function proxy at /api/notion.
  */
-const NOTION_API_BASE = '/api/notion';
+const NOTION_API_BASE = apiUrl('/api/notion');
 const NOTION_VERSION = '2022-06-28';
 
 /**

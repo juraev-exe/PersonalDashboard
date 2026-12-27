@@ -159,7 +159,7 @@ export default function TopNav() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
-          padding: isMobile ? '0 16px' : '0 32px',
+          padding: `env(safe-area-inset-top, 0px) ${isMobile ? 16 : 32}px 0`,
           background: 'color-mix(in srgb, var(--color-bg-primary) 86%, transparent)',
           backdropFilter: 'blur(14px)',
           WebkitBackdropFilter: 'blur(14px)',
@@ -177,10 +177,12 @@ export default function TopNav() {
             minWidth: 0,
           }}
         >
-          <span style={{ color: 'var(--color-text-muted)', fontWeight: 450 }}>
-            {breadcrumb.group}
-          </span>
-          <span style={{ color: 'var(--color-text-muted)', opacity: 0.55 }}>›</span>
+          {!isMobile && (
+            <>
+              <span style={{ color: 'var(--color-text-muted)', fontWeight: 450 }}>{breadcrumb.group}</span>
+              <span aria-hidden="true" style={{ color: 'var(--color-text-muted)' }}>›</span>
+            </>
+          )}
           <span
             style={{
               color: 'var(--color-text-primary)',
@@ -248,7 +250,9 @@ export default function TopNav() {
             title="Search or add (Ctrl+K)"
             aria-label="Search or add"
             style={{
-              height: 36,
+              height: isMobile ? 44 : 36,
+              minWidth: isMobile ? 44 : undefined,
+              justifyContent: 'center',
               background: 'var(--color-bg-card)',
               border: '1px solid var(--color-border)',
               color: 'var(--color-text-secondary)',
@@ -256,11 +260,11 @@ export default function TopNav() {
               cursor: 'pointer',
             }}
           >
-            <Search size={14} />
+            <Search size={isMobile ? 18 : 14} />
             {!isMobile && (
               <span className="flex items-center gap-1 text-[12px] text-muted-foreground pr-0.5">
                 <span>Search</span>
-                <kbd className="kbd text-[10px] ml-0.5">⌘K</kbd>
+                <kbd className="kbd text-[10px] ml-0.5">{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
               </span>
             )}
           </button>
@@ -303,12 +307,12 @@ export default function TopNav() {
                   }}
                 >
                   {[
-                    { label: 'Quick Add', icon: Plus, onClick: () => setSearchOpen(true) },
-                    { label: 'New Task', icon: CheckSquare, onClick: () => navigate('/tasks', CREATE_REQUEST) },
-                    { label: 'Start Focus Session', icon: Timer, onClick: () => navigate('/focus') },
-                    { label: 'Track Habit', icon: Repeat, onClick: () => navigate('/habits') },
-                    { label: 'Log Expense / Income', icon: DollarSign, onClick: () => navigate('/finance', CREATE_REQUEST) },
-                    { label: 'Sync Integrations', icon: Plug, onClick: () => openIntegrationsModal() },
+                    { label: 'Quick add', icon: Plus, onClick: () => setSearchOpen(true) },
+                    { label: 'New task', icon: CheckSquare, onClick: () => navigate('/tasks', CREATE_REQUEST) },
+                    { label: 'Start focusing', icon: Timer, onClick: () => navigate('/focus') },
+                    { label: 'Habits', icon: Repeat, onClick: () => navigate('/habits') },
+                    { label: 'Expense or income', icon: DollarSign, onClick: () => navigate('/finance', CREATE_REQUEST) },
+                    { label: 'Connect apps', icon: Plug, onClick: () => openIntegrationsModal() },
                   ].map((action) => {
                     const ActionIcon = action.icon;
                     return (

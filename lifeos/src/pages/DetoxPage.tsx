@@ -5,7 +5,9 @@
 import React, { useState, useMemo } from 'react';
 import { useDetoxStore } from '../stores/detoxStore';
 import type { BadHabit, ScreentimeLog } from '../stores/detoxStore';
-import { Plus, Trash2, Smartphone, ShieldAlert, CheckCircle, Flame, Award, Calendar, BarChart3 } from 'lucide-react';
+import { deleteWithUndo } from '../services/deleteWithUndo';
+import { useToastStore } from '../stores/toastStore';
+import { Plus, Check, X, Trash2, Smartphone, ShieldAlert, CheckCircle, Flame, Award, Calendar, BarChart3 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, subDays } from 'date-fns';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
@@ -19,12 +21,14 @@ export default function DetoxPage() {
   const screentimeLogs = useDetoxStore((s) => s.screentimeLogs);
   
   const addBadHabit = useDetoxStore((s) => s.addBadHabit);
+  const loadDetoxData = useDetoxStore((s) => s.loadDetoxData);
   const deleteBadHabit = useDetoxStore((s) => s.deleteBadHabit);
   const toggleBadHabit = useDetoxStore((s) => s.toggleBadHabit);
   
   const addScreentimeLog = useDetoxStore((s) => s.addScreentimeLog);
   const deleteScreentimeLog = useDetoxStore((s) => s.deleteScreentimeLog);
   const getCleanStreak = useDetoxStore((s) => s.getCleanStreak);
+  const getFirstDay = useDetoxStore((s) => s.getFirstDay);
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
@@ -62,7 +66,7 @@ export default function DetoxPage() {
   const handleSaveScreentime = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stHours || isNaN(Number(stHours)) || Number(stHours) <= 0) {
-      alert('Please enter valid hours');
+      useToastStore.getState().show({ id: `hours-${Date.now()}`, message: 'Enter the hours as a number, like 1.5.', warning: true });
       return;
     }
     await addScreentimeLog(Number(stHours), stCategory, stDate);
@@ -116,7 +120,7 @@ export default function DetoxPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Digital detox</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Track screen time, monitor triggers, and sustain clean streaks.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Screen time, and the habits you want to drop.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button onClick={() => setIsScreenModalOpen(true)} className="btn btn-secondary" style={{ gap: '6px' }}>
@@ -149,15 +153,15 @@ export default function DetoxPage() {
             {allCleanToday ? <CheckCircle size={20} /> : <ShieldAlert size={20} />}
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Discipline status</div>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Habits to avoid today</div>
             <div className="font-display" style={{ fontSize: 16, fontWeight: 600, color: allCleanToday ? 'var(--color-success)' : 'var(--color-rose)' }}>
-              {allCleanToday ? 'Clean day (+10 XP pending)' : 'Slipped today'}
+              {allCleanToday ? 'Clean so far' : 'Slipped today'}
             </div>
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '24px' }}>
         
         {/* Left: Bad Habits Avoidance Grid */}
         <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -166,13 +170,14 @@ export default function DetoxPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {badHabits.length === 0 ? (
               <div style={{ padding: '30px 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
-                No habits configured yet
+                Nothing here yet. Add a habit you want to drop.
               </div>
             ) : (
               badHabits.map((habit) => {
                 const logToday = badHabitLogs.find((l) => l.habitId === habit.id && l.date === todayStr);
                 const occurredToday = logToday ? logToday.occurred : false;
                 const cleanStreak = getCleanStreak(habit.id);
+                const firstDay = getFirstDay(habit.id);
 
                 return (
                   <div
@@ -194,12 +199,13 @@ export default function DetoxPage() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div className="tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 11, fontWeight: 600, color: 'var(--color-amber-ink)', background: 'var(--color-amber-soft)', padding: '2px 8px', borderRadius: 12 }}>
-                          <Flame size={12} fill="currentColor" /> {cleanStreak}d clean
+                          <Flame size={12} fill="currentColor" /> {cleanStreak === 1 ? '1 day' : `${cleanStreak} days`} clean
                         </div>
                         <button
-                          onClick={() => deleteBadHabit(habit.id)}
+                          aria-label={`Delete ${habit.name}`}
+                          onClick={() => void deleteWithUndo({ collection: 'bad_habits', item: habit, name: habit.name, remove: deleteBadHabit, reload: loadDetoxData })}
                           className="btn btn-ghost btn-icon btn-sm"
-                          style={{ color: 'var(--color-text-muted)', width: 24, height: 24 }}
+                          style={{ color: 'var(--color-text-muted)' }}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -207,35 +213,29 @@ export default function DetoxPage() {
                     </div>
 
                     {/* 7-day clean tracker grid */}
-                    <div className="tendly-subtile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px' }}>
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                    <div>
+                      <div className="grid grid-cols-7 gap-1.5">
                         {last7Days.map((d) => {
                           const formattedD = format(d, 'yyyy-MM-dd');
                           const log = badHabitLogs.find((l) => l.habitId === habit.id && l.date === formattedD);
                           const occurred = log ? log.occurred : false;
                           const isToday = formattedD === todayStr;
+                          const tracked = formattedD >= firstDay;
 
                           return (
                             <button
                               key={formattedD}
+                              type="button"
                               onClick={() => toggleBadHabit(habit.id, formattedD, !occurred)}
-                              style={{
-                                width: 24,
-                                height: 24,
-                                borderRadius: '4px',
-                                border: isToday ? '1.5px solid var(--color-text-muted)' : 'none',
-                                background: occurred ? 'var(--color-rose)' : 'var(--color-moss)',
-                                cursor: 'pointer',
-                                transition: 'background-color 0.15s ease',
-                              }}
-                              title={`${format(d, 'EEEE, MMM d')}: ${occurred ? 'Slipped' : 'Clean'}`}
-                            />
+                              className={`habit-day ${tracked && !occurred ? 'is-done' : ''} ${isToday ? 'is-today' : ''}`}
+                              style={occurred ? { background: 'var(--color-rose)', borderColor: 'var(--color-rose)', color: 'var(--color-white)' } : undefined}
+                              aria-label={`${isToday ? 'Today' : format(d, 'EEEE d MMMM')}: ${occurred ? 'slipped' : tracked ? 'clean' : 'not tracked'}`}
+                            >
+                              {occurred ? <X size={15} strokeWidth={3} /> : tracked ? <Check size={15} strokeWidth={3} /> : format(d, 'EEEEE')}
+                            </button>
                           );
                         })}
                       </div>
-                      <span style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 500 }}>
-                        {occurredToday ? 'Slipped today' : 'Clean today'}
-                      </span>
                     </div>
 
                     {/* Slipped Up/Clean quick toggle for today */}
@@ -318,7 +318,8 @@ export default function DetoxPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{log.hours}h</span>
                       <button
-                        onClick={() => deleteScreentimeLog(log.id)}
+                        aria-label={`Delete ${log.category}, ${log.hours} hours on ${log.date}`}
+                        onClick={() => void deleteWithUndo({ collection: 'screentime_logs', item: log, name: `${log.category}, ${log.hours}h`, remove: deleteScreentimeLog, reload: loadDetoxData })}
                         className="btn btn-ghost btn-icon btn-sm"
                         style={{ color: 'var(--color-text-muted)', width: 22, height: 22 }}
                       >
@@ -344,8 +345,8 @@ export default function DetoxPage() {
             <form onSubmit={handleSaveBadHabit}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Bad Habit Name</label>
-                  <input
+                  <label htmlFor="detox-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Bad Habit Name</label>
+                  <input id="detox-page-field-1"
                     type="text"
                     required
                     placeholder="E.g., Biting Nails, Doom Scrolling..."
@@ -398,8 +399,8 @@ export default function DetoxPage() {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Hours Used</label>
-                    <input
+                    <label htmlFor="detox-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Hours Used</label>
+                    <input id="detox-page-field-2"
                       type="number"
                       step="0.1"
                       min="0.1"
@@ -412,8 +413,8 @@ export default function DetoxPage() {
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
-                    <select
+                    <label htmlFor="detox-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
+                    <select id="detox-page-field-3"
                       value={stCategory}
                       onChange={(e) => setStCategory(e.target.value)}
                       className="input"
@@ -426,8 +427,8 @@ export default function DetoxPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Date</label>
-                  <input
+                  <label htmlFor="detox-page-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Date</label>
+                  <input id="detox-page-field-4"
                     type="date"
                     required
                     value={stDate}

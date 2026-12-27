@@ -182,14 +182,14 @@ export default function PomodoroPage() {
         {/* Configuration details (Category & Notes) */}
         <div className="tendly-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Tag size={18} style={{ color: 'var(--color-accent)' }} /> Session Setup
+            <Tag size={18} style={{ color: 'var(--color-accent)' }} /> Session
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Activity Category
+              <label htmlFor="pomodoro-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                Category
               </label>
-              <select
+              <select id="pomodoro-page-field-1"
                 value={currentCategory}
                 onChange={(e) => setCategory(e.target.value as PomodoroCategory)}
                 className="input"
@@ -212,10 +212,10 @@ export default function PomodoroPage() {
             </div>
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+            <label htmlFor="pomodoro-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
               Quick Notes
             </label>
-            <textarea
+            <textarea id="pomodoro-page-field-2"
               value={currentNotes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="What are you working on? (Will be saved in your history logs)"
@@ -276,8 +276,7 @@ export default function PomodoroPage() {
             {todaySessions.length === 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexGrow: 1, color: 'var(--color-text-muted)', textAlign: 'center', padding: '20px 0' }}>
                 <Clock size={32} style={{ marginBottom: 8, opacity: 0.4 }} />
-                <p style={{ fontSize: 13 }}>No focus sessions completed today yet.</p>
-                <p style={{ fontSize: 11, marginTop: 4 }}>Completed sessions will appear here.</p>
+                <p style={{ fontSize: 13 }}>No sessions finished today.</p>
               </div>
             ) : (
               [...todaySessions].reverse().map((session) => (

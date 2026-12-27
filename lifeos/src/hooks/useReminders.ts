@@ -9,6 +9,7 @@ import { useHabitStore } from '../stores/habitStore';
 import { usePrayerStore } from '../stores/prayerStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useTaskStore } from '../stores/taskStore';
+import { isAndroidApp } from '../services/platform';
 import { getPermission, showNotification } from '../services/notifications';
 import { getPrayerStatus, type PrayerSlot } from '../services/prayerTimes';
 import { getPrayerPreferences } from './usePrayerTimes';
@@ -17,10 +18,10 @@ import { toLocalDateKey } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 
 /** How far ahead of an event to fire its reminder. */
-const EVENT_LEAD_MS = 10 * 60 * 1000;
+export const EVENT_LEAD_MS = 10 * 60 * 1000;
 /** A prayer reminder is only useful near its start, not hours in. */
 const PRAYER_WINDOW_MS = 15 * 60 * 1000;
-const EVENING_HOUR = 20;
+export const EVENING_HOUR = 20;
 /** How often to re-scan for reminders that have come due. */
 const POLL_MS = 30 * 1000;
 /** Keys older than this are dropped so the "already notified" list stays small. */
@@ -59,6 +60,30 @@ export function resolveEventStart(event: CalendarEvent): Date | null {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+export const prayerReminder = (slot: PrayerSlot): Reminder => ({
+  key: `prayer-${slot.prayer}@${slot.dateKey}`,
+  title: `Time for ${slot.prayer}`,
+  body: `Until ${slot.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+});
+
+/** Null when nothing is left to do. */
+export function eveningReminder(date: string, open: { tasks: number; habits: number }): Reminder | null {
+  const parts = [
+    open.tasks > 0 && plural(open.tasks, 'task'),
+    open.habits > 0 && plural(open.habits, 'habit'),
+  ].filter(Boolean);
+  return parts.length > 0 ? { key: `evening@${date}`, title: 'Still open today', body: parts.join(' and ') } : null;
+}
+
+/** Tasks due and habits not ticked on a day. */
+export function openItems(date: string): { tasks: number; habits: number } {
+  const { habits, getHabitCompletionForDate } = useHabitStore.getState();
+  return {
+    tasks: useTaskStore.getState().tasks.filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate <= date).length,
+    habits: habits.filter((h) => !h.archived && !getHabitCompletionForDate(h.id, date)).length,
+  };
+}
+
 /** Every reminder that should be showing at `now`. */
 export function collectDueReminders(input: {
   now: Date;
@@ -90,24 +115,11 @@ export function collectDueReminders(input: {
     now.getTime() - prayer.start.getTime() < PRAYER_WINDOW_MS &&
     !isPrayerDone(prayer.prayer, prayer.dateKey)
   ) {
-    due.push({
-      key: `prayer-${prayer.prayer}@${prayer.dateKey}`,
-      title: `Time for ${prayer.prayer}`,
-      body: `Until ${prayer.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-    });
+    due.push(prayerReminder(prayer));
   }
 
-  if (evening && now.getHours() >= EVENING_HOUR && evening.tasks + evening.habits > 0) {
-    const parts = [
-      evening.tasks > 0 && plural(evening.tasks, 'task'),
-      evening.habits > 0 && plural(evening.habits, 'habit'),
-    ].filter(Boolean);
-    due.push({
-      key: `evening@${toLocalDateKey(now)}`,
-      title: 'Still open today',
-      body: parts.join(' and '),
-    });
-  }
+  const review = evening && now.getHours() >= EVENING_HOUR && eveningReminder(toLocalDateKey(now)!, evening);
+  if (review) due.push(review);
 
   return due;
 }
@@ -119,21 +131,13 @@ async function fireDueReminders(): Promise<void> {
   const now = new Date();
   const today = toLocalDateKey(now)!;
   const { events, googleEvents } = useCalendarStore.getState();
-  const { habits, getHabitCompletionForDate } = useHabitStore.getState();
 
   const due = collectDueReminders({
     now,
     events: mergeGoogleEvents(events, googleEvents),
     prayer: settings.prayerReminders ? getPrayerStatus(now, getPrayerPreferences(settings)).current : null,
     isPrayerDone: usePrayerStore.getState().isPrayerCompleted,
-    evening: settings.eveningReview
-      ? {
-          tasks: useTaskStore
-            .getState()
-            .tasks.filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate <= today).length,
-          habits: habits.filter((h) => !h.archived && !getHabitCompletionForDate(h.id, today)).length,
-        }
-      : null,
+    evening: settings.eveningReview ? openItems(today) : null,
   });
 
   const saved = getValue<FiredMap>(FIRED_KEY, {});
@@ -156,8 +160,8 @@ async function fireDueReminders(): Promise<void> {
 /**
  * Shows local notifications as events, prayers and the evening review come due.
  *
- * Reminders only fire while LifeOS is running — see services/notifications.ts
- * for why this is not server-driven push.
+ * On the web and on Windows they only fire while LifeOS is running, see
+ * services/notifications.ts. Android gets them ahead of time.
  */
 export function useReminders() {
   useEffect(() => {
@@ -166,7 +170,10 @@ export function useReminders() {
       if (busy) return;
       busy = true;
       try {
-        await fireDueReminders();
+        if (isAndroidApp) await (await import('../services/phoneReminders')).scheduleReminders();
+        else await fireDueReminders();
+      } catch (e) {
+        console.error('Could not set reminders:', e);
       } finally {
         busy = false;
       }
@@ -174,6 +181,14 @@ export function useReminders() {
     // The first scan waits one interval, so stores have loaded and items that
     // are already done are not announced.
     const timer = setInterval(scan, POLL_MS);
-    return () => clearInterval(timer);
+    // The last chance before Android puts the app to sleep.
+    const onLeave = () => {
+      if (isAndroidApp && document.hidden) void scan();
+    };
+    document.addEventListener('visibilitychange', onLeave);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onLeave);
+    };
   }, []);
 }

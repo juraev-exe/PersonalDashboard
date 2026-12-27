@@ -5,6 +5,7 @@ import { useProjectStore } from '../stores/projectStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { getUpcomingEvents, mapGoogleEvent } from '../services/googleCalendarService';
 import { clockTime, withoutLocalCopies } from '../utils/calendarEvents';
+import { deleteWithUndo } from '../services/deleteWithUndo';
 import EventDialog from '../components/calendar/EventDialog';
 import CalendarFileActions from '../components/calendar/CalendarFileActions';
 import { useIsMobile } from '../hooks/useMediaQuery';
@@ -169,10 +170,10 @@ export default function CalendarPage() {
             <button onClick={handleToday} className="btn btn-secondary btn-sm">
               Today
             </button>
-            <button onClick={handlePrevMonth} className="btn btn-secondary btn-icon btn-sm" style={{ width: 30, height: 30 }}>
+            <button onClick={handlePrevMonth} aria-label="Previous month" className="btn btn-secondary btn-icon">
               <ChevronLeft size={16} />
             </button>
-            <button onClick={handleNextMonth} className="btn btn-secondary btn-icon btn-sm" style={{ width: 30, height: 30 }}>
+            <button onClick={handleNextMonth} aria-label="Next month" className="btn btn-secondary btn-icon">
               <ChevronRight size={16} />
             </button>
           </div>
@@ -239,7 +240,7 @@ export default function CalendarPage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 10
+                    fontSize: 11
                   }}>
                     {format(day, 'd')}
                   </span>
@@ -257,7 +258,7 @@ export default function CalendarPage() {
                       <div
                         key={e.id}
                         style={{
-                          fontSize: 9,
+                          fontSize: 11,
                           padding: '2px 4px',
                           borderRadius: 3,
                           background: `${e.color}15`,
@@ -350,7 +351,10 @@ export default function CalendarPage() {
                           <Edit3 size={13} />
                         </button>
                         <button
-                          onClick={() => deleteEvent(event.id)}
+                          onClick={() => {
+                            const saved = customEvents.find((e) => e.id === event.id);
+                            if (saved) void deleteWithUndo({ collection: 'calendar_events', item: saved, name: saved.title, remove: deleteEvent, reload: useCalendarStore.getState().loadEvents });
+                          }}
                           className="btn btn-ghost btn-icon btn-sm"
                           style={{ width: 28, height: 28, color: 'var(--color-rose)' }}
                           title="Delete event"
@@ -369,7 +373,7 @@ export default function CalendarPage() {
                   )}
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 4 }}>
-                    <span className={`badge ${getEventBadgeColor(event.type)}`} style={{ fontSize: 9, textTransform: 'capitalize' }}>
+                    <span className={`badge ${getEventBadgeColor(event.type)}`} style={{ fontSize: 11, textTransform: 'capitalize' }}>
                       {event.type.replace('_', ' ')}
                     </span>
                     {event.startTime && (

@@ -2,8 +2,9 @@
 // LifeOS — Daily Journal Page
 // ============================================
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useJournalStore } from '../stores/journalStore';
+import { deleteWithUndo } from '../services/deleteWithUndo';
 import { format, subDays, addDays, isToday, parseISO } from 'date-fns';
 import { ChevronLeft, ChevronRight, Calendar, Save, Trash2, Smile, Meh, Frown, Tag, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -34,31 +35,38 @@ export default function JournalPage() {
     loadEntries();
   }, [loadEntries]);
 
+  // What the editor last showed from storage, to tell apart text that is not saved yet.
+  const shown = useRef<{ date: string; content: string; mood?: string }>({ date: dateStr, content: '' });
   useEffect(() => {
-    if (currentEntry) {
-      setContent(currentEntry.content);
-      setMood(currentEntry.mood);
-      setLastSaved(new Date(currentEntry.updatedAt));
-    } else {
-      setContent('');
-      setMood(undefined);
-      setLastSaved(null);
-    }
-  }, [currentEntry, dateStr]);
+    const next = { date: dateStr, content: currentEntry?.content ?? '', mood: currentEntry?.mood };
+    const last = shown.current;
+    const unsaved = last.date === dateStr && (content !== last.content || mood !== last.mood);
+    // Another device changed this entry while something is being written here: keep what is being written.
+    if (unsaved && content !== next.content) return;
+    shown.current = next;
+    setContent(next.content);
+    setMood(next.mood);
+    setLastSaved(currentEntry ? new Date(currentEntry.updatedAt) : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the saved entry changes, not on every key
+  }, [currentEntry?.id, currentEntry?.updatedAt, dateStr]);
 
   const handleSave = () => {
     setIsSaving(true);
+    shown.current = { date: dateStr, content, mood };
     saveEntry(dateStr, content, mood);
     setLastSaved(new Date());
     setTimeout(() => setIsSaving(false), 500);
   };
 
   const handleDelete = () => {
-    if (currentEntry && confirm('Are you sure you want to delete this journal entry?')) {
-      deleteEntry(currentEntry.id);
-      setContent('');
-      setMood(undefined);
-    }
+    if (!currentEntry) return;
+    void deleteWithUndo({
+      collection: 'journal_entries',
+      item: currentEntry,
+      name: `Journal, ${format(selectedDate, 'd MMMM')}`,
+      remove: deleteEntry,
+      reload: loadEntries,
+    });
   };
 
   const handlePrevDay = () => setSelectedDate(subDays(selectedDate, 1));
@@ -72,10 +80,10 @@ export default function JournalPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{ display: 'flex', gap: 4 }}>
-            <button onClick={handlePrevDay} className="btn btn-icon btn-secondary">
+            <button onClick={handlePrevDay} aria-label="Previous day" className="btn btn-icon btn-secondary">
               <ChevronLeft size={18} />
             </button>
-            <button onClick={handleNextDay} className="btn btn-icon btn-secondary">
+            <button onClick={handleNextDay} aria-label="Next day" className="btn btn-icon btn-secondary">
               <ChevronRight size={18} />
             </button>
           </div>
@@ -117,11 +125,13 @@ export default function JournalPage() {
               return (
                 <button
                   key={m.value}
+                  aria-pressed={isSelected}
                   onClick={() => setMood(m.value)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
+                    minHeight: 40,
                     padding: '6px 12px',
                     borderRadius: 'var(--radius-md)',
                     border: '1px solid',

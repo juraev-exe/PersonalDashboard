@@ -84,7 +84,7 @@ export default function BottomNav() {
           />
         )}
         <Icon size={20} />
-        <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.2 }}>{item.label}</span>
+        <span style={{ fontSize: 11, fontWeight: 600 }}>{item.label}</span>
       </button>
     );
   };
@@ -131,7 +131,7 @@ export default function BottomNav() {
                 right: 0,
                 bottom: 0,
                 zIndex: 49,
-                maxHeight: '75vh',
+                maxHeight: '75dvh',
                 overflowY: 'auto',
                 background: 'var(--color-bg-secondary)',
                 borderTop: '1px solid var(--color-border)',

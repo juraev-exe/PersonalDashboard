@@ -90,7 +90,7 @@ export default function FocusPage() {
   return (
     <div 
       style={{
-        minHeight: isTimerActive ? '100vh' : 'calc(100vh - 120px)',
+        minHeight: isTimerActive ? '100dvh' : 'calc(100dvh - 120px)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -124,15 +124,15 @@ export default function FocusPage() {
           >
             <div style={{ textAlign: 'center' }}>
               <h2 className="font-display" style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: 'var(--color-text-primary)' }}>Enter focus mode</h2>
-              <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Mute notifications and lock your focus on a single objective.</p>
+              <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Pick one thing and set a timer for it.</p>
             </div>
 
             {/* Goal Input */}
             <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-                <Edit3 size={14} /> What is your primary objective?
+              <label htmlFor="focus-page-field-1" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+                <Edit3 size={14} /> What are you working on?
               </label>
-              <textarea
+              <textarea id="focus-page-field-1"
                 value={currentNotes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="E.g., Reviewing cloud firewall logs, finalizing UI redesign specs..."
@@ -146,10 +146,10 @@ export default function FocusPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               {/* Category selector */}
               <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+                <label htmlFor="focus-page-field-2" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
                   <Tag size={14} /> Category
                 </label>
-                <select
+                <select id="focus-page-field-2"
                   value={currentCategory}
                   onChange={(e) => setCategory(e.target.value as PomodoroCategory)}
                   className="input"
@@ -162,10 +162,10 @@ export default function FocusPage() {
 
               {/* Time Selector */}
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+                <label htmlFor="focus-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
                   Duration
                 </label>
-                <select
+                <select id="focus-page-field-3"
                   value={focusMinutes}
                   onChange={(e) => setFocusMinutes(Number(e.target.value))}
                   className="input"
@@ -193,7 +193,7 @@ export default function FocusPage() {
               }}
             >
               {mode === TimerMode.FOCUS
-                ? 'Start Focus Session'
+                ? 'Start'
                 : `Start ${Math.round(timeRemaining / 60)}-minute break`}
             </button>
             {mode !== TimerMode.FOCUS && (

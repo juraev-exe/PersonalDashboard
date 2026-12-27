@@ -6,19 +6,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNotionConnectionStore } from '../stores/notionConnectionStore';
 import { useTaskStore } from '../stores/taskStore';
-import { useHabitStore } from '../stores/habitStore';
-import { X, RefreshCw, CheckCircle2, AlertCircle, ExternalLink, Database, Copy } from 'lucide-react';
-import { configureSupabase, testSupabaseConnection, isSupabaseConfigured } from '../services/supabase';
+import { X, RefreshCw, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  defaultTab?: 'supabase' | 'notion' | 'microsoft';
+  defaultTab?: 'notion' | 'microsoft';
 }
 
-export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supabase' }: Props) {
+export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'notion' }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [activeTab, setActiveTab] = useState<'supabase' | 'notion' | 'microsoft'>(defaultTab);
+  const [activeTab, setActiveTab] = useState<'notion' | 'microsoft'>(defaultTab);
 
   // Notion Settings
   const notionApiKey = useSettingsStore((s) => s.notionApiKey) || '';
@@ -30,17 +28,11 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken) || '';
   const microsoftTodoListId = useSettingsStore((s) => s.microsoftTodoListId) || '';
 
-  // Supabase Settings
-  const supabaseUrl = useSettingsStore((s) => s.supabaseUrl) || '';
-  const supabaseAnonKey = useSettingsStore((s) => s.supabaseAnonKey) || '';
-
   // Task store sync
   const syncFromNotion = useTaskStore((s) => s.syncFromNotion);
   const syncFromMicrosoftTodo = useTaskStore((s) => s.syncFromMicrosoftTodo);
 
   // Local form inputs
-  const [supabaseUrlInput, setSupabaseUrlInput] = useState(supabaseUrl);
-  const [supabaseKeyInput, setSupabaseKeyInput] = useState(supabaseAnonKey);
   const [notionTokenInput, setNotionTokenInput] = useState(notionApiKey);
   const [notionDbInput, setNotionDbInput] = useState(notionTasksDatabaseId);
   const [msTokenInput, setMsTokenInput] = useState(microsoftAccessToken);
@@ -48,21 +40,17 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
 
   // Status & Feedback
   const [syncing, setSyncing] = useState(false);
-  const [testingSupabase, setTestingSupabase] = useState(false);
-  const [copiedSql, setCopiedSql] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setSupabaseUrlInput(supabaseUrl);
-      setSupabaseKeyInput(supabaseAnonKey);
       setNotionTokenInput(notionApiKey);
       setNotionDbInput(notionTasksDatabaseId);
       setMsTokenInput(microsoftAccessToken);
       setMsListInput(microsoftTodoListId);
       setStatusMessage(null);
     }
-  }, [isOpen, supabaseUrl, supabaseAnonKey, notionApiKey, notionTasksDatabaseId, microsoftAccessToken, microsoftTodoListId]);
+  }, [isOpen, notionApiKey, notionTasksDatabaseId, microsoftAccessToken, microsoftTodoListId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -80,49 +68,11 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
 
   if (!isOpen) return null;
 
-  const handleConnectSupabase = async () => {
-    setStatusMessage(null);
-    setTestingSupabase(true);
-    try {
-      const url = supabaseUrlInput.trim();
-      const key = supabaseKeyInput.trim();
-      const result = await testSupabaseConnection(url, key);
-      if (result.success) {
-        configureSupabase(url, key);
-        setIntegrationKey('supabaseUrl', url);
-        setIntegrationKey('supabaseAnonKey', key);
-        useTaskStore.getState().loadTasks();
-        useHabitStore.getState().loadHabits();
-        setStatusMessage({ type: 'success', text: result.message });
-      } else {
-        setStatusMessage({ type: 'error', text: result.message });
-      }
-    } catch (e: any) {
-      setStatusMessage({ type: 'error', text: e.message || 'Connection failed' });
-    } finally {
-      setTestingSupabase(false);
-    }
-  };
-
-  const handleCopySql = async () => {
-    try {
-      const res = await fetch('/supabase_schema.sql');
-      if (res.ok) {
-        const sql = await res.text();
-        await navigator.clipboard.writeText(sql);
-        setCopiedSql(true);
-        setTimeout(() => setCopiedSql(false), 3000);
-      }
-    } catch {
-      alert('You can find the SQL script in your project at lifeos/supabase_schema.sql');
-    }
-  };
-
   const handleSaveNotion = async () => {
     setStatusMessage(null);
     setIntegrationKey('notionApiKey', notionTokenInput.trim());
     setIntegrationKey('notionTasksDatabaseId', notionDbInput.trim());
-    setStatusMessage({ type: 'success', text: 'Notion credentials saved successfully.' });
+    setStatusMessage({ type: 'success', text: 'Notion is saved.' });
   };
 
   const handleSyncNotion = async () => {
@@ -151,7 +101,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
     setStatusMessage(null);
     setIntegrationKey('microsoftAccessToken', msTokenInput.trim());
     setIntegrationKey('microsoftTodoListId', msListInput.trim());
-    setStatusMessage({ type: 'success', text: 'Microsoft To Do credentials saved.' });
+    setStatusMessage({ type: 'success', text: 'Microsoft To Do is saved.' });
   };
 
   const handleSyncMicrosoft = async () => {
@@ -194,16 +144,16 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
         <div className="modal-header" style={{ padding: '18px 22px', borderBottom: '1px solid var(--color-border)' }}>
           <div>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-              Data Integrations
+              Connect apps
             </h2>
             <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
-              Connect Notion and Microsoft To Do to synchronize your tasks.
+              Bring in tasks from Notion and Microsoft To Do.
             </p>
           </div>
           <button
             onClick={onClose}
             className="btn btn-ghost btn-icon"
-            style={{ width: 28, height: 28, color: 'var(--color-text-muted)' }}
+            aria-label="Close"
           >
             <X size={16} />
           </button>
@@ -211,33 +161,6 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
 
         {/* Tab Switcher */}
         <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', padding: '0 22px' }}>
-          <button
-            onClick={() => { setActiveTab('supabase'); setStatusMessage(null); }}
-            style={{
-              padding: '12px 16px',
-              background: 'transparent',
-              border: 'none',
-              borderBottom: activeTab === 'supabase' ? '2px solid var(--color-brand-supabase)' : '2px solid transparent',
-              color: activeTab === 'supabase' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-              fontWeight: activeTab === 'supabase' ? 600 : 500,
-              fontSize: 13,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <Database size={14} style={{ color: 'var(--color-brand-supabase)' }} /> Supabase
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                background: isSupabaseConfigured ? 'var(--color-brand-supabase)' : 'var(--color-border-light)',
-              }}
-            />
-          </button>
-
           <button
             onClick={() => { setActiveTab('notion'); setStatusMessage(null); }}
             style={{
@@ -254,7 +177,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               gap: 8,
             }}
           >
-            <span style={{ fontWeight: 800, fontSize: 12 }}>N</span> Notion
+            Notion
             <span
               style={{
                 width: 6,
@@ -281,7 +204,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               gap: 8,
             }}
           >
-            <span style={{ color: 'var(--color-brand-microsoft)', fontWeight: 'bold' }}>MS</span> To Do
+            Microsoft To Do
             <span
               style={{
                 width: 6,
@@ -307,7 +230,7 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
                 marginBottom: 18,
                 background: statusMessage.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(225, 29, 72, 0.1)',
                 border: `1px solid ${statusMessage.type === 'success' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(225, 29, 72, 0.25)'}`,
-                color: statusMessage.type === 'success' ? 'var(--color-brand-supabase)' : 'var(--color-rose)',
+                color: 'var(--color-text-primary)',
               }}
             >
               {statusMessage.type === 'success' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
@@ -315,72 +238,13 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
             </div>
           )}
 
-          {activeTab === 'supabase' ? (
+          {activeTab === 'notion' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
-                  Supabase Project URL
-                </label>
-                <input
-                  type="text"
-                  placeholder="https://your-project-id.supabase.co"
-                  value={supabaseUrlInput}
-                  onChange={(e) => setSupabaseUrlInput(e.target.value)}
-                  className="input"
-                />
-                <div style={{ marginTop: 6, fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  Find this under Project Settings &rarr; API in
-                  <a
-                    href="https://supabase.com/dashboard"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ color: 'var(--color-brand-supabase)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 600 }}
-                  >
-                    Supabase Dashboard <ExternalLink size={10} />
-                  </a>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
-                  Supabase Anon Public Key
-                </label>
-                <input
-                  type="password"
-                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  value={supabaseKeyInput}
-                  onChange={(e) => setSupabaseKeyInput(e.target.value)}
-                  className="input"
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
-                <button
-                  onClick={handleConnectSupabase}
-                  disabled={testingSupabase || !supabaseUrlInput || !supabaseKeyInput}
-                  className="btn btn-primary"
-                  style={{ flex: 1, gap: 6, background: 'var(--color-brand-supabase)', borderColor: 'var(--color-brand-supabase)', color: 'var(--color-black)', fontWeight: 600 }}
-                >
-                  <RefreshCw size={14} className={testingSupabase ? 'animate-spin' : ''} />
-                  {testingSupabase ? 'Connecting...' : 'Connect & Test'}
-                </button>
-                <button
-                  onClick={handleCopySql}
-                  className="btn btn-secondary"
-                  style={{ gap: 6 }}
-                >
-                  <Copy size={14} />
-                  {copiedSql ? 'Copied SQL!' : 'Copy SQL Schema'}
-                </button>
-              </div>
-            </div>
-          ) : activeTab === 'notion' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
+                <label htmlFor="integrations-modal-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
                   Notion Internal Integration Secret
                 </label>
-                <input
+                <input id="integrations-modal-field-3"
                   type="password"
                   placeholder="secret_..."
                   value={notionTokenInput}
@@ -406,10 +270,10 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
+                <label htmlFor="integrations-modal-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
                   Tasks Database ID
                 </label>
-                <input
+                <input id="integrations-modal-field-4"
                   type="text"
                   placeholder="e.g. 1a2b3c4d5e6f... (from your database URL)"
                   value={notionDbInput}
@@ -443,10 +307,10 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
+                <label htmlFor="integrations-modal-field-5" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
                   Microsoft Graph Access Token
                 </label>
-                <input
+                <input id="integrations-modal-field-5"
                   type="password"
                   placeholder="Paste your Microsoft Bearer token"
                   value={msTokenInput}
@@ -467,10 +331,10 @@ export default function IntegrationsModal({ isOpen, onClose, defaultTab = 'supab
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
+                <label htmlFor="integrations-modal-field-6" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>
                   Task List ID (Optional)
                 </label>
-                <input
+                <input id="integrations-modal-field-6"
                   type="text"
                   placeholder="Leave empty to auto-detect default Tasks list"
                   value={msListInput}

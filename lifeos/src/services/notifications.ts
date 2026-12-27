@@ -9,13 +9,26 @@
 // backend to hold subscriptions, neither of which this app has. The trade-off
 // is that reminders only fire while LifeOS is open in a tab or installed window.
 
+import { isAndroidApp } from './platform';
+
 export type NotificationPermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
 
 export function isNotificationSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
+/** Android answers only asynchronously, so its last answer is kept here. */
+let androidPermission: NotificationPermissionState = 'default';
+const fromAndroid = (display: string): NotificationPermissionState =>
+  display === 'granted' || display === 'denied' ? display : 'default';
+
+export async function refreshAndroidPermission(): Promise<void> {
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  androidPermission = fromAndroid((await LocalNotifications.checkPermissions()).display);
+}
+
 export function getPermission(): NotificationPermissionState {
+  if (isAndroidApp) return androidPermission;
   if (!isNotificationSupported()) return 'unsupported';
   return Notification.permission as NotificationPermissionState;
 }
@@ -25,6 +38,11 @@ export function getPermission(): NotificationPermissionState {
  * Must be called from a user gesture or browsers will auto-deny.
  */
 export async function requestNotificationPermission(): Promise<NotificationPermissionState> {
+  if (isAndroidApp) {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    androidPermission = fromAndroid((await LocalNotifications.requestPermissions()).display);
+    return androidPermission;
+  }
   if (!isNotificationSupported()) return 'unsupported';
   if (Notification.permission !== 'default') {
     return Notification.permission as NotificationPermissionState;
@@ -44,7 +62,8 @@ export async function showNotification(
   title: string,
   options: NotificationOptions = {}
 ): Promise<boolean> {
-  if (getPermission() !== 'granted') return false;
+  // On Android the system already has it, see services/phoneReminders.ts.
+  if (isAndroidApp || getPermission() !== 'granted') return false;
 
   const withDefaults: NotificationOptions = {
     icon: '/icons/pwa/icon-192.png',

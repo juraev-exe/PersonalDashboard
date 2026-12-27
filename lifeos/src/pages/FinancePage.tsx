@@ -4,6 +4,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { useFinanceStore } from '../stores/financeStore';
+import { deleteWithUndo } from '../services/deleteWithUndo';
+import { useToastStore } from '../stores/toastStore';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/financeCategories';
 import { useCreateRequest } from '../hooks/useCreateRequest';
 import type { Transaction } from '../stores/financeStore';
@@ -50,7 +52,7 @@ export default function FinancePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
-      alert('Please enter a valid amount');
+      useToastStore.getState().show({ id: `amount-${Date.now()}`, message: 'Enter an amount above 0.', warning: true });
       return;
     }
 
@@ -116,10 +118,10 @@ export default function FinancePage() {
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Finance</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Monitor income, log expenses, and maintain financial clarity.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>What comes in and what goes out.</p>
         </div>
         <button onClick={() => setIsModalOpen(true)} className="btn btn-primary" style={{ gap: '6px' }}>
           <Plus size={16} /> Add transaction
@@ -135,7 +137,7 @@ export default function FinancePage() {
           <div>
             <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Net balance</div>
             <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600, color: balance >= 0 ? 'var(--color-text-primary)' : 'var(--color-rose)' }}>
-              ${balance.toFixed(2)}
+              {balance < 0 ? '-' : ''}${Math.abs(balance).toFixed(2)}
             </div>
           </div>
         </div>
@@ -192,7 +194,7 @@ export default function FinancePage() {
               className="input"
               style={{ width: '110px', height: '36px', fontSize: 13 }}
             >
-              <option value="all">All Types</option>
+              <option value="all">All types</option>
               <option value="income">Income</option>
               <option value="expense">Expenses</option>
             </select>
@@ -202,7 +204,7 @@ export default function FinancePage() {
               className="input"
               style={{ width: '130px', height: '36px', fontSize: 13 }}
             >
-              <option value="all">All Categories</option>
+              <option value="all">All categories</option>
               {[...new Set([...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES])].map((cat) => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
@@ -265,7 +267,8 @@ export default function FinancePage() {
                         {t.type === 'income' ? '+' : '-'}${t.amount.toFixed(2)}
                       </span>
                       <button
-                        onClick={() => deleteTransaction(t.id)}
+                        aria-label={`Delete ${t.description || t.category}`}
+                        onClick={() => void deleteWithUndo({ collection: 'transactions', item: t, name: t.description || t.category, remove: deleteTransaction, reload: useFinanceStore.getState().loadTransactions })}
                         className="btn btn-ghost btn-icon btn-sm"
                         style={{ color: 'var(--color-text-muted)', width: 28, height: 28 }}
                       >
@@ -375,8 +378,8 @@ export default function FinancePage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   {/* Amount */}
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Amount ($)</label>
-                    <input
+                    <label htmlFor="finance-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Amount ($)</label>
+                    <input id="finance-page-field-1"
                       type="number"
                       step="0.01"
                       min="0.01"
@@ -390,8 +393,8 @@ export default function FinancePage() {
 
                   {/* Category */}
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
-                    <select
+                    <label htmlFor="finance-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
+                    <select id="finance-page-field-2"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                       className="input"
@@ -406,8 +409,8 @@ export default function FinancePage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   {/* Date */}
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Date</label>
-                    <input
+                    <label htmlFor="finance-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Date</label>
+                    <input id="finance-page-field-3"
                       type="date"
                       required
                       value={date}
@@ -418,8 +421,8 @@ export default function FinancePage() {
 
                   {/* Description */}
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Description</label>
-                    <input
+                    <label htmlFor="finance-page-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Description</label>
+                    <input id="finance-page-field-4"
                       type="text"
                       placeholder="E.g., Groceries, Uber, Salary..."
                       value={description}

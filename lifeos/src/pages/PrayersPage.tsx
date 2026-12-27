@@ -1,247 +1,108 @@
-import React, { useMemo } from 'react';
-import { usePrayerStore } from '../stores/prayerStore';
-import { PrayerName } from '../types';
-import { Moon, Star, Check, Flame, Calendar, Clock, Sun } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { useMemo } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
+import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { useToday } from '../hooks/useToday';
 import { formatDuration } from '../services/prayerTimes';
+import { usePrayerStore } from '../stores/prayerStore';
+import { PrayerName } from '../types';
+
+const PRAYERS = Object.values(PrayerName);
 
 export default function PrayersPage() {
+  // The rows read the logs through isPrayerCompleted, so this makes them follow changes.
   const logs = usePrayerStore((s) => s.logs);
   const togglePrayer = usePrayerStore((s) => s.togglePrayer);
   const isPrayerCompleted = usePrayerStore((s) => s.isPrayerCompleted);
-  const getDailyCompletion = usePrayerStore((s) => s.getDailyCompletion);
   const streak = usePrayerStore((s) => s.getStreak());
 
-  const todayStr = useToday();
+  const today = useToday();
   const { now, slots, current, next, location } = usePrayerTimes();
-  const todayProgress = useMemo(() => getDailyCompletion(todayStr), [logs, todayStr]);
-
-  // Last 7 days helper
-  const last7Days = useMemo(() => {
-    const dates = [];
-    for (let i = 6; i >= 0; i--) {
-      dates.push(subDays(parseISO(todayStr), i));
-    }
-    return dates;
-  }, [todayStr]);
-
-  const prayerIcons: Record<PrayerName, typeof Moon> = {
-    [PrayerName.FAJR]: Star,
-    [PrayerName.DHUHR]: Sun,
-    [PrayerName.ASR]: Clock,
-    [PrayerName.MAGHRIB]: Calendar,
-    [PrayerName.ISHA]: Moon,
-  };
-
-  const prayerDescriptions: Record<PrayerName, string> = {
-    [PrayerName.FAJR]: 'Dawn prayer — start your day with focus.',
-    [PrayerName.DHUHR]: 'Noon prayer — mid-day reset and mindfulness.',
-    [PrayerName.ASR]: 'Afternoon prayer — break up your study session.',
-    [PrayerName.MAGHRIB]: 'Sunset prayer — transition to evening reflect.',
-    [PrayerName.ISHA]: 'Night prayer — end the day with gratitude.',
-  };
-
-  const completedTodayCount = Object.values(PrayerName).filter((p) =>
-    isPrayerCompleted(p, todayStr)
-  ).length;
+  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => subDays(parseISO(today), 6 - i)), [today]);
+  const doneToday = useMemo(() => PRAYERS.filter((p) => isPrayerCompleted(p, today)).length, [logs, today, isPrayerCompleted]);
 
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Prayers</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>{current
-              ? `${current.prayer} until ${format(current.end, 'HH:mm')}, ${formatDuration(current.end.getTime() - now.getTime())} left.`
-              : next
-                ? `Next is ${next.prayer} at ${format(next.start, 'HH:mm')}, in ${formatDuration(next.start.getTime() - now.getTime())}.`
-                : 'Prayer times cannot be calculated for this place today.'}{' '}
-            Times for <Link to="/settings" style={{ textDecoration: 'underline' }}>{location.name}</Link>.
-          </p>
-        </div>
-      </div>
+    <div className="animate-fade-in flex flex-col gap-6 max-w-[820px]">
+      <header>
+        <h1 className="font-display text-[28px] font-semibold tracking-[-0.03em] text-foreground mb-1">Prayers</h1>
+        <p className="text-[13.5px] text-muted-foreground">
+          {current
+            ? `${current.prayer} until ${format(current.end, 'HH:mm')}, ${formatDuration(current.end.getTime() - now.getTime())} left.`
+            : next
+              ? `Next is ${next.prayer} at ${format(next.start, 'HH:mm')}, in ${formatDuration(next.start.getTime() - now.getTime())}.`
+              : 'Prayer times cannot be calculated for this place today.'}{' '}
+          Times for <Link to="/settings" className="underline py-2">{location.name}</Link>.
+        </p>
+      </header>
 
-      {/* Progress & Streak Card */}
-      <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
-        <div style={{ flex: '1 1 200px' }}>
-          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Today&apos;s prayers</h3>
-          <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 16 }}>
-            {todayProgress === 100 ? "All 5 prayers completed today." : todayProgress > 0 ? "Progress logged. Keep going." : "Track your prayers to build your daily routine."}
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="progress-bar" style={{ height: 8, flex: 1 }}>
-              <div className="progress-bar-fill" style={{ width: `${todayProgress}%`, background: 'var(--color-moss)' }} />
-            </div>
-            <span className="tabular-nums" style={{ fontSize: 14, fontWeight: 600, minWidth: 42, textAlign: 'right' }}>{todayProgress}%</span>
-          </div>
+      <section className="tendly-card overflow-hidden" aria-labelledby="prayers-today">
+        <div className="flex items-baseline justify-between gap-3 px-5 py-4 border-b border-border">
+          <h2 id="prayers-today" className="font-display text-[16px] font-semibold text-foreground">Today</h2>
+          <span className="text-[13px] text-muted-foreground tabular-nums">{doneToday} of 5</span>
         </div>
-
-        <div style={{ display: 'flex', gap: 16, flexShrink: 0 }}>
-          <div className="tendly-subtile" style={{ padding: '14px 20px', textAlign: 'center', minWidth: 120 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Completed today</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-              {completedTodayCount} <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>/ 5</span>
-            </div>
-          </div>
-          <div className="tendly-subtile" style={{ padding: '14px 20px', textAlign: 'center', minWidth: 120 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 4 }}>Current streak</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-moss)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-              <Flame size={20} fill="currentColor" />
-              {streak}d
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Prayers Cards Grid */}
-      <div>
-        <h2 className="font-display" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 14 }}>Daily prayers</h2>
-        <motion.div 
-          initial="hidden"
-          animate="show"
-          variants={{
-            hidden: { opacity: 0 },
-            show: {
-              opacity: 1,
-              transition: {
-                staggerChildren: 0.05
-              }
-            }
-          }}
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}
-        >
-          {Object.values(PrayerName).map((prayer) => {
-            const completed = isPrayerCompleted(prayer, todayStr);
-            const PrayerIcon = prayerIcons[prayer];
+        <ul>
+          {PRAYERS.map((prayer) => {
+            const done = isPrayerCompleted(prayer, today);
             const slot = slots.find((s) => s.prayer === prayer);
-            const isNow = current?.prayer === prayer && current.dateKey === todayStr;
+            const isNow = current?.prayer === prayer && current.dateKey === today;
             return (
-              <motion.div
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  show: { opacity: 1, y: 0 }
-                }}
-                key={prayer}
-                className="tendly-card"
-                style={{
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 12,
-                  justifyContent: 'space-between',
-                  borderColor: completed || isNow ? 'var(--primary)' : 'var(--color-border)',
-                  background: completed ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <PrayerIcon size={20} style={{ color: completed ? 'var(--primary)' : 'var(--color-text-secondary)' }} />
-                    {slot && (
-                      <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                        {isNow && <span style={{ color: 'var(--color-moss)', marginRight: 6 }}>Now</span>}
-                        {format(slot.start, 'HH:mm')}
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="font-display" style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{prayer}</h4>
-                  <p style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
-                    {prayerDescriptions[prayer]}
-                  </p>
-                </div>
-
+              <li key={prayer} className="border-b border-border last:border-b-0">
                 <button
-                  onClick={() => togglePrayer(prayer, todayStr)}
-                  className={`btn ${completed ? 'btn-secondary' : 'btn-primary'}`}
-                  style={{
-                    width: '100%',
-                    gap: 6,
-                    padding: '8px 14px',
-                    marginTop: 12,
-                  }}
+                  type="button"
+                  aria-pressed={done}
+                  onClick={() => void togglePrayer(prayer, today)}
+                  className="w-full min-h-[56px] flex items-center gap-4 px-5 text-left cursor-pointer active:bg-muted"
                 >
-                  {completed ? (
-                    <>
-                      <Check size={14} strokeWidth={2.5} /> Completed
-                    </>
-                  ) : (
-                    'Mark completed'
-                  )}
+                  <span className={`task-tick ${done ? 'is-done' : ''}`}>{done && <Check size={12} strokeWidth={3} />}</span>
+                  <span className={`flex-1 text-[15px] font-medium ${done ? 'text-muted-foreground' : 'text-foreground'}`}>{prayer}</span>
+                  {isNow && <span className="text-[13px] font-semibold text-foreground">Now</span>}
+                  {slot && <span className="text-[14px] tabular-nums text-muted-foreground">{format(slot.start, 'HH:mm')}</span>}
                 </button>
-              </motion.div>
+              </li>
             );
           })}
-        </motion.div>
-      </div>
+        </ul>
+      </section>
 
-      {/* Weekly Tracker Grid */}
-      <div className="tendly-card" style={{ padding: '24px' }}>
-        <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-          <Calendar size={18} style={{ color: 'var(--color-text-secondary)' }} /> Weekly history log
-        </h3>
-        
-        <div style={{ overflowX: 'auto' }}>
-          <div style={{ minWidth: 640 }}>
-            {/* Header row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '130px repeat(7, 1fr)', borderBottom: '1px solid var(--color-border)', paddingBottom: 12, fontWeight: 600, fontSize: 13, color: 'var(--color-text-muted)' }}>
-              <div>Prayer</div>
-              {last7Days.map((d) => (
-                <div key={d.toISOString()} style={{ textAlign: 'center' }}>
-                  {format(d, 'EEE')} ({format(d, 'd')})
-                </div>
-              ))}
-            </div>
-
-            {/* Prayer rows */}
-            {Object.values(PrayerName).map((prayer) => {
-              const PrayerIcon = prayerIcons[prayer];
-              return (
-                <div
-                  key={prayer}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '130px repeat(7, 1fr)',
-                    alignItems: 'center',
-                    padding: '14px 0',
-                    borderBottom: '1px solid var(--color-border)',
-                  }}
-                >
-                  <div style={{ fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-                    <PrayerIcon size={15} style={{ color: 'var(--color-accent)' }} />
-                    <span>{prayer}</span>
-                  </div>
-                  {last7Days.map((d) => {
-                    const dateStr = format(d, 'yyyy-MM-dd');
-                    const completed = isPrayerCompleted(prayer, dateStr);
-                    const isToday = dateStr === todayStr;
-
-                    return (
-                      <div key={dateStr} style={{ display: 'flex', justifyContent: 'center' }}>
-                        <button
-                          onClick={() => togglePrayer(prayer, dateStr)}
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: '6px',
-                            border: isToday && !completed ? '1.5px solid var(--primary)' : 'none',
-                            background: completed ? 'var(--color-moss)' : 'var(--color-heat-0)',
-                            cursor: 'pointer',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          title={`${prayer} — ${format(d, 'EEEE, MMM d')}: ${completed ? 'Completed' : 'Not completed'}`}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
+      <section className="tendly-card p-5" aria-labelledby="prayers-week">
+        <div className="flex items-baseline justify-between gap-3 mb-4">
+          <h2 id="prayers-week" className="font-display text-[16px] font-semibold text-foreground">Last 7 days</h2>
+          {streak > 0 && (
+            <span className="text-[13px] text-muted-foreground">
+              All five, {streak === 1 ? '1 day' : `${streak} days in a row`}
+            </span>
+          )}
         </div>
-      </div>
+        <div className="grid grid-cols-[auto_repeat(7,minmax(0,1fr))] gap-1.5 items-center">
+          <span />
+          {week.map((d) => (
+            <span key={d.toISOString()} className="text-center text-[12px] text-muted-foreground tabular-nums">
+              <span className="hidden sm:inline">{format(d, 'EEE')} </span>
+              {format(d, 'd')}
+            </span>
+          ))}
+          {PRAYERS.flatMap((prayer) => [
+            <span key={prayer} className="pr-2 text-[13px] font-medium text-foreground">{prayer}</span>,
+            ...week.map((d) => {
+              const date = format(d, 'yyyy-MM-dd');
+              const done = isPrayerCompleted(prayer, date);
+              return (
+                <button
+                  key={`${prayer}-${date}`}
+                  type="button"
+                  aria-pressed={done}
+                  aria-label={`${prayer}, ${date === today ? 'today' : format(d, 'EEEE d MMMM')}`}
+                  onClick={() => void togglePrayer(prayer, date)}
+                  className={`habit-day ${done ? 'is-done' : ''} ${date === today ? 'is-today' : ''}`}
+                >
+                  {done && <Check size={14} strokeWidth={3} />}
+                </button>
+              );
+            }),
+          ])}
+        </div>
+      </section>
     </div>
   );
 }

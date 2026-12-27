@@ -55,6 +55,7 @@ export default function Modal({
         <div
           role="dialog"
           aria-modal="true"
+          aria-label={typeof title === 'string' ? title : undefined}
           style={{
             position: 'fixed',
             inset: 0,
@@ -96,7 +97,7 @@ export default function Modal({
               margin: 'auto',
               width: '100%',
               maxWidth,
-              maxHeight: 'calc(100vh - 48px)',
+              maxHeight: 'calc(100dvh - 48px)',
               display: 'flex',
               flexDirection: 'column',
               background: 'var(--color-bg-secondary)',
@@ -153,8 +154,10 @@ export default function Modal({
                   aria-label="Close"
                   className="btn btn-ghost btn-icon"
                   style={{
-                    width: 30,
-                    height: 30,
+                    width: 36,
+                    height: 36,
+                    marginTop: -6,
+                    marginRight: -8,
                     color: 'var(--color-text-muted)',
                     marginLeft: 12,
                     flexShrink: 0,

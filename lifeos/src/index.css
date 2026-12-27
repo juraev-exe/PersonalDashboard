@@ -117,7 +117,7 @@
   /* Spacing */
   --spacing-sidebar: 236px;
   --spacing-sidebar-collapsed: 68px;
-  --spacing-topnav: 64px;
+  --spacing-topnav: calc(64px + env(safe-area-inset-top, 0px));
   --spacing-bottomnav: 62px;
 
   /* Radius */
@@ -128,9 +128,9 @@
   --radius-full: 9999px;
 
   /* Typography */
-  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
 
   /* Motion Curves (Emil Kowalski & Apple Fluid Motion) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -154,7 +154,7 @@
   --secondary: #F2EEE4;
   --secondary-foreground: #324034;
   --muted: #F2EEE4;
-  --muted-foreground: #6B756A;
+  --muted-foreground: #586458;
   --accent-foreground: #FAF8F3;
   --destructive: #C84B47;
   --destructive-foreground: #FFFFFF;
@@ -182,10 +182,10 @@
 
   --text-primary-token: #1C251D;
   --text-secondary-token: #525E53;
-  --text-muted-token: #727D71;
+  --text-muted-token: #5C675B;
   --color-text-primary: #1C251D;
   --color-text-secondary: #525E53;
-  --color-text-muted: #727D71;
+  --color-text-muted: #5C675B;
 
   --accent-token: #243E28;
   --accent-hover-token: #1B311F;
@@ -213,7 +213,7 @@
   --color-sidebar-surface: rgba(255, 255, 255, 0.07);
   --color-sidebar-border: rgba(255, 255, 255, 0.09);
   --color-sidebar-text: rgba(244, 246, 241, 0.8);
-  --color-sidebar-muted: rgba(215, 228, 214, 0.5);
+  --color-sidebar-muted: rgba(215, 228, 214, 0.74);
   --color-sidebar-pill: #F7F3EC;
   --color-sidebar-pill-text: #1A311E;
 
@@ -266,7 +266,7 @@
   --secondary: #1D261E;
   --secondary-foreground: #C8D0C4;
   --muted: #1D261E;
-  --muted-foreground: #8C978B;
+  --muted-foreground: #9CA79B;
   --accent-foreground: #142417;
   --destructive: #E06863;
   --destructive-foreground: #1A0E0E;
@@ -294,10 +294,10 @@
 
   --text-primary-token: #F2EFE8;
   --text-secondary-token: #AAB4A8;
-  --text-muted-token: #7E897D;
+  --text-muted-token: #99A498;
   --color-text-primary: #F2EFE8;
   --color-text-secondary: #AAB4A8;
-  --color-text-muted: #7E897D;
+  --color-text-muted: #99A498;
 
   --accent-token: #C2D4A6;
   --accent-hover-token: #CFE0B5;
@@ -325,7 +325,7 @@
   --color-sidebar-surface: rgba(255, 255, 255, 0.06);
   --color-sidebar-border: rgba(255, 255, 255, 0.08);
   --color-sidebar-text: rgba(240, 243, 236, 0.78);
-  --color-sidebar-muted: rgba(210, 224, 208, 0.45);
+  --color-sidebar-muted: rgba(210, 224, 208, 0.7);
   --color-sidebar-pill: #EFECE3;
   --color-sidebar-pill-text: #162A19;
 
@@ -612,9 +612,11 @@ button.btn:active {
   color: var(--primary-foreground);
   box-shadow: 0 1px 2px var(--color-shadow-sm);
 }
-.btn-primary:hover {
-  background: var(--color-accent-hover);
-  box-shadow: 0 2px 6px var(--color-shadow-md);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--color-accent-hover);
+    box-shadow: 0 2px 6px var(--color-shadow-md);
+  }
 }
 
 .btn-secondary {
@@ -622,18 +624,22 @@ button.btn:active {
   color: var(--color-text-primary);
   border: 1px solid var(--color-border);
 }
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-border-light);
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover {
+    background: var(--color-bg-hover);
+    border-color: var(--color-border-light);
+  }
 }
 
 .btn-ghost {
   background: transparent;
   color: var(--color-text-secondary);
 }
-.btn-ghost:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
 }
 
 .btn-danger {
@@ -641,9 +647,11 @@ button.btn:active {
   color: var(--color-danger);
   border: 1px solid var(--color-border);
 }
-.btn-danger:hover {
-  background: var(--color-danger-soft);
-  border-color: var(--color-danger-border);
+@media (hover: hover) and (pointer: fine) {
+  .btn-danger:hover {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger-border);
+  }
 }
 
 .btn-sm {
@@ -919,6 +927,17 @@ select.input {
   transform: translateY(-50%) scaleY(1.2);
 }
 
+/* Small ticks and text links look the same but take a finger-sized tap. */
+.tap-area {
+  position: relative;
+}
+
+.tap-area::after {
+  content: '';
+  position: absolute;
+  inset: -10px -10px;
+}
+
 /* ============================================
    Mobile / Responsive
    ============================================ */
@@ -939,11 +958,15 @@ select.input {
   }
 
   .input,
-  input,
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
   select,
   textarea {
     min-height: 44px;
     font-size: 16px;
+  }
+
+  label:has(> input[type='checkbox']) {
+    min-height: 44px;
   }
 
   textarea.input {
@@ -958,7 +981,7 @@ select.input {
   .modal-content {
     width: 100%;
     max-width: 100%;
-    max-height: 88vh;
+    max-height: 88dvh;
     margin: 0 !important;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
@@ -978,8 +1001,8 @@ select.input {
     grid-template-columns: 1fr !important;
   }
 
-  main [style*="display: flex"],
-  main [style*="display:flex"] {
+  /* Only rows. A wrapping column with a fixed height would continue next to itself. */
+  main [style*="display: flex"]:not([style*="flex-direction: column"]) {
     flex-wrap: wrap;
   }
 
@@ -996,11 +1019,6 @@ select.input {
     min-width: 0;
   }
 
-  main table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
 }
 
 @media (max-width: 400px) {
@@ -1028,5 +1046,108 @@ select.input {
   .bento-card:hover,
   .tendly-card:hover {
     transform: none !important;
+  }
+}
+
+/* ============================================
+   Touch: what a web page needs to behave like an app
+   ============================================ */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+.modal-body,
+.custom-scrollbar,
+[role='dialog'] {
+  overscroll-behavior: contain;
+}
+
+button,
+a,
+label,
+summary,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button,
+summary,
+[role='button'] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--primary);
+}
+
+/* ============================================
+   Habits and tasks: the marks you tap
+   ============================================ */
+.habit-day {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms var(--ease-out);
+}
+
+.habit-day.is-today {
+  border-color: var(--color-accent);
+}
+
+.habit-day.is-done {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.habit-day:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.habit-day:disabled {
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.task-tick {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.task-tick.is-done {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .habit-day:hover:not(:disabled, .is-done) {
+    background: var(--color-bg-hover);
+  }
+
+  button:hover > .task-tick:not(.is-done) {
+    border-color: var(--color-accent);
+    background: var(--color-bg-hover);
   }
 }
