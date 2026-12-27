@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { useSettingsStore } from '../stores/settingsStore';
 import type { CalendarEvent } from '../types';
 
@@ -26,25 +26,32 @@ export function mapGoogleEvent(item: any): CalendarEvent | null {
   const startsAt = item.start?.dateTime ? new Date(item.start.dateTime) : null;
   const date = startsAt ? format(startsAt, 'yyyy-MM-dd') : item.start?.date;
   if (!date) return null;
+  const endsAt = item.end?.dateTime ? new Date(item.end.dateTime) : null;
+  // Google gives the day after the last one as the end of an all-day event. An event until midnight has no part on the next day either.
+  const lastDay = endsAt
+    ? format(new Date(endsAt.getTime() - 1), 'yyyy-MM-dd')
+    : item.end?.date && format(subDays(parseISO(item.end.date), 1), 'yyyy-MM-dd');
   return {
     id: `google-${item.id}`,
     title: item.summary || 'Untitled event',
     description: item.description || '',
     date,
+    endDate: lastDay > date ? lastDay : undefined,
     startTime: startsAt ? format(startsAt, 'HH:mm') : undefined,
-    endTime: item.end?.dateTime ? format(new Date(item.end.dateTime), 'HH:mm') : undefined,
+    endTime: endsAt ? format(endsAt, 'HH:mm') : undefined,
     type: 'event',
     color: '#486640',
   };
 }
 
 /**
- * Fetch upcoming events from primary calendar
+ * Fetch upcoming events from primary calendar, up to timeMax when given
  */
-export const getUpcomingEvents = async (timeMin = new Date().toISOString(), maxResults = 10) => {
+export const getUpcomingEvents = async (timeMin = new Date().toISOString(), maxResults = 10, timeMax?: string) => {
   try {
     const url = new URL(`${GOOGLE_CALENDAR_API}/calendars/primary/events`);
     url.searchParams.append('timeMin', timeMin);
+    if (timeMax) url.searchParams.append('timeMax', timeMax);
     url.searchParams.append('maxResults', maxResults.toString());
     url.searchParams.append('singleEvents', 'true');
     url.searchParams.append('orderBy', 'startTime');

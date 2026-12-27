@@ -13,7 +13,8 @@ import type {
   CalendarEvent,
   Achievement,
   JournalEntry,
-  Goal
+  Goal,
+  DayEntry
 } from '../types';
 
 // --- Task Mappers ---
@@ -268,6 +269,42 @@ export function mapJournalToDB(entry: JournalEntry, userId: string): any {
     tags: entry.tags,
     created_at: entry.createdAt,
     updated_at: entry.updatedAt,
+  };
+}
+
+// --- My Day Mappers ---
+export function mapDayEntryFromDB(row: any): DayEntry {
+  return {
+    id: row.id,
+    kind: row.kind,
+    date: row.date,
+    amount: row.amount,
+    title: row.title,
+    startTime: row.start_time || undefined,
+    endTime: row.end_time || undefined,
+    done: row.done,
+    // Written the same way as on the device, because versions are compared as text.
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    deleted: row.deleted || undefined,
+    synced: true,
+  };
+}
+
+export function mapDayEntryToDB(entry: DayEntry, userId: string): any {
+  return {
+    id: entry.id,
+    user_id: userId,
+    kind: entry.kind,
+    date: entry.date,
+    amount: entry.amount,
+    title: entry.title,
+    start_time: entry.startTime || null,
+    end_time: entry.endTime || null,
+    done: entry.done,
+    created_at: entry.createdAt,
+    updated_at: entry.updatedAt,
+    deleted: Boolean(entry.deleted),
   };
 }
 

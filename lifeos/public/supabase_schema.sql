@@ -323,8 +323,29 @@ CREATE TABLE IF NOT EXISTS public.stripe_events (
     data JSONB
 );
 
+-- ==========================================
+-- 21. My Day Table (water, food, sleep, exercise, daily plan)
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.day_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    date DATE NOT NULL,
+    amount INTEGER DEFAULT 0 NOT NULL, -- ml of water, kcal of food, minutes of sleep or exercise
+    title TEXT DEFAULT ''::text NOT NULL,
+    start_time TEXT, -- 'HH:mm' on the user's clock
+    end_time TEXT,
+    done BOOLEAN DEFAULT false NOT NULL,
+    deleted BOOLEAN DEFAULT false NOT NULL, -- kept so other devices learn about the removal
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT check_day_entry_kind CHECK (kind IN ('water', 'food', 'sleep', 'exercise', 'plan')),
+    CONSTRAINT day_entry_amount_non_negative CHECK (amount >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_day_entries_user ON public.day_entries(user_id, date);
+
 -- ==============================================================
--- 21. Row Level Security (RLS) Policies
+-- 22. Row Level Security (RLS) Policies
 -- ==============================================================
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
@@ -346,6 +367,7 @@ ALTER TABLE public.bad_habit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.screentime_logs ENABLE ROW LEVEL SECURITY;
 -- No policy for this one: only the webhook (service_role) may use it.
 ALTER TABLE public.stripe_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.day_entries ENABLE ROW LEVEL SECURITY;
 
 -- Policies
 CREATE POLICY "Users read own profile" ON public.users FOR SELECT USING (auth.uid() = id);
@@ -371,9 +393,10 @@ CREATE POLICY "Users manage own transactions" ON public.transactions FOR ALL USI
 CREATE POLICY "Users manage own bad habits" ON public.bad_habits FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "Users manage own bad habit logs" ON public.bad_habit_logs FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "Users manage own screentime logs" ON public.screentime_logs FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users manage own day entries" ON public.day_entries FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- ==============================================================
--- 22. Seed Achievements
+-- 23. Seed Achievements
 -- ==============================================================
 INSERT INTO public.achievements (id, title, description, icon, xp_reward, condition) VALUES
 ('first_pomodoro', 'First Focus', 'Complete your first Pomodoro session', '🎯', 50, 'pomodoros >= 1'),

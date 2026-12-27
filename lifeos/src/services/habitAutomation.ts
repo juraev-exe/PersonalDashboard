@@ -3,6 +3,7 @@
 // ============================================
 
 import type {
+  DayEntry,
   HabitAutomation,
   HabitAutoSource,
   JournalEntry,
@@ -12,6 +13,7 @@ import type {
 } from '../types';
 import type { CodeforcesActivityData, GitHubActivityData } from './developerActivity';
 import { toLocalDateKey } from '../utils/activityDates';
+import { GLASS_ML, sumOf } from './dayLog';
 
 export const AUTO_SOURCES: {
   id: HabitAutoSource;
@@ -24,6 +26,9 @@ export const AUTO_SOURCES: {
   { id: 'tasks_completed', label: 'Tasks completed', unit: 'tasks done', defaultThreshold: 3 },
   { id: 'prayers_completed', label: 'Prayers completed', unit: 'prayers', defaultThreshold: 5 },
   { id: 'journal_entry', label: 'Journal entry written', unit: null, defaultThreshold: 1 },
+  { id: 'water_glasses', label: 'Water', unit: 'glasses of water', defaultThreshold: 8 },
+  { id: 'exercise_minutes', label: 'Exercise', unit: 'minutes of exercise', defaultThreshold: 30 },
+  { id: 'sleep_hours', label: 'Sleep', unit: 'hours of sleep', defaultThreshold: 8 },
   { id: 'github_contributions', label: 'GitHub contributions', unit: 'contributions', defaultThreshold: 1 },
   { id: 'codeforces_solved', label: 'Codeforces problems solved', unit: 'problems solved', defaultThreshold: 1 },
 ];
@@ -33,6 +38,7 @@ export interface ActivitySnapshot {
   tasks: Task[];
   prayerLogs: PrayerLog[];
   journalEntries: JournalEntry[];
+  dayEntries: DayEntry[];
   github: GitHubActivityData | null;
   codeforces: CodeforcesActivityData | null;
 }
@@ -57,6 +63,12 @@ export function measureActivity(rule: HabitAutomation, date: string, data: Activ
       return data.journalEntries.filter(
         (e) => e.date === date && e.content.trim() && !isAutoJournalText(e.content)
       ).length;
+    case 'water_glasses':
+      return sumOf(data.dayEntries, 'water', date) / GLASS_ML;
+    case 'exercise_minutes':
+      return sumOf(data.dayEntries, 'exercise', date);
+    case 'sleep_hours':
+      return sumOf(data.dayEntries, 'sleep', date) / 60;
     case 'github_contributions':
       return data.github?.days.find((d) => d.date === date)?.count ?? 0;
     case 'codeforces_solved':

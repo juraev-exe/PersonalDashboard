@@ -19,6 +19,7 @@ import './index.css';
 // Lazy-loaded pages — each gets its own chunk for faster initial load
 const PomodoroPage = React.lazy(() => import('./pages/PomodoroPage'));
 const TasksPage = React.lazy(() => import('./pages/TasksPage'));
+const MyDayPage = React.lazy(() => import('./pages/MyDayPage'));
 const HabitsPage = React.lazy(() => import('./pages/HabitsPage'));
 const PrayersPage = React.lazy(() => import('./pages/PrayersPage'));
 const ProjectsPage = React.lazy(() => import('./pages/ProjectsPage'));
@@ -140,6 +141,7 @@ function App() {
             <Route path="/pomodoro" element={<Suspense fallback={<PageSpinner />}><PomodoroPage /></Suspense>} />
             <Route path="/focus" element={<Suspense fallback={<PageSpinner />}><FocusPage /></Suspense>} />
             <Route path="/tasks" element={<Suspense fallback={<PageSpinner />}><TasksPage /></Suspense>} />
+            <Route path="/day" element={<Suspense fallback={<PageSpinner />}><MyDayPage /></Suspense>} />
             <Route path="/habits" element={<Suspense fallback={<PageSpinner />}><HabitsPage /></Suspense>} />
             <Route path="/prayers" element={<Suspense fallback={<PageSpinner />}><PrayersPage /></Suspense>} />
             <Route path="/projects" element={<Suspense fallback={<PageSpinner />}><ProjectsPage /></Suspense>} />
