@@ -58,7 +58,8 @@ export function exportAllData(): string {
   const data: Record<string, unknown> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && key.startsWith(STORAGE_PREFIX)) {
+    // The sync code opens the data on every device, so it never goes into a file.
+    if (key && key.startsWith(STORAGE_PREFIX) && !key.startsWith(`${STORAGE_PREFIX}sync_`)) {
       const collectionName = key.replace(STORAGE_PREFIX, '');
       try {
         data[collectionName] = JSON.parse(localStorage.getItem(key) || '[]');
@@ -74,7 +75,10 @@ export function importAllData(jsonString: string): boolean {
   try {
     const data = JSON.parse(jsonString) as Record<string, unknown>;
     Object.entries(data).forEach(([collection, items]) => {
-      localStorage.setItem(getKey(collection), JSON.stringify(items));
+      if (collection.startsWith('sync_')) return;
+      // The scratchpad is plain text, not JSON.
+      const plain = collection === 'dashboard_scratchpad_v1';
+      localStorage.setItem(getKey(collection), plain ? String(items) : JSON.stringify(items));
     });
     return true;
   } catch {

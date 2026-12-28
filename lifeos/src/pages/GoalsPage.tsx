@@ -5,6 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { useGoalStore } from '../stores/goalStore';
 import type { Goal } from '../types';
+import { deleteWithUndo } from '../services/deleteWithUndo';
 import { Target, Plus, Trophy, Clock, Trash2, Edit3, CheckCircle, ChevronRight, TrendingUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
@@ -82,10 +83,10 @@ export default function GoalsPage() {
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Life goals</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Track your long-term objectives and vision.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>What you're working towards.</p>
         </div>
         <button onClick={handleOpenAdd} className="btn btn-primary">
           <Plus size={14} /> Add goal
@@ -121,12 +122,12 @@ export default function GoalsPage() {
                   </div>
                   <div>
                     <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{goal.title}</h3>
-                    <span className="badge" style={{ fontSize: 10 }}>{goal.category}</span>
+                    <span className="badge" style={{ fontSize: 11 }}>{goal.category}</span>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
-                  <button onClick={() => handleOpenEdit(goal)} className="btn btn-icon btn-ghost btn-sm"><Edit3 size={14} /></button>
-                  <button onClick={() => deleteGoal(goal.id)} className="btn btn-icon btn-ghost btn-sm" style={{ color: 'var(--color-danger)' }}><Trash2 size={14} /></button>
+                  <button onClick={() => handleOpenEdit(goal)} aria-label={`Edit ${goal.title}`} className="btn btn-icon btn-ghost btn-sm"><Edit3 size={14} /></button>
+                  <button aria-label={`Delete ${goal.title}`} onClick={() => void deleteWithUndo({ collection: 'goals', item: goal, name: goal.title, remove: deleteGoal, reload: loadGoals })} className="btn btn-icon btn-ghost btn-sm" style={{ color: 'var(--color-danger)' }}><Trash2 size={14} /></button>
                 </div>
               </div>
 
@@ -148,7 +149,7 @@ export default function GoalsPage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
                   <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <Clock size={12} /> {goal.deadline ? `Deadline: ${format(new Date(goal.deadline), 'MMM d, yyyy')}` : 'No deadline'}
+                    <Clock size={12} /> {goal.deadline ? `Due ${format(new Date(goal.deadline), 'd MMM yyyy')}` : 'No deadline'}
                   </span>
                   <span className="font-display tabular-nums" style={{ fontSize: 18, fontWeight: 600, color: isCompleted ? 'var(--color-moss)' : 'var(--color-text-primary)' }}>
                     {progress}%
@@ -187,10 +188,10 @@ export default function GoalsPage() {
       >
         <form id="goal-form" onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+            <label htmlFor="goals-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
               Goal Title
             </label>
-            <input
+            <input id="goals-page-field-1"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -200,10 +201,10 @@ export default function GoalsPage() {
             />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+            <label htmlFor="goals-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
               Description
             </label>
-            <textarea
+            <textarea id="goals-page-field-2"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="input"
@@ -213,10 +214,10 @@ export default function GoalsPage() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+              <label htmlFor="goals-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
                 Target Value
               </label>
-              <input
+              <input id="goals-page-field-3"
                 type="number"
                 value={targetValue}
                 onChange={(e) => setTargetValue(Number(e.target.value))}
@@ -225,10 +226,10 @@ export default function GoalsPage() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+              <label htmlFor="goals-page-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
                 Current Value
               </label>
-              <input
+              <input id="goals-page-field-4"
                 type="number"
                 value={currentValue}
                 onChange={(e) => setCurrentValue(Number(e.target.value))}
@@ -239,10 +240,10 @@ export default function GoalsPage() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+              <label htmlFor="goals-page-field-5" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
                 Unit
               </label>
-              <input
+              <input id="goals-page-field-5"
                 type="text"
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
@@ -251,10 +252,10 @@ export default function GoalsPage() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+              <label htmlFor="goals-page-field-6" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
                 Category
               </label>
-              <select value={category} onChange={(e) => setCategory(e.target.value)} className="input">
+              <select id="goals-page-field-6" value={category} onChange={(e) => setCategory(e.target.value)} className="input">
                 <option>Personal</option>
                 <option>Study</option>
                 <option>Health</option>
@@ -264,10 +265,10 @@ export default function GoalsPage() {
             </div>
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+            <label htmlFor="goals-page-field-7" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
               Deadline (Optional)
             </label>
-            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input" />
+            <input id="goals-page-field-7" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input" />
           </div>
         </form>
       </Modal>

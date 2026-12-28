@@ -45,7 +45,7 @@ export default function MainLayout() {
   const mainPadding = hideNavigation ? 0 : isMobile ? '16px' : '20px 32px 40px';
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--color-bg-primary)' }}>
+    <div style={{ display: 'flex', minHeight: '100dvh', background: 'var(--color-bg-primary)' }}>
       {!hideNavigation && !isMobile && <Sidebar />}
       <IntegrationsModal
         isOpen={integrationsModalOpen}
@@ -65,7 +65,7 @@ export default function MainLayout() {
           style={{
             marginTop: hideNavigation ? 0 : 'var(--spacing-topnav)',
             padding: mainPadding,
-            minHeight: hideNavigation ? '100vh' : 'calc(100vh - var(--spacing-topnav))',
+            minHeight: hideNavigation ? '100dvh' : 'calc(100dvh - var(--spacing-topnav))',
           }}
         >
           <AnimatePresence mode="wait">

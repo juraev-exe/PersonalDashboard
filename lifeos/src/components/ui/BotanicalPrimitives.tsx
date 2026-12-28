@@ -98,7 +98,7 @@ export function PillTabs<T extends string>({
   return (
     <div
       role="tablist"
-      className="inline-flex items-center gap-1 p-1 rounded-full border border-border bg-card shadow-[var(--shadow-card)]"
+      className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] items-center gap-1 p-1 rounded-full border border-border bg-card shadow-[var(--shadow-card)]"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeId;
@@ -108,7 +108,7 @@ export function PillTabs<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`relative z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-medium cursor-pointer select-none transition-colors duration-150 active:scale-[0.97] ${
+            className={`relative z-10 inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-4 max-md:px-3.5 max-md:min-h-[40px] py-1.5 rounded-full text-[13px] font-medium cursor-pointer select-none transition-colors duration-150 active:scale-[0.97] ${
               isActive
                 ? 'text-[var(--primary-foreground)]'
                 : 'text-muted-foreground hover:text-foreground'

@@ -1,18 +1,42 @@
 import React, { useState, useMemo } from 'react';
 import { useTaskStore } from '../stores/taskStore';
 import { TaskStatus, TaskPriority, TaskCategory, type Task } from '../types';
-import { Plus, List, Kanban, Search, Filter, ArrowUpDown, Calendar, Trash2, Edit3, CheckCircle, Clock, AlertTriangle, RefreshCw, Mic, MicOff, Plug } from 'lucide-react';
+import { Plus, Search, Calendar, Trash2, Edit3, Check, X, Mic, MicOff, Plug } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
+import { toLocalDateKey } from '../utils/activityDates';
+import { deleteWithUndo } from '../services/deleteWithUndo';
+import { useToastStore } from '../stores/toastStore';
 import NotionSyncButton from '../components/NotionSyncButton';
 import MicrosoftTodoSyncButton from '../components/MicrosoftTodoSyncButton';
 import QuickTaskInput from '../components/QuickTaskInput';
 import UnsavedTasksNotice from '../components/UnsavedTasksNotice';
 import { parseQuickTask, toTaskData } from '../services/quickTask';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useNotionReady } from '../stores/notionConnectionStore';
 import { useSpeechInput } from '../hooks/useSpeechInput';
 import { useCreateRequest } from '../hooks/useCreateRequest';
 import { PillTabs } from '../components/ui/BotanicalPrimitives';
+
+/** When a task is due, in words. Null when it has no usable date. */
+function dueLabel(task: Task): { text: string; late: boolean } | null {
+  const key = toLocalDateKey(task.dueDate);
+  if (!key) return null;
+  const now = new Date();
+  const today = toLocalDateKey(now)!;
+  const text =
+    key === today
+      ? 'Today'
+      : key === toLocalDateKey(addDays(now, 1))
+        ? 'Tomorrow'
+        : key === toLocalDateKey(addDays(now, -1))
+          ? 'Yesterday'
+          : format(parseISO(key), key.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy');
+  return { text, late: key < today && task.status !== TaskStatus.COMPLETED };
+}
+
+const showProblem = (message: string) =>
+  useToastStore.getState().show({ id: `task-problem-${Date.now()}`, message, warning: true });
 
 export default function TasksPage() {
   const tasks = useTaskStore((s) => s.tasks);
@@ -23,12 +47,16 @@ export default function TasksPage() {
   const syncFromNotion = useTaskStore((s) => s.syncFromNotion);
   const syncFromMicrosoftTodo = useTaskStore((s) => s.syncFromMicrosoftTodo);
   const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
+  const notionReady = useNotionReady();
+  const microsoftReady = useSettingsStore((s) => Boolean(s.microsoftAccessToken));
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = [categoryFilter, priorityFilter, statusFilter].filter((f) => f !== 'all').length;
   const [sortBy, setSortBy] = useState<'dueDate' | 'priority' | 'createdAt'>('dueDate');
 
   // Modal states
@@ -116,7 +144,8 @@ export default function TasksPage() {
       setIsModalOpen(false);
       resetForm();
     } catch (err: any) {
-      alert(`Failed to save task: ${err.message || err}`);
+      console.error('Could not save the task:', err);
+      showProblem('The task was not saved. Try again.');
     }
   };
 
@@ -139,7 +168,8 @@ export default function TasksPage() {
           await updateTask(taskId, { status });
         }
       } catch (err: any) {
-        alert(`Failed to update task status: ${err.message || err}`);
+        console.error('Could not move the task:', err);
+        showProblem('The task was not moved. Try again.');
       }
     }
   };
@@ -148,16 +178,35 @@ export default function TasksPage() {
     try {
       await completeTask(id);
     } catch (err: any) {
-      alert(`Failed to complete task: ${err.message || err}`);
+      console.error('Could not mark the task done:', err);
+      showProblem('The task was not marked done. Try again.');
     }
   };
 
-  const handleDeleteTask = async (id: string) => {
+  const toggleDone = async (task: Task) => {
+    if (task.status !== TaskStatus.COMPLETED) return handleCompleteTask(task.id);
     try {
-      await deleteTask(id);
-    } catch (err: any) {
-      alert(`Failed to delete task: ${err.message || err}`);
+      await updateTask(task.id, { status: TaskStatus.TODO });
+    } catch (err) {
+      console.error('Could not reopen the task:', err);
+      showProblem('The task was not changed. Try again.');
     }
+  };
+
+  const handleDeleteTask = (task: Task) =>
+    deleteWithUndo({
+      collection: 'tasks',
+      item: task,
+      name: task.title,
+      remove: deleteTask,
+      reload: useTaskStore.getState().loadTasks,
+    });
+
+  const clearFilters = () => {
+    setSearch('');
+    setCategoryFilter('all');
+    setPriorityFilter('all');
+    setStatusFilter('all');
   };
 
   // Filter & Sort logic
@@ -206,20 +255,21 @@ export default function TasksPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Tasks</h1>
-            <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Organize, schedule, and execute your study and work items.</p>
+            <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Everything you need to do, in one place.</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button
               onClick={openIntegrationsModal}
               className="btn btn-secondary"
               style={{ gap: 6 }}
-              title="Connect Notion & Microsoft To Do"
+              title="Notion and Microsoft To Do"
             >
-              <Plug size={15} /> Connect Integrations
+              <Plug size={15} /> Connect apps
             </button>
-            <NotionSyncButton onSync={syncFromNotion} />
-            <MicrosoftTodoSyncButton onSync={syncFromMicrosoftTodo} />
-            <button onClick={handleOpenAddModal} className="btn btn-primary" style={{ gap: '6px' }}>
+            {notionReady && <NotionSyncButton onSync={syncFromNotion} />}
+            {microsoftReady && <MicrosoftTodoSyncButton onSync={syncFromMicrosoftTodo} />}
+            {/* A phone has this in the top bar already. */}
+            <button onClick={handleOpenAddModal} className="btn btn-primary max-md:hidden!" style={{ gap: '6px' }}>
               <Plus size={16} /> New task
             </button>
           </div>
@@ -240,23 +290,34 @@ export default function TasksPage() {
         
         {/* Filters */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', flexGrow: 1 }}>
-          <div style={{ position: 'relative', minWidth: '200px', flexGrow: 1, maxWidth: '300px' }}>
+          <div className="relative flex-1 md:min-w-[200px] md:max-w-[300px]">
             <Search size={16} style={{ position: 'absolute', left: 12, top: 12, color: 'var(--color-text-muted)' }} />
             <input
               type="text"
-              placeholder="Search tasks..."
+              placeholder="Search tasks"
+              aria-label="Search tasks"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="input"
               style={{ paddingLeft: 36 }}
             />
           </div>
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="btn btn-secondary md:hidden!"
+          >
+            Filter{activeFilters > 0 ? ` (${activeFilters})` : ''}
+          </button>
 
+          <div className={`${filtersOpen ? 'grid grid-cols-2 w-full' : 'hidden'} gap-2.5 md:flex md:w-auto`}>
           <select
+            aria-label="Category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="input"
-            style={{ width: 'auto', minWidth: '130px' }}
+            style={{ minWidth: 0 }}
           >
             <option value="all">All categories</option>
             {Object.values(TaskCategory).map((cat) => (
@@ -265,10 +326,11 @@ export default function TasksPage() {
           </select>
 
           <select
+            aria-label="Priority"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             className="input"
-            style={{ width: 'auto', minWidth: '120px' }}
+            style={{ minWidth: 0 }}
           >
             <option value="all">All priorities</option>
             {Object.values(TaskPriority).map((p) => (
@@ -278,28 +340,31 @@ export default function TasksPage() {
 
           {viewMode === 'list' && (
             <select
+              aria-label="Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="input"
-              style={{ width: 'auto', minWidth: '120px' }}
+              style={{ minWidth: 0 }}
             >
               <option value="all">All statuses</option>
-              <option value="todo">To Do</option>
-              <option value="in_progress">In Progress</option>
+              <option value="todo">To do</option>
+              <option value="in_progress">In progress</option>
               <option value="completed">Completed</option>
             </select>
           )}
 
           <select
+            aria-label="Sort by"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
             className="input"
-            style={{ width: 'auto', minWidth: '120px' }}
+            style={{ minWidth: 0 }}
           >
             <option value="dueDate">Due date</option>
             <option value="priority">Priority</option>
             <option value="createdAt">Date created</option>
           </select>
+          </div>
         </div>
 
         {/* View toggles with gliding PillTabs */}
@@ -308,7 +373,7 @@ export default function TasksPage() {
           onChange={setViewMode}
           tabs={[
             { id: 'list', label: 'List', count: filteredTasks.length },
-            { id: 'kanban', label: 'Kanban' },
+            { id: 'kanban', label: 'Board' },
           ]}
         />
 
@@ -328,138 +393,59 @@ export default function TasksPage() {
           >
             {filteredTasks.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-text-muted)' }}>
-                <Clock size={40} style={{ opacity: 0.3, marginBottom: 12 }} />
-                <p style={{ fontSize: 14, fontWeight: 500 }}>No tasks found matching current filters.</p>
-                <button onClick={handleOpenAddModal} className="btn btn-secondary btn-sm" style={{ marginTop: 12 }}>
-                  Create one now
-                </button>
+                {tasks.length === 0 ? (
+                  <p style={{ fontSize: 14 }}>No tasks yet. Add your first one above.</p>
+                ) : (
+                  <>
+                    <p style={{ fontSize: 14 }}>No tasks match these filters.</p>
+                    <button onClick={clearFilters} className="btn btn-secondary btn-sm" style={{ marginTop: 12 }}>
+                      Show all tasks
+                    </button>
+                  </>
+                )}
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 600 }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-muted)', fontSize: 12, fontWeight: 600 }}>
-                      <th style={{ padding: '12px 16px', width: 40 }}></th>
-                      <th style={{ padding: '12px 16px' }}>Task Description</th>
-                      <th style={{ padding: '12px 16px', width: 140 }}>Category</th>
-                      <th style={{ padding: '12px 16px', width: 100 }}>Priority</th>
-                      <th style={{ padding: '12px 16px', width: 120 }}>Due Date</th>
-                      <th style={{ padding: '12px 16px', width: 100, textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTasks.map((task) => (
-                      <motion.tr
-                        layout
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        key={task.id}
-                        className="transition-colors duration-200"
-                        style={{
-                          borderBottom: '1px solid var(--color-border)',
-                          background: task.status === TaskStatus.COMPLETED ? 'rgba(0, 0, 0, 0.05)' : 'transparent',
-                        }}
+              <ul>
+                {filteredTasks.map((task) => {
+                  const done = task.status === TaskStatus.COMPLETED;
+                  const due = dueLabel(task);
+                  return (
+                    <li key={task.id} className="flex items-start gap-1 border-t border-border first:border-t-0 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void toggleDone(task)}
+                        aria-pressed={done}
+                        aria-label={`Mark "${task.title}" ${done ? 'not done' : 'done'}`}
+                        className="size-11 shrink-0 flex items-center justify-center cursor-pointer"
                       >
-                        <td style={{ padding: '14px 16px' }}>
-                          <button
-                            onClick={async () => {
-                              if (task.status === TaskStatus.COMPLETED) {
-                                await updateTask(task.id, { status: TaskStatus.TODO });
-                              } else {
-                                await handleCompleteTask(task.id);
-                              }
-                            }}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              cursor: 'pointer',
-                              color: task.status === TaskStatus.COMPLETED ? 'var(--color-emerald)' : 'var(--color-text-muted)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              transition: 'transform 0.15s, color 0.15s',
-                            }}
-                            onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.15)'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
-                            title={task.status === TaskStatus.COMPLETED ? 'Mark as todo' : 'Mark completed'}
-                          >
-                            <CheckCircle
-                              size={20}
-                              fill={task.status === TaskStatus.COMPLETED ? 'currentColor' : 'transparent'}
-                              stroke="currentColor"
-                            />
-                          </button>
-                        </td>
-                        <td style={{ padding: '14px 16px' }}>
-                          <div>
-                            <div style={{
-                              fontSize: 14,
-                              fontWeight: 600,
-                              textDecoration: task.status === TaskStatus.COMPLETED ? 'line-through' : 'none',
-                              color: task.status === TaskStatus.COMPLETED ? 'var(--color-text-muted)' : 'var(--color-text-primary)',
-                            }}>
-                              {task.title}
-                              {/* Source badge — shows where this task was synced from */}
-                              {(task as any).notionId && (
-                                <span title="Synced from Notion" style={{
-                                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                  marginLeft: 6, width: 16, height: 16, borderRadius: 4,
-                                  background: 'rgba(163, 113, 247, 0.15)', color: 'var(--color-chart-purple)',
-                                  fontSize: 9, fontWeight: 800, lineHeight: 1, verticalAlign: 'middle',
-                                }}>N</span>
-                              )}
-                              {(task as any).todoId && (
-                                <span title="Synced from Microsoft To Do" style={{
-                                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                  marginLeft: 6, width: 16, height: 16, borderRadius: 4,
-                                  background: 'rgba(56, 189, 248, 0.15)', color: 'var(--color-brand-microsoft-light)',
-                                  fontSize: 9, fontWeight: 800, lineHeight: 1, verticalAlign: 'middle',
-                                }}>M</span>
-                              )}
-                            </div>
-                            {task.description && (
-                              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4 }}>
-                                {task.description}
-                              </div>
-                            )}
-                            {task.recurring && (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--color-accent)', marginTop: 6, fontWeight: 500 }}>
-                                <RefreshCw size={10} /> Recurring ({task.recurringPattern})
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td style={{ padding: '14px 16px' }}>
-                          <span className="badge badge-accent" style={{ fontSize: 11 }}>
-                            {task.category}
-                          </span>
-                        </td>
-                        <td style={{ padding: '14px 16px' }}>
-                          <span className={`badge badge-${getPriorityColor(task.priority)}`} style={{ fontSize: 11, textTransform: 'capitalize' }}>
-                            {task.priority}
-                          </span>
-                        </td>
-                        <td style={{ padding: '14px 16px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: task.dueDate && !isNaN(new Date(task.dueDate).getTime()) && new Date(task.dueDate) < new Date() && task.status !== TaskStatus.COMPLETED ? 'var(--color-rose)' : 'var(--color-text-secondary)' }}>
-                            <Calendar size={14} />
-                            {task.dueDate && !isNaN(new Date(task.dueDate).getTime()) ? format(new Date(task.dueDate), 'MMM d, yyyy') : 'No Date'}
-                          </div>
-                        </td>
-                        <td style={{ padding: '14px 16px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                            <button onClick={() => handleOpenEditModal(task)} className="btn btn-ghost btn-icon btn-sm" title="Edit Task">
-                              <Edit3 size={14} />
-                            </button>
-                            <button onClick={() => handleDeleteTask(task.id)} className="btn btn-ghost btn-icon btn-sm" style={{ color: 'var(--color-rose)' }} title="Delete Task">
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        <span className={`task-tick ${done ? 'is-done' : ''}`}>{done && <Check size={13} strokeWidth={3} />}</span>
+                      </button>
+                      <div className="flex-1 min-w-0 py-2.5">
+                        <p className={`text-[14.5px] font-medium break-words ${done ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{task.title}</p>
+                        {task.description && <p className="text-[13px] text-muted-foreground mt-0.5 break-words line-clamp-2">{task.description}</p>}
+                        <p className="text-[12px] text-muted-foreground mt-1">
+                          {due && <span className={due.late ? 'text-destructive font-medium' : ''}>{due.text} · </span>}
+                          {task.category}
+                          {(task.priority === TaskPriority.URGENT || task.priority === TaskPriority.HIGH) && (
+                            <span className="text-foreground font-medium"> · {task.priority === TaskPriority.URGENT ? 'Urgent' : 'High priority'}</span>
+                          )}
+                          {task.recurring && ` · Repeats ${task.recurringPattern}`}
+                          {task.notionId && ' · Notion'}
+                          {task.todoId && ' · Microsoft To Do'}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0">
+                        <button onClick={() => handleOpenEditModal(task)} className="btn btn-ghost btn-icon" aria-label={`Edit ${task.title}`}>
+                          <Edit3 size={15} />
+                        </button>
+                        <button onClick={() => void handleDeleteTask(task)} className="btn btn-ghost btn-icon" aria-label={`Delete ${task.title}`}>
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </motion.div>
         ) : (
@@ -505,7 +491,7 @@ export default function TasksPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', flexGrow: 1, maxHeight: 600, paddingRight: 2 }}>
                   {col.tasks.length === 0 ? (
                     <div style={{ border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '30px 16px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
-                      Drag tasks here
+                      Nothing here
                     </div>
                   ) : (
                     col.tasks.map((task) => (
@@ -537,10 +523,10 @@ export default function TasksPage() {
                           {task.status !== TaskStatus.COMPLETED && (
                             <button
                               onClick={() => handleCompleteTask(task.id)}
-                              style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted)' }}
-                              title="Mark Complete"
+                              aria-label={`Mark "${task.title}" done`}
+                              className="size-11 -mt-3 -mr-3 shrink-0 flex items-center justify-center cursor-pointer"
                             >
-                              <CheckCircle size={15} />
+                              <span className="task-tick" />
                             </button>
                           )}
                         </div>
@@ -552,25 +538,25 @@ export default function TasksPage() {
                         )}
 
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: 10 }}>
-                          <span className="badge badge-accent" style={{ fontSize: 9 }}>
+                          <span className="badge badge-accent" style={{ fontSize: 11 }}>
                             {task.category}
                           </span>
-                          <span className={`badge badge-${getPriorityColor(task.priority)}`} style={{ fontSize: 9, textTransform: 'capitalize' }}>
+                          <span className={`badge badge-${getPriorityColor(task.priority)}`} style={{ fontSize: 11, textTransform: 'capitalize' }}>
                             {task.priority}
                           </span>
                         </div>
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: 8, marginTop: 4 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 10, color: 'var(--color-text-muted)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 11, color: 'var(--color-text-muted)' }}>
                             <Calendar size={12} />
-                            {task.dueDate && !isNaN(new Date(task.dueDate).getTime()) ? format(new Date(task.dueDate), 'MMM d') : 'No date'}
+                            {dueLabel(task)?.text ?? 'No date'}
                           </div>
                           <div style={{ display: 'flex', gap: '4px' }}>
-                            <button onClick={() => handleOpenEditModal(task)} className="btn btn-ghost btn-icon btn-sm" style={{ width: 22, height: 22 }} title="Edit">
-                              <Edit3 size={11} />
+                            <button onClick={() => handleOpenEditModal(task)} className="btn btn-ghost btn-icon" aria-label={`Edit ${task.title}`}>
+                              <Edit3 size={14} />
                             </button>
-                            <button onClick={() => handleDeleteTask(task.id)} className="btn btn-ghost btn-icon btn-sm" style={{ width: 22, height: 22, color: 'var(--color-rose)' }} title="Delete">
-                              <Trash2 size={11} />
+                            <button onClick={() => void handleDeleteTask(task)} className="btn btn-ghost btn-icon" aria-label={`Delete ${task.title}`}>
+                              <Trash2 size={14} />
                             </button>
                           </div>
                         </div>
@@ -589,14 +575,14 @@ export default function TasksPage() {
         <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>{editingTask ? 'Edit Task' : 'Add New Task'}</h3>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 18 }}>×</button>
+              <h3 style={{ fontSize: 18, fontWeight: 700 }}>{editingTask ? 'Edit task' : 'New task'}</h3>
+              <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close" className="btn btn-ghost btn-icon"><X size={16} /></button>
             </div>
             <form onSubmit={handleSave}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 
                 <div>
-                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+                  <label htmlFor="tasks-page-field-1" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
                     Title
                     {speech.supported && <button
                       type="button"
@@ -623,15 +609,16 @@ export default function TasksPage() {
                       ) : (
                         <>
                           <Mic size={12} />
-                          <span>Voice Input</span>
+                          <span>Speak</span>
                         </>
                       )}
                     </button>}
                   </label>
-                  <input
+                  <input id="tasks-page-field-1"
                     type="text"
                     required
-                    placeholder="Enter task title..."
+                    placeholder="What needs doing?"
+                    aria-label="Title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="input"
@@ -642,9 +629,10 @@ export default function TasksPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Description</label>
-                  <textarea
-                    placeholder="Add optional notes or descriptions..."
+                  <label htmlFor="tasks-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Description</label>
+                  <textarea id="tasks-page-field-2"
+                    placeholder="Optional"
+                    aria-label="Description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     className="input"
@@ -654,8 +642,9 @@ export default function TasksPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
-                    <select
+                    <label htmlFor="tasks-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
+                    <select id="tasks-page-field-3"
+                      aria-label="Category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as TaskCategory)}
                       className="input"
@@ -666,14 +655,15 @@ export default function TasksPage() {
                     </select>
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Priority</label>
-                    <select
+                    <label htmlFor="tasks-page-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Priority</label>
+                    <select id="tasks-page-field-4"
+                      aria-label="Priority"
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as TaskPriority)}
                       className="input"
                     >
                       {Object.values(TaskPriority).map((p) => (
-                        <option key={p} value={p}>{p.toUpperCase()}</option>
+                        <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>
                       ))}
                     </select>
                   </div>
@@ -681,9 +671,10 @@ export default function TasksPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Due Date</label>
-                    <input
+                    <label htmlFor="tasks-page-field-5" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Due date</label>
+                    <input id="tasks-page-field-5"
                       type="date"
+                      aria-label="Due date"
                       value={dueDate}
                       onChange={(e) => setDueDate(e.target.value)}
                       className="input"
@@ -697,15 +688,16 @@ export default function TasksPage() {
                         onChange={(e) => setRecurring(e.target.checked)}
                         style={{ width: 16, height: 16, cursor: 'pointer' }}
                       />
-                      Recurring Task
+                      Repeats
                     </label>
                   </div>
                 </div>
 
                 {recurring && (
                   <div className="animate-fade-in" style={{ background: 'var(--color-bg-tertiary)', padding: '12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Repeat Pattern</label>
-                    <select
+                    <label htmlFor="tasks-page-field-6" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>How often</label>
+                    <select id="tasks-page-field-6"
+                      aria-label="Repeats"
                       value={recurringPattern}
                       onChange={(e) => setRecurringPattern(e.target.value as any)}
                       className="input"
@@ -720,7 +712,7 @@ export default function TasksPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Cancel</button>
-                <button type="submit" className="btn btn-primary">Save Task</button>
+                <button type="submit" className="btn btn-primary">Save</button>
               </div>
             </form>
           </div>

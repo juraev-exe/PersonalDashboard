@@ -7,6 +7,7 @@ import { format, parseISO } from 'date-fns';
 import { Download, Upload } from 'lucide-react';
 import { readCalendarFile } from '../../services/readCalendarFile';
 import { useCalendarStore } from '../../stores/calendarStore';
+import { saveFile } from '../../services/saveFile';
 import { notYetAdded } from '../../utils/calendarEvents';
 
 const count = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
@@ -73,12 +74,8 @@ export default function CalendarFileActions() {
   const exportFile = () =>
     run(async () => {
       const { toCalendarFile } = await import('../../services/calendarFile');
-      const url = URL.createObjectURL(new Blob([toCalendarFile(useCalendarStore.getState().events)], { type: 'text/calendar' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `lifeos-calendar-${format(new Date(), 'yyyy-MM-dd')}.ics`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const name = `lifeos-calendar-${format(new Date(), 'yyyy-MM-dd')}.ics`;
+      await saveFile(name, toCalendarFile(useCalendarStore.getState().events), 'text/calendar');
       return null;
     }, 'The calendar file could not be made.');
 

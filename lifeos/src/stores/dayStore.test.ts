@@ -43,7 +43,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   cloud.rows.clear();
   cloud.state.offline = false;
-  useDayStore.setState({ entries: [], owner: '', syncFailed: false });
+  useDayStore.setState({ entries: [], owner: '', syncFailed: false, saveFailed: false });
   signIn('u1');
   await store().load();
   vi.clearAllMocks();
@@ -58,6 +58,28 @@ it('keeps a guest on this device', async () => {
   expect(amounts()).toEqual([250]);
   expect(saved('guest')).toHaveLength(1);
   expect(cloud.upsert).not.toHaveBeenCalled();
+});
+
+it('says when the browser cannot save, and saves everything once it can', async () => {
+  signIn(null);
+  await store().load();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  // On the prototype: a real browser storage would take a method put on itself for a saved item.
+  const full = vi.spyOn(Object.getPrototypeOf(localStorage) as Storage, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+  drink(250);
+  drink(500);
+  expect(store().saveFailed).toBe(true);
+  expect(amounts()).toEqual([250, 500]);
+  expect(saved('guest')).toHaveLength(0);
+
+  store().saveAgain();
+  expect(store().saveFailed).toBe(true);
+  full.mockRestore();
+  store().saveAgain();
+  expect(store().saveFailed).toBe(false);
+  expect(saved('guest').map((e) => e.amount)).toEqual([250, 500]);
 });
 
 it('saves offline and sends the entries later', async () => {

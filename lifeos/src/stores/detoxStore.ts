@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { useAuthStore } from './authStore';
 import { useGamificationStore } from './gamificationStore';
 import { v4 as uuid } from 'uuid';
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 
 const BAD_HABITS_COLL = 'bad_habits';
 const BAD_HABITS_LOGS_COLL = 'bad_habit_logs';
@@ -43,6 +43,8 @@ interface DetoxState {
   addBadHabit: (name: string, color: string) => Promise<void>;
   deleteBadHabit: (id: string) => Promise<void>;
   toggleBadHabit: (habitId: string, date: string, occurred: boolean) => Promise<void>;
+  /** The day tracking began: when the habit was added, or its earliest log. */
+  getFirstDay: (habitId: string) => string;
   addScreentimeLog: (hours: number, category: string, date: string) => Promise<void>;
   deleteScreentimeLog: (id: string) => Promise<void>;
   getCleanStreak: (habitId: string) => number;
@@ -267,19 +269,25 @@ export const useDetoxStore = create<DetoxState>((set, get) => ({
   },
 
   getCleanStreak: (habitId) => {
-    const { badHabitLogs } = get();
+    const logs = get().badHabitLogs.filter((l) => l.habitId === habitId);
+    const slipped = new Set(logs.filter((l) => l.occurred).map((l) => l.date));
+    const firstDay = get().getFirstDay(habitId);
+    // A day without a log counts as clean, but only from the day tracking began.
+    let day = new Date();
     let streak = 0;
-    const today = new Date();
-    for (let i = 0; i < 365; i++) {
-      const date = format(new Date(today.getTime() - i * 86400000), 'yyyy-MM-dd');
-      const log = badHabitLogs.find((l) => l.habitId === habitId && l.date === date);
-      // Clean day means log is either not logged (assumed clean) or explicitly logged occurred = false
-      if (!log || !log.occurred) {
-        streak++;
-      } else {
-        break;
-      }
+    for (let key = format(day, 'yyyy-MM-dd'); key >= firstDay && !slipped.has(key); key = format(day, 'yyyy-MM-dd')) {
+      streak++;
+      day = subDays(day, 1);
     }
     return streak;
+  },
+
+  getFirstDay: (habitId) => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const created = new Date(get().badHabits.find((h) => h.id === habitId)?.createdAt ?? '');
+    const createdDay = Number.isNaN(created.getTime()) ? today : format(created, 'yyyy-MM-dd');
+    return get()
+      .badHabitLogs.filter((l) => l.habitId === habitId)
+      .reduce((first, l) => (l.date < first ? l.date : first), createdDay);
   },
 }));

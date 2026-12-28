@@ -26,3 +26,6 @@ dev-dist
 *.sw?
 
 .vercel
+
+# Built files the Android and Windows apps are made from
+dist-app

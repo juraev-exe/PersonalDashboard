@@ -151,7 +151,7 @@ export default function AnalyticsPage() {
       <motion.div variants={item} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Insights</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Visualize your performance trends, productivity metrics, and logs.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Your focus time, tasks, habits and prayers over time.</p>
         </div>
 
         {/* Time selector */}

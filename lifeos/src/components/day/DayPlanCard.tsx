@@ -185,7 +185,7 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
                     aria-checked={item.done}
                     aria-label={item.title}
                     onClick={() => void toggle(item)}
-                    className="size-6 shrink-0 rounded-full flex items-center justify-center cursor-pointer"
+                    className="tap-area size-6 shrink-0 rounded-full flex items-center justify-center cursor-pointer"
                     style={{
                       border: `1.5px solid ${item.done ? 'var(--primary)' : 'var(--color-text-muted)'}`,
                       background: item.done ? 'var(--primary)' : 'transparent',

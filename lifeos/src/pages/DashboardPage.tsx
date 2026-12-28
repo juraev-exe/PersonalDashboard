@@ -70,6 +70,7 @@ import {
   TaskCategory,
 } from '../types';
 import { useSyncStore } from '../stores/syncStore';
+import { SYNCED_EVENT } from '../stores/deviceSyncStore';
 import { useWeatherStore } from '../stores/weatherStore';
 import { syncConnectedServices } from '../hooks/useAutoSync';
 import { useActivityStreak } from '../hooks/useActivityStreak';
@@ -84,6 +85,7 @@ import { mergeGoogleEvents } from '../utils/calendarEvents';
 import { getDailyQuote } from '../data/quotes';
 import DailyBrief from '../components/DailyBrief';
 import DayPlanCard from '../components/day/DayPlanCard';
+import DaySaveNotice from '../components/day/DaySaveNotice';
 import FoodCard from '../components/day/FoodCard';
 import WaterCard from '../components/day/WaterCard';
 import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
@@ -475,6 +477,11 @@ export default function DashboardPage() {
 
   // Quick Scratchpad
   const [scratchpadText, setScratchpadText] = useState(() => localStorage.getItem(SCRATCHPAD_KEY) || '');
+  useEffect(() => {
+    const read = () => setScratchpadText(localStorage.getItem(SCRATCHPAD_KEY) || '');
+    window.addEventListener(SYNCED_EVENT, read);
+    return () => window.removeEventListener(SYNCED_EVENT, read);
+  }, []);
   const handleScratchpadChange = (text: string) => {
     setScratchpadText(text);
     localStorage.setItem(SCRATCHPAD_KEY, text);
@@ -1135,7 +1142,7 @@ export default function DashboardPage() {
           tabs={[
             { id: 'overview', label: 'Overview' },
             { id: 'plan', label: 'Plan & Focus', count: pendingTasks.length },
-            { id: 'customize', label: 'Customize Grid' },
+            { id: 'customize', label: 'Widgets' },
           ]}
         />
 
@@ -1170,6 +1177,7 @@ export default function DashboardPage() {
             />
 
             {/* ── My Day: water, calories and what is next on the plan ── */}
+            <DaySaveNotice />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <WaterCard date={today} />
               <FoodCard
@@ -1432,7 +1440,7 @@ export default function DashboardPage() {
                   <span className="section-label">Today&apos;s priorities</span>
                   <button
                     onClick={() => navigate('/tasks')}
-                    className="text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    className="-m-2 p-2 text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   >
                     All tasks
                   </button>
@@ -1603,7 +1611,7 @@ export default function DashboardPage() {
                   <span className="section-label">Coming up</span>
                   <button
                     onClick={() => navigate('/calendar')}
-                    className="text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    className="tap-area text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   >
                     Calendar
                   </button>
@@ -1632,7 +1640,7 @@ export default function DashboardPage() {
                               <span className="font-display text-[14px] font-bold text-foreground tabular-nums">
                                 {format(parsed, 'dd')}
                               </span>
-                              <span className="text-[10px] font-medium text-muted-foreground mt-0.5">
+                              <span className="text-[11px] font-medium text-muted-foreground mt-0.5">
                                 {format(parsed, 'MMM')}
                               </span>
                             </div>

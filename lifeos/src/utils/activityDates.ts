@@ -6,11 +6,13 @@ import { addDays, addMonths, addWeeks, format, parseISO, subDays } from 'date-fn
 
 /**
  * The user's calendar day for an instant. Slicing an ISO string gives the UTC
- * day, which is the wrong day for part of every night outside UTC.
+ * day, which is the wrong day for part of every night outside UTC. A value that
+ * is only a day, like a due date, stays that day everywhere.
  */
 export function toLocalDateKey(value: string | number | Date | null | undefined): string | null {
   if (value === null || value === undefined || value === '') return null;
-  const date = value instanceof Date ? value : new Date(value);
+  const dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = dayOnly ? parseISO(value) : new Date(value);
   return Number.isNaN(date.getTime()) ? null : format(date, 'yyyy-MM-dd');
 }
 

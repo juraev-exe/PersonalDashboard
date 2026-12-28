@@ -3,12 +3,13 @@
 // ============================================
 
 import { useSettingsStore } from '../stores/settingsStore';
+import { apiUrl } from './platform';
 
 /**
  * All Microsoft Graph requests go through the Vite/Vercel proxy at /api/microsoft
  * which routes to https://graph.microsoft.com/v1.0
  */
-const MS_GRAPH_BASE = '/api/microsoft';
+const MS_GRAPH_BASE = apiUrl('/api/microsoft');
 
 export interface MicrosoftTodoList {
   id: string;

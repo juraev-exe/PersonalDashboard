@@ -3,10 +3,14 @@ import { addDays, parseISO } from 'date-fns';
 import { getUpcomingEvents, GOOGLE_EXPIRED_MESSAGE, mapGoogleEvent } from '../services/googleCalendarService';
 import { useCalendarStore } from '../stores/calendarStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useSyncStore } from '../stores/syncStore';
 import type { CalendarEvent } from '../types';
 import { useToday } from './useToday';
 
 const MAX_PER_DAY = 250;
+
+const errorText = (message: string) =>
+  message === GOOGLE_EXPIRED_MESSAGE ? message : 'Google Calendar events for this day could not be loaded.';
 
 /**
  * Google events to show for a day. The background refresh keeps only the next
@@ -16,6 +20,7 @@ export function useGoogleDay(date: string): { events: CalendarEvent[]; error: st
   const today = useToday();
   const token = useSettingsStore((s) => s.googleCalendarToken);
   const upcoming = useCalendarStore((s) => s.googleEvents);
+  const refreshError = useSyncStore((s) => s.errors['Google Calendar']);
   const [day, setDay] = useState<{ date: string; events?: CalendarEvent[]; error: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -30,8 +35,7 @@ export function useGoogleDay(date: string): { events: CalendarEvent[]; error: st
         if (current) setDay({ date, events, error: '' });
       })
       .catch((e) => {
-        const expired = e instanceof Error && e.message === GOOGLE_EXPIRED_MESSAGE;
-        if (current) setDay({ date, error: expired ? GOOGLE_EXPIRED_MESSAGE : 'Google Calendar events for this day could not be loaded.' });
+        if (current) setDay({ date, error: errorText(e instanceof Error ? e.message : '') });
       });
     return () => {
       current = false;
@@ -46,6 +50,8 @@ export function useGoogleDay(date: string): { events: CalendarEvent[]; error: st
     return () => window.removeEventListener('online', retry);
   }, [failed]);
 
+  // Today comes from the background refresh, so its error does too.
+  if (date === today) return { events: upcoming, error: token && refreshError ? errorText(refreshError) : '' };
   const shown = day?.date === date ? day : null;
   return { events: shown?.events ?? upcoming, error: shown?.error ?? '' };
 }

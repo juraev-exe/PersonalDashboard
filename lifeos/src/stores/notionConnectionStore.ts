@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { useAuthStore } from './authStore';
 import { useSettingsStore } from './settingsStore';
+import { isInstalledApp } from '../services/platform';
 
 interface NotionConnectionState {
   /** The server holds a Notion key that this person may use. */
@@ -22,6 +23,8 @@ export function serverKeyHeaders(): Record<string, string> {
 export const useNotionConnectionStore = create<NotionConnectionState>((set) => ({
   serverKey: false,
   refresh: async () => {
+    // The server shares its key with the website only. The apps need one of their own.
+    if (isInstalledApp) return;
     const storedKey = useSettingsStore.getState().notionApiKey;
     try {
       const response = await fetch('/api/notion/connection', {

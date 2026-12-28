@@ -28,6 +28,10 @@ interface DayState {
   owner: string;
   /** The account could not be reached, or has no table for this yet. */
   syncFailed: boolean;
+  /** This browser refused to save. The latest entries exist only until the page closes. */
+  saveFailed: boolean;
+  /** Tries to save everything on screen again. */
+  saveAgain: () => void;
   load: () => Promise<void>;
   addEntries: (entries: NewEntry[]) => DayEntry[];
   updateEntry: (id: string, patch: EntryPatch) => void;
@@ -67,12 +71,14 @@ export const useDayStore = create<DayState>((set, get) => {
 
   const commit = (changed: DayEntry[], key = collection()) => {
     const entries = mergeEntries(latest(key), changed);
+    let saveFailed = false;
     try {
       storage.setAll(key, entries);
     } catch (e) {
       console.error('Could not save My Day on this device:', e);
+      saveFailed = true;
     }
-    if (key === collection()) set({ entries, owner: key });
+    if (key === collection()) set({ entries, owner: key, saveFailed });
   };
 
   const pull = async (userId: string, key: string) => {
@@ -132,6 +138,9 @@ export const useDayStore = create<DayState>((set, get) => {
     entries: [],
     owner: '',
     syncFailed: false,
+    saveFailed: false,
+
+    saveAgain: () => commit([]),
 
     load: async () => {
       const key = collection();

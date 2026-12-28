@@ -8,7 +8,20 @@ describe('toLocalDateKey', () => {
     expect(toLocalDateKey(new Date(2026, 11, 22, 0, 30).toISOString())).toBe('2026-12-22');
     expect(toLocalDateKey(new Date(2026, 11, 22, 23, 30).toISOString())).toBe('2026-12-22');
   });
+  it('keeps a value that is only a day, west of UTC too', () => {
+    const zone = process.env.TZ;
+    try {
+      for (const tz of ['America/Los_Angeles', 'UTC', 'Asia/Tashkent']) {
+        process.env.TZ = tz;
+        expect(toLocalDateKey('2026-12-27')).toBe('2026-12-27');
+      }
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
   it('returns null for missing or broken values', () => {
+    expect(toLocalDateKey('2026-13-45')).toBeNull();
     expect(toLocalDateKey(undefined)).toBeNull();
     expect(toLocalDateKey('nonsense')).toBeNull();
   });

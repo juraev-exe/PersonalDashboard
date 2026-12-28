@@ -15,7 +15,8 @@ Most personal-productivity stacks end up as five apps that quietly disagree abou
 ## Try it
 
 - **Live app:** [personal-dashboard-vert-six.vercel.app](https://personal-dashboard-vert-six.vercel.app)
-- No account needed — click **Continue as Guest**. Guest Mode runs on real local persistence (not a demo stub), so everything you do actually sticks around.
+- No account and no sign-in: it opens straight to your dashboard. Everything is saved on the device you use. **Save a backup** in Settings saves a copy you can restore elsewhere.
+- To use the same data on the website, an Android phone and a Windows PC, turn on **Sync** in Settings and enter the code it shows on the other devices (see [Sync between devices](#sync-between-devices)).
 - Installable as a PWA (works offline once cached) and reflows into a mobile bottom-nav layout below tablet width.
 
 ## Modules
@@ -40,7 +41,7 @@ Tasks and Habits also sync two-way with Notion: property mapping is type-based r
 
 ## Why it's built this way
 
-The whole app is designed to be useful with **zero configuration**. Every store reads and writes through a services layer (`storage.ts` / `supabase.ts`) that decides, once, whether to persist to `localStorage` or to Supabase Postgres — so the exact same UI code runs in Guest Mode or against a real backend. Turning on Supabase later is a config flag, not a rewrite.
+The whole app is designed to be useful with **zero configuration**. Every store reads and writes through a services layer (`storage.ts`) that keeps everything in `localStorage`. The stores can also write to Supabase Postgres, but nothing uses that while the app has no accounts.
 
 ```
 Pages (React Router)
@@ -48,7 +49,7 @@ Pages (React Router)
 Zustand stores (state)
    ↓
 Services layer  ──►  localStorage (always available)
-                 ──►  Supabase Postgres + RLS (optional)
+                 ──►  Supabase Postgres + RLS (not used without accounts)
 ```
 
 ## Getting started
@@ -60,7 +61,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` and click **Continue as Guest** — that's it, no setup required.
+Open `http://localhost:5173` — that's it, no setup or sign-in required.
 
 ```bash
 npm run typecheck   # tsc --noEmit
@@ -72,7 +73,7 @@ CI runs typecheck, test, and build on every push to `main` and every pull reques
 
 ### Optional: connect Supabase
 
-Copy `lifeos/.env.example` to `lifeos/.env` and fill in your project's keys to persist data to a real Postgres backend instead of Guest Mode:
+Copy `lifeos/.env.example` to `lifeos/.env` and fill in your project's keys to connect Google Calendar from Settings. Your data stays in the browser either way:
 
 ```bash
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -80,6 +81,40 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
 The schema lives in [`supabase/migrations`](supabase/migrations) — see [`supabase/README.md`](supabase/README.md) for setup options.
+
+### Sync between devices
+
+Sync needs a Supabase project with [`20261227120000_device_sync.sql`](supabase/migrations/20261227120000_device_sync.sql) and then [`20261227180000_device_sync_limits.sql`](supabase/migrations/20261227180000_device_sync_limits.sql) applied. One device makes a 26-character code, and the others enter it. The data is encrypted on the device with a key made from that code, so the server only stores unreadable text. Anyone with the code can read and change the data, and a lost code cannot be recovered. When two devices change the same item, the latest change wins.
+
+Anyone who opens the website can start a code of their own, and the server has room for only 10. Once your devices are linked, close it to new codes in the Supabase SQL Editor. Your devices keep syncing, and others can still join with your code:
+
+```sql
+UPDATE public.lifeos_sync_setup SET accepts_new = FALSE;
+```
+
+### Android app
+
+Built with [Capacitor](https://capacitorjs.com). Needs JDK 21 and the Android SDK (`JAVA_HOME` and `ANDROID_HOME`).
+
+```bash
+npm run build:app        # the pages, into dist-app
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+The file to install is `lifeos/android/app/build/outputs/apk/debug/app-debug.apk`. It is signed with a debug key, which is fine for your own phone but not for Google Play.
+
+### Windows app
+
+Built with [Tauri](https://tauri.app). Needs [Rust](https://rustup.rs).
+
+```bash
+npm run windows
+```
+
+The installer is written to `lifeos/src-tauri/target/release/bundle/nsis`. It is not signed, so Windows may show a warning the first time.
+
+Both apps carry the pages inside them and work offline. After changing the code, build and install them again. Google sign-in works only on the website.
 
 ### Run with Docker instead
 
@@ -95,6 +130,7 @@ Serves the dev server on `http://localhost:5173` (see [`Dockerfile`](lifeos/Dock
 - **Backend** — Supabase (Postgres · Auth · Row-Level Security)
 - **Integrations** — Google Calendar & Sheets OAuth · Notion API (two-way sync) · Spotify
 - **Testing** — Vitest · Testing Library · GitHub Actions CI
+- **Apps** — Capacitor (Android) · Tauri (Windows)
 - **Deploy** — Vercel (serverless) or Docker + nginx
 
 ## Project structure

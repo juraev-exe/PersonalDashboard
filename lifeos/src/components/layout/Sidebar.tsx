@@ -8,12 +8,10 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { format, getDaysInMonth } from 'date-fns';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useNotionReady } from '../../stores/notionConnectionStore';
-import { useAuthStore } from '../../stores/authStore';
 import { useTaskStore } from '../../stores/taskStore';
 import { useHabitStore } from '../../stores/habitStore';
-import { useProStore } from '../../stores/proStore';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, LogOut, Pin, Plug, Zap, Leaf } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pin, Plug, Leaf } from 'lucide-react';
 import { useToday } from '../../hooks/useToday';
 import { navGroups } from './navConfig';
 
@@ -45,10 +43,6 @@ export default function Sidebar() {
     [habits, habitLogs, today]
   );
 
-  const user = useAuthStore((s) => s.user);
-  const isGuest = useAuthStore((s) => s.isGuest);
-  const signOut = useAuthStore((s) => s.signOut);
-  const isPro = useProStore((s) => s.isPro());
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -57,18 +51,6 @@ export default function Sidebar() {
   const daysInMonth = getDaysInMonth(now);
   const daysLeft = Math.max(0, daysInMonth - dayOfMonth);
   const monthLabel = format(now, 'MMMM yyyy');
-
-  const displayName = isGuest ? 'Guest User' : user?.name || 'Personal OS';
-  const initials = useMemo(() => {
-    const parts = displayName.trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return displayName.slice(0, 2).toUpperCase() || 'LO';
-  }, [displayName]);
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate('/');
-  };
 
   const hasActiveIntegrations = Boolean(notionReady || microsoftAccessToken);
 
@@ -160,25 +142,6 @@ export default function Sidebar() {
                   >
                     LifeOS
                   </span>
-                  {isPro && (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 3,
-                        fontSize: 9.5,
-                        fontWeight: 600,
-                        padding: '1px 6px',
-                        borderRadius: 6,
-                        background: 'rgba(194, 212, 166, 0.16)',
-                        border: '1px solid rgba(194, 212, 166, 0.28)',
-                        color: 'var(--color-evergreen-muted)',
-                      }}
-                    >
-                      <Zap size={8} />
-                      Pro
-                    </span>
-                  )}
                 </div>
                 <div
                   style={{
@@ -413,37 +376,6 @@ export default function Sidebar() {
             </div>
           ))}
 
-          {/* Subtle Upgrade CTA for free non-guest users */}
-          {!isPro && !collapsed && !isGuest && (
-            <button
-              onClick={() => navigate('/pricing')}
-              style={{
-                marginTop: 4,
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: 12,
-                border: '1px solid rgba(194, 212, 166, 0.28)',
-                background: 'rgba(194, 212, 166, 0.1)',
-                color: 'var(--color-evergreen-active)',
-                fontSize: 12.5,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 7,
-                transition: 'background-color 150ms ease, transform 120ms ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(194, 212, 166, 0.18)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(194, 212, 166, 0.1)';
-              }}
-            >
-              <Zap size={13} />
-              Upgrade to Pro
-            </button>
-          )}
         </nav>
 
         {/* Bottom User Profile Pill Card (Matches Tendly bottom-left user card) */}
@@ -484,7 +416,7 @@ export default function Sidebar() {
                     letterSpacing: '-0.01em',
                   }}
                 >
-                  {initials}
+                  <Leaf size={14} aria-hidden="true" />
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div
@@ -498,7 +430,7 @@ export default function Sidebar() {
                       lineHeight: 1.2,
                     }}
                   >
-                    {displayName}
+                    My LifeOS
                   </div>
                   <div
                     className="tabular-nums"
@@ -534,23 +466,6 @@ export default function Sidebar() {
                     size={13}
                     style={{ transform: sidebarAutoHide ? 'rotate(0deg)' : 'rotate(45deg)' }}
                   />
-                </button>
-                <button
-                  onClick={handleLogout}
-                  title="Sign out"
-                  aria-label="Sign out"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'rgba(235, 242, 232, 0.55)',
-                    cursor: 'pointer',
-                    padding: 5,
-                    borderRadius: 6,
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  <LogOut size={13} />
                 </button>
               </div>
             </div>

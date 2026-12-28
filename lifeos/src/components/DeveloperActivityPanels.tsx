@@ -101,7 +101,7 @@ export default function DeveloperActivityPanels() {
         <button
           type="button"
           onClick={() => navigate('/settings')}
-          className="text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+          className="tap-area text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
         >
           Configure handles
         </button>

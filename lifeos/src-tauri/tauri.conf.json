@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LifeOS",
+  "version": "1.0.0",
+  "identifier": "com.lifeos.dashboard",
+  "build": {
+    "frontendDist": "../dist-app",
+    "beforeBuildCommand": "npm run build:app"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "LifeOS",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 380,
+        "minHeight": 560,
+        "backgroundColor": "#F6F4EE",
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' data: blob:",
+        "worker-src": "'self' blob:",
+        "frame-src": "https://open.spotify.com",
+        "connect-src": "'self' ipc: http://ipc.localhost https://*.supabase.co wss://*.supabase.co https://personal-dashboard-vert-six.vercel.app https://www.googleapis.com https://sheets.googleapis.com https://api.github.com https://github-contributions-api.jogruber.de https://codeforces.com https://api.open-meteo.com https://geocoding-api.open-meteo.com",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'self'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

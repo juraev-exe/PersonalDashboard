@@ -3,6 +3,7 @@ import { addDays, format, parseISO } from 'date-fns';
 import { ChevronLeft, ChevronRight, Target } from 'lucide-react';
 import DayGoalsDialog from '../components/day/DayGoalsDialog';
 import DayPlanCard from '../components/day/DayPlanCard';
+import DaySaveNotice from '../components/day/DaySaveNotice';
 import ExerciseCard from '../components/day/ExerciseCard';
 import FoodCard from '../components/day/FoodCard';
 import SleepCard from '../components/day/SleepCard';
@@ -68,6 +69,7 @@ export default function MyDayPage() {
         </div>
       </header>
 
+      <DaySaveNotice />
       {syncFailed && (
         <p role="status" className="tendly-subtile px-4 py-3 text-[13px] text-foreground">
           My Day is saved on this device, but it has not reached your account yet. It is sent again when you come back online or reopen the app.
