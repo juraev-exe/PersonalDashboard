@@ -143,19 +143,21 @@ export interface PrayerLog {
   time?: string;
 }
 
-export type DayEntryKind = 'water' | 'food' | 'sleep' | 'exercise' | 'plan';
+export type DayEntryKind = 'water' | 'food' | 'sleep' | 'exercise' | 'steps' | 'reading' | 'plan';
 
 /** One thing logged or planned on a day in My Day. */
 export interface DayEntry {
   id: string;
   kind: DayEntryKind;
   date: string; // YYYY-MM-DD
-  /** Millilitres of water, kilocalories of food, minutes of sleep or exercise. 0 for a plan item. */
+  /** Millilitres of water, kilocalories of food, minutes of sleep or exercise, steps, pages read. 0 for a plan item. */
   amount: number;
   title: string;
   /** 'HH:mm' */
   startTime?: string;
   endTime?: string;
+  /** The task this plan item gives a time to. */
+  taskId?: string;
   done: boolean;
   createdAt: string;
   updatedAt: string;
@@ -170,6 +172,35 @@ export interface DayGoals {
   calories: number;
   sleepMinutes: number;
   exerciseMinutes: number;
+  steps: number;
+}
+
+/** The book on the home page. Every page logged since it was added counts towards it. */
+export interface CurrentBook {
+  title: string;
+  totalPages: number;
+  /** Where the reader was when the book was added. */
+  startPage: number;
+  /** When it was added. Its title can change, so that does not tell which pages are its own. */
+  since: string;
+}
+
+export type UpkeepKind = 'bill' | 'birthday' | 'chore' | 'plant';
+
+/** Something that comes back: a bill, a birthday, a chore, a plant to water. */
+export interface UpkeepItem {
+  id: string;
+  title: string;
+  kind: UpkeepKind;
+  /** The next day it is due, YYYY-MM-DD. */
+  nextDate: string;
+  /** First due day. Later ones are counted from here, so the 31st stays the 31st. */
+  anchorDate: string;
+  every: { count: number; unit: 'day' | 'month' | 'year' } | null;
+  /** What a bill costs. */
+  amount?: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** Where the user is, for weather and prayer times. */
@@ -314,7 +345,10 @@ export interface AppSettings {
   autoStartFocus: boolean;
   soundEnabled: boolean;
   notificationsEnabled: boolean;
-  sidebarCollapsed: boolean;
+  /** The side menu shows names next to its icons. */
+  menuLabels?: boolean;
+  /** Hides the assistant beside the home page. */
+  homePanelHidden?: boolean;
   githubUsername?: string;
   githubToken?: string;
   codeforcesHandle?: string;
@@ -343,7 +377,12 @@ export interface AppSettings {
   eveningReview?: boolean;
   weeklyFocusGoalHours?: number;
   /** Daily targets in My Day. */
-  dayGoals?: DayGoals;
+  dayGoals?: Partial<DayGoals>;
+  /** What can be spent in a day. Null once turned off, so the other devices turn it off too. */
+  dailyBudget?: number | null;
+  currentBook?: CurrentBook | null;
+  /** The name in the greeting. */
+  displayName?: string;
   /** Auto-complete rules by habit id. */
   habitAutomations?: Record<string, HabitAutomation>;
   /** Supabase Project URL */

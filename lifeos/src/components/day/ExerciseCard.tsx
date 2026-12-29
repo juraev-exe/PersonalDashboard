@@ -29,7 +29,7 @@ export default function ExerciseCard({ date }: { date: string }) {
     <DayCard
       title="Exercise"
       icon={Dumbbell}
-      tone="mint"
+      tone="coral"
       value={total}
       goal={goal}
       format={formatMinutes}

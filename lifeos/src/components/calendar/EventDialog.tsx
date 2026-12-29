@@ -2,13 +2,15 @@
 // LifeOS — Add or edit a calendar event
 // ============================================
 
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
+import Field from '../ui/Field';
 import Modal from '../ui/Modal';
 import { useCalendarStore } from '../../stores/calendarStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useToastStore } from '../../stores/toastStore';
 import { createEvent } from '../../services/googleCalendarService';
 import { UNTIMED_GOOGLE_START, clockTime } from '../../utils/calendarEvents';
+import { PICK_COLORS, toneOf } from '../../utils/pickColors';
 import type { CalendarEvent } from '../../types';
 
 const TYPES: { value: CalendarEvent['type']; label: string }[] = [
@@ -18,26 +20,6 @@ const TYPES: { value: CalendarEvent['type']; label: string }[] = [
   { value: 'study_plan', label: 'Study plan' },
   { value: 'task', label: 'Task' },
 ];
-const COLORS = [
-  { value: '#3fb950', name: 'Green' },
-  { value: '#58a6ff', name: 'Blue' },
-  { value: '#d29922', name: 'Amber' },
-  { value: '#f85149', name: 'Red' },
-  { value: '#a371f7', name: 'Violet' },
-  { value: '#56d364', name: 'Light green' },
-];
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={htmlFor} style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 /** Google wants a start and an end. Without an end, an event there lasts an hour. */
 async function addToGoogle(event: Omit<CalendarEvent, 'id'>) {
   const start = new Date(`${event.date}T${event.startTime ?? UNTIMED_GOOGLE_START}`);
@@ -63,7 +45,7 @@ export default function EventDialog({ event, date: newDate, onClose, onGoogleCha
   const [starts, setStarts] = useState(clockTime(event?.startTime));
   const [ends, setEnds] = useState(clockTime(event?.endTime));
   const [type, setType] = useState<CalendarEvent['type']>(event?.type ?? 'event');
-  const [color, setColor] = useState(event?.color ?? COLORS[0].value);
+  const [color, setColor] = useState(event?.color ?? PICK_COLORS[0].value);
   const [syncToGoogle, setSyncToGoogle] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -151,16 +133,16 @@ export default function EventDialog({ event, date: newDate, onClose, onGoogleCha
         </Field>
 
         <div role="group" aria-label="Color" style={{ display: 'flex', gap: 10 }}>
-          {COLORS.map((c) => (
+          {PICK_COLORS.map((c) => (
             <button
               key={c.value}
               type="button"
               onClick={() => setColor(c.value)}
               aria-label={c.name}
-              aria-pressed={color === c.value}
+              aria-pressed={toneOf(color) === c.tone}
               style={{
-                width: 28, height: 28, borderRadius: '50%', background: c.value, border: 'none', cursor: 'pointer',
-                outline: color === c.value ? '2px solid var(--color-text-primary)' : 'none', outlineOffset: 2,
+                width: 30, height: 30, borderRadius: '50%', background: `var(--${c.tone}-tile)`, border: 'none', cursor: 'pointer',
+                outline: toneOf(color) === c.tone ? '2px solid var(--color-text-primary)' : 'none', outlineOffset: 2,
               }}
             />
           ))}

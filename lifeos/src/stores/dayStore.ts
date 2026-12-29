@@ -18,7 +18,7 @@ export const HISTORY_DAYS = 90;
 const PAGE = 1000;
 const PULL_AGAIN_AFTER_MS = 5 * 60 * 1000;
 
-type NewEntry = Pick<DayEntry, 'kind' | 'date'> & Partial<Pick<DayEntry, 'amount' | 'title' | 'startTime' | 'endTime' | 'done'>>;
+type NewEntry = Pick<DayEntry, 'kind' | 'date'> & Partial<Pick<DayEntry, 'amount' | 'title' | 'startTime' | 'endTime' | 'taskId' | 'done'>>;
 type EntryPatch = Partial<Pick<DayEntry, 'amount' | 'title' | 'startTime' | 'endTime' | 'done' | 'deleted'>>;
 
 interface DayState {

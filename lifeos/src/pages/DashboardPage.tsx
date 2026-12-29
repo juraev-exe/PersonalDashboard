@@ -1,6 +1,5 @@
 // ============================================
-// LifeOS — Organic Botanical Executive Dashboard
-// Inspired by the reference video's calm warm-minimal aesthetic & fluid micro-interactions
+// LifeOS — Home page
 // ============================================
 
 import React, { useMemo, useState, useEffect, useCallback, type ReactNode } from 'react';
@@ -15,35 +14,8 @@ import {
 } from 'date-fns';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  Timer,
-  CheckSquare,
-  Check,
-  CheckCircle2,
-  Flame,
-  Cloud,
-  Sun,
-  CloudRain,
-  CloudSnow,
-  CloudLightning,
-  RefreshCw,
-  FolderKanban,
-  ArrowRight,
-  ExternalLink,
-  Calendar,
-  Volume2,
-  Play,
-  Square,
-  Activity,
-  Music,
-  Plus,
-  Smile,
-  Meh,
-  Frown,
-  Leaf,
-  Clock,
-  BookOpen,
-  Target,
-  Moon,
+  AudioLines, CalendarCheck, CalendarDays, ChartColumn, Check, CheckSquare, Cloud, CloudLightning, CloudRain, CloudSnow,
+  Flame, FolderKanban, Frown, ListChecks, Meh, Moon, Music, NotebookPen, Play, Plus, RefreshCw, Smile, Square, Sun, Timer, Volume2,
 } from 'lucide-react';
 import DraggableWidgetGrid, {
   type WidgetItem,
@@ -78,18 +50,26 @@ import { saveCheckin, type MoodChoice } from '../services/checkins';
 import { describeDue, sortByUrgency } from '../services/dailyBrief';
 import { isAutoJournalText } from '../services/habitAutomation';
 import { startFocusOnTask } from '../services/focusTask';
-import { toTaskData, type QuickTask } from '../services/quickTask';
 import { useToastStore } from '../stores/toastStore';
-import { toLocalDateKey } from '../utils/activityDates';
+import { toLocalDateKey, isDueBy } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
+import { categoryTone, toneFor } from '../utils/tones';
 import { getDailyQuote } from '../data/quotes';
 import DailyBrief from '../components/DailyBrief';
-import DayPlanCard from '../components/day/DayPlanCard';
 import DaySaveNotice from '../components/day/DaySaveNotice';
 import FoodCard from '../components/day/FoodCard';
-import WaterCard from '../components/day/WaterCard';
+import CardHead from '../components/ui/CardHead';
+import type { Tone } from '../components/layout/navConfig';
 import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
-import QuickTaskInput from '../components/QuickTaskInput';
+import { ASK_ID } from '../components/home/AskBar';
+import DayTimeline from '../components/home/DayTimeline';
+import FocusCard from '../components/home/FocusCard';
+import SidePanel from '../components/home/SidePanel';
+import HabitsCard from '../components/home/HabitsCard';
+import HomeHero from '../components/home/HomeHero';
+import StatCards from '../components/home/StatCards';
+import TodayCard from '../components/home/TodayCard';
+import UpkeepCard from '../components/home/UpkeepCard';
 
 /* ------------------------------------------------------------------ *
  * Constants & Helpers
@@ -134,11 +114,15 @@ const DEFAULT_WIDGETS: DashboardWidget[] = [
 const STORAGE_KEY = 'lifeos_dashboard_widgets_v3';
 const SCRATCHPAD_KEY = 'lifeos_dashboard_scratchpad_v1';
 
-const PASTEL_ICON_STYLES = [
-  { bg: 'var(--color-pastel-mint)', fg: 'var(--color-pastel-mint-ink)' },
-  { bg: 'var(--color-pastel-blush)', fg: 'var(--color-pastel-blush-ink)' },
-  { bg: 'var(--color-pastel-sand)', fg: 'var(--color-pastel-sand-ink)' },
-  { bg: 'var(--color-pastel-sky)', fg: 'var(--color-pastel-sky-ink)' },
+const MOODS: { id: MoodChoice; label: string; tone: Tone; Icon: typeof Smile }[] = [
+  { id: 'great', label: 'Great', tone: 'green', Icon: Smile },
+  { id: 'okay', label: 'Okay', tone: 'sun', Icon: Meh },
+  { id: 'tough', label: 'Tough', tone: 'coral', Icon: Frown },
+];
+
+const SOUNDS: { id: 'rain' | 'noise'; label: string; tone: Tone; Icon: typeof Smile }[] = [
+  { id: 'rain', label: 'Rain', tone: 'sky', Icon: CloudRain },
+  { id: 'noise', label: 'Brown noise', tone: 'violet', Icon: AudioLines },
 ];
 
 const DAY_LABELS: Record<DayStatus, string> = {
@@ -216,155 +200,27 @@ class AmbientSoundGenerator {
 
 const ambientAudio = new AmbientSoundGenerator();
 
-/* ------------------------------------------------------------------ *
- * Smooth SVG Momentum Area Chart (Mirrors "MONEY KEPT" chart in video)
- * ------------------------------------------------------------------ */
-
-function MomentumAreaChart({
-  data,
-  goalTotal,
-}: {
-  data: { label: string; cumulative: number }[];
-  goalTotal: number;
-}) {
-  const reduceMotion = useReducedMotion();
-  const width = 360;
-  const height = 148;
-  const padL = 34;
-  const padR = 12;
-  const padT = 14;
-  const padB = 24;
-  const innerW = width - padL - padR;
-  const innerH = height - padT - padB;
-
-  const maxY = Math.max(goalTotal, ...data.map((d) => d.cumulative), 4);
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(maxY * t * 10) / 10);
-
-  const coords = data.map((d, i) => {
-    const x = padL + (data.length > 1 ? (i / (data.length - 1)) * innerW : innerW);
-    const y = padT + innerH - (d.cumulative / maxY) * innerH;
-    return { x, y, label: d.label, val: d.cumulative };
-  });
-
-  const linePath = coords
-    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(' ');
-
-  const areaPath =
-    coords.length > 0
-      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`
-      : '';
-
-  const goalYEnd = padT + innerH - (Math.min(goalTotal, maxY) / maxY) * innerH;
-  const goalPath = `M ${padL} ${(padT + innerH).toFixed(1)} L ${(padL + innerW).toFixed(1)} ${goalYEnd.toFixed(1)}`;
-
+/** Focus hours of the last seven days, with the figure on every bar. */
+function WeekBars({ days, goal }: { days: { dayLabel: string; dateStr: string; hours: number; doneTasks: number }[]; goal: number }) {
+  const most = Math.max(goal, ...days.map((d) => d.hours), 1);
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-auto overflow-visible select-none"
-      role="img"
-      aria-label="Weekly focus momentum chart"
-    >
-      <defs>
-        <linearGradient id="botanicalAreaFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--color-moss)" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="var(--color-moss)" stopOpacity="0.01" />
-        </linearGradient>
-      </defs>
-
-      {/* Subtle dashed horizontal gridlines */}
-      {yTicks.map((tick, idx) => {
-        const y = padT + innerH - (tick / maxY) * innerH;
+    <div className="week-bars" role="list" aria-label="Focus in the last 7 days">
+      {days.map((d, i) => {
+        const share = (d.hours / most) * 100;
+        const done = `${d.doneTasks} ${d.doneTasks === 1 ? 'task' : 'tasks'} done`;
         return (
-          <g key={idx}>
-            <line
-              x1={padL}
-              y1={y}
-              x2={padL + innerW}
-              y2={y}
-              stroke="var(--color-border)"
-              strokeDasharray={idx === 0 ? undefined : '2 3'}
-              strokeWidth="1"
-            />
-            <text
-              x={padL - 8}
-              y={y + 3.5}
-              textAnchor="end"
-              fontSize="10"
-              fill="var(--color-text-muted)"
-              className="tabular-nums"
-            >
-              {tick % 1 === 0 ? `${tick}h` : `${tick.toFixed(1)}h`}
-            </text>
-          </g>
+          <div key={d.dateStr} role="listitem" tabIndex={0} className={`week-bar${i === days.length - 1 ? ' is-today' : ''}`} aria-label={`${d.dayLabel}: ${d.hours} hours of focus, ${done}`}>
+            <span>{d.dayLabel}</span>
+            <span className="week-bar-track">
+              {d.hours > 0 && <span className="week-bar-fill" style={{ height: `max(${share}%, 14px)` }} />}
+              {d.hours > 0 && <span className="week-bar-value" style={share > 78 ? { top: `calc(${100 - share}% + 7px)`, color: '#fff' } : { bottom: `calc(max(${share}%, 14px) + 5px)` }}>{d.hours}h</span>}
+            </span>
+            <b>{Number(d.dateStr.slice(8))}</b>
+            <span className="week-bar-tip" aria-hidden="true">{done}</span>
+          </div>
         );
       })}
-
-      {/* Dashed pace reference line */}
-      <path
-        d={goalPath}
-        fill="none"
-        stroke="var(--color-text-muted)"
-        strokeOpacity="0.45"
-        strokeWidth="1.25"
-        strokeDasharray="4 4"
-      />
-
-      {/* Area gradient fill */}
-      {areaPath && (
-        <motion.path
-          d={areaPath}
-          fill="url(#botanicalAreaFill)"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: reduceMotion ? 0.1 : 0.65, ease: [0.23, 1, 0.32, 1] }}
-        />
-      )}
-
-      {/* Smooth draw-in momentum line */}
-      {linePath && (
-        <motion.path
-          d={linePath}
-          fill="none"
-          stroke="var(--primary)"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={reduceMotion ? { opacity: 1 } : { pathLength: 0, opacity: 0.4 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: reduceMotion ? 0.1 : 0.75, ease: [0.23, 1, 0.32, 1] }}
-        />
-      )}
-
-      {/* End dot */}
-      {coords.length > 0 && (
-        <motion.circle
-          cx={coords[coords.length - 1].x}
-          cy={coords[coords.length - 1].y}
-          r="3.5"
-          fill="var(--primary)"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: reduceMotion ? 0 : 0.55, duration: 0.2 }}
-        />
-      )}
-
-      {/* X axis labels */}
-      {coords.map((p, idx) =>
-        idx === 0 || idx === 3 || idx === coords.length - 1 ? (
-          <text
-            key={idx}
-            x={p.x}
-            y={height - 4}
-            textAnchor={idx === 0 ? 'start' : idx === coords.length - 1 ? 'end' : 'middle'}
-            fontSize="10"
-            fill="var(--color-text-muted)"
-          >
-            {p.label}
-          </text>
-        ) : null
-      )}
-    </svg>
+    </div>
   );
 }
 
@@ -383,9 +239,9 @@ function Shell({
 }) {
   return (
     <section className="flex h-full flex-col justify-between p-4 sm:p-5 select-none bg-card text-card-foreground">
-      <header className="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-border/60">
-        <span className="section-label">{title}</span>
-        {meta && <div className="shrink-0 text-[11px] text-muted-foreground">{meta}</div>}
+      <header className="flex items-center justify-between gap-2 mb-2.5">
+        <span className="text-[13.5px] font-semibold text-foreground">{title}</span>
+        {meta && <div className="shrink-0 text-[12px] text-muted-foreground">{meta}</div>}
       </header>
       <div className="flex min-h-0 flex-1 flex-col justify-between">{children}</div>
     </section>
@@ -393,7 +249,7 @@ function Shell({
 }
 
 /* ------------------------------------------------------------------ *
- * Main Botanical Dashboard Page
+ * Home page
  * ------------------------------------------------------------------ */
 
 export default function DashboardPage() {
@@ -410,7 +266,6 @@ export default function DashboardPage() {
   const dayOfMonth = now.getDate();
   const daysInMonth = getDaysInMonth(now);
   const daysLeft = Math.max(0, daysInMonth - dayOfMonth);
-  const monthName = format(now, 'MMMM');
 
   // Stores
   const user = useAuthStore((s) => s.user);
@@ -434,6 +289,8 @@ export default function DashboardPage() {
   const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
   const googleCalendarToken = useSettingsStore((s) => s.googleCalendarToken);
   const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const panelHidden = useSettingsStore((s) => s.homePanelHidden ?? false);
   const notionTasksDatabaseId = useSettingsStore((s) => s.notionTasksDatabaseId);
   const spotifyPlaylistUrl = useSettingsStore((s) => s.spotifyPlaylistUrl);
 
@@ -441,7 +298,6 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const setToast = useToastStore((s) => s.show);
   const [streakPop, setStreakPop] = useState(false);
-  const [quickTaskOpen, setQuickTaskOpen] = useState(false);
   const [recentCompleted, setRecentCompleted] = useState<{ id: string; title: string; category: string; time: string }[]>([]);
   const [justCompletedDelta, setJustCompletedDelta] = useState<string | null>(null);
 
@@ -551,12 +407,9 @@ export default function DashboardPage() {
    * ------------------------------------------------------------------ */
 
   const firstName = useMemo(() => {
-    if (isGuest || !user?.name) return 'friend';
+    if (isGuest || !user?.name) return undefined;
     return user.name.trim().split(/\s+/)[0];
   }, [isGuest, user]);
-
-  const greetingWord =
-    now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
 
   const todayMood = checkins[today] || null;
 
@@ -585,7 +438,7 @@ export default function DashboardPage() {
     const done = tasks.filter(
       (t) => t.status === TaskStatus.COMPLETED && toLocalDateKey(t.completedAt) === today
     ).length;
-    const stillDue = pendingTasks.filter((t) => t.dueDate && t.dueDate <= today).length;
+    const stillDue = pendingTasks.filter((t) => isDueBy(t.dueDate, today)).length;
     return done + stillDue > 0 ? Math.round((done / (done + stillDue)) * 100) : 0;
   }, [tasks, pendingTasks, today]);
 
@@ -679,6 +532,7 @@ export default function DashboardPage() {
         date: e.date,
         rightLabel: e.startTime || 'All day',
         path: '/calendar',
+        tone: toneFor(e.title),
       }));
 
     const datedTasks = pendingTasks
@@ -686,9 +540,10 @@ export default function DashboardPage() {
       .map((t) => ({
         id: `task-${t.id}`,
         title: t.title,
-        subtitle: `${t.category} · ${t.priority}`,
+        subtitle: `${t.category}, ${t.priority} priority`,
+        tone: categoryTone(t.category),
         date: t.dueDate!,
-        rightLabel: t.dueDate === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
+        rightLabel: toLocalDateKey(t.dueDate) === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
         path: '/tasks',
       }));
 
@@ -790,20 +645,6 @@ export default function DashboardPage() {
     }
   };
 
-  const handleQuickAddTask = async (quick: QuickTask) => {
-    const task = await addTask(toTaskData(quick, { dueDate: today }));
-    const note = unsavedNote(task.id);
-    setQuickTaskOpen(false);
-    setToast({
-      id: `added-${Date.now()}`,
-      message:
-        (task.dueDate === today
-          ? `Added "${task.title}" to today's plan.`
-          : `Added "${task.title}". ${describeDue(task.dueDate, today)}.`) + note,
-      warning: !!note,
-    });
-  };
-
   /* ------------------------------------------------------------------ *
    * Customize Grid Widget Renderer (Preserves Drag-and-Drop Mode)
    * ------------------------------------------------------------------ */
@@ -814,26 +655,25 @@ export default function DashboardPage() {
         return (
           <Shell title="Weekly momentum" meta={<span className="tabular-nums">{weekFocusTotal}h total</span>}>
             <div className="flex items-baseline justify-between mb-2">
-              <div className="font-display text-[28px] font-semibold tracking-tight text-foreground tabular-nums">
-                {weekFocusTotal} <span className="text-[13px] font-normal text-muted-foreground">hrs</span>
+              <div className="figure text-[36px] text-foreground">
+                {weekFocusTotal} <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs</span>
               </div>
               <span className="text-[12px] text-muted-foreground tabular-nums">{weekTasksDone} tasks done</span>
             </div>
-            <div className="mt-auto flex h-14 items-end gap-2 pt-2 border-t border-border/50">
-              {weekHistory.map((d, i) => {
+            <div className="mt-auto flex h-16 items-end gap-2 pt-2">
+              {weekHistory.map((d) => {
                 const maxH = Math.max(...weekHistory.map((w) => w.hours), 3);
                 const heightPct = d.hours > 0 ? Math.max(14, Math.round((d.hours / maxH) * 100)) : 4;
-                const isCurrent = i === weekHistory.length - 1;
                 return (
                   <div key={d.dateStr} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
                     <div
                       className="w-full rounded-full transition-colors duration-300"
                       style={{
                         height: `${heightPct}%`,
-                        background: isCurrent ? 'var(--primary)' : d.hours > 0 ? 'var(--color-moss)' : 'var(--color-moss-track)',
+                        background: d.hours > 0 ? 'var(--blue-tile)' : 'var(--track)',
                       }}
                     />
-                    <span className="text-[10.5px] text-muted-foreground">{d.dayLabel.slice(0, 3)}</span>
+                    <span className="text-[10.5px] text-muted-foreground">{d.dayLabel}</span>
                   </div>
                 );
               })}
@@ -843,8 +683,8 @@ export default function DashboardPage() {
       case 'focus-time':
         return (
           <Shell title="Focus session" meta={<span className="tabular-nums">{todaySessions.length} logged</span>}>
-            <div className="font-display text-[28px] font-semibold tracking-tight text-foreground tabular-nums">
-              {focusHoursToday} <span className="text-[13px] font-normal text-muted-foreground">hrs today</span>
+            <div className="figure text-[36px] text-foreground">
+              {focusHoursToday} <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs today</span>
             </div>
             <div className="mt-auto space-y-2">
               <div className="progress-bar">
@@ -861,16 +701,16 @@ export default function DashboardPage() {
                 className="btn btn-secondary btn-sm w-full"
               >
                 <Timer size={13} />
-                Enter Focus Mode
+                Open Focus
               </button>
             </div>
           </Shell>
         );
       case 'tasks-progress':
         return (
-          <Shell title="Task execution" meta={<span className="tabular-nums">{tasksCompletionRate}%</span>}>
-            <div className="font-display text-[28px] font-semibold tracking-tight text-foreground tabular-nums">
-              {pendingTasks.length} <span className="text-[13px] font-normal text-muted-foreground">open</span>
+          <Shell title="Tasks" meta={<span className="tabular-nums">{tasksCompletionRate}%</span>}>
+            <div className="figure text-[36px] text-foreground">
+              {pendingTasks.length} <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">open</span>
             </div>
             <div className="mt-auto space-y-2">
               <div className="progress-bar">
@@ -899,7 +739,7 @@ export default function DashboardPage() {
               </span>
             }
           >
-            <div className="font-display text-[26px] font-semibold text-foreground tabular-nums">
+            <div className="figure text-[36px] text-foreground">
               {habitsCompletedToday}/{activeHabits.length}
             </div>
             <div className="mt-auto space-y-1">
@@ -929,18 +769,18 @@ export default function DashboardPage() {
           <Shell title="Coming up">
             {upcomingSchedule[0] ? (
               <div className="my-auto">
-                <div className="text-[11px] text-muted-foreground mb-1">{upcomingSchedule[0].date}</div>
+                <div className="text-[11px] text-muted-foreground mb-1">{format(parseISO(upcomingSchedule[0].date), 'd MMMM')}</div>
                 <div className="text-[14px] font-semibold text-foreground">{upcomingSchedule[0].title}</div>
                 <div className="text-[12px] text-muted-foreground mt-1">{upcomingSchedule[0].rightLabel}</div>
               </div>
             ) : (
-              <div className="my-auto text-[12.5px] text-muted-foreground">Schedule clear today.</div>
+              <div className="my-auto text-[12.5px] text-muted-foreground">Nothing coming up.</div>
             )}
           </Shell>
         );
       case 'ambient-audio':
         return (
-          <Shell title="Focus soundscape" meta={activeSound ? 'Live' : 'Standby'}>
+          <Shell title="Focus soundscape" meta={activeSound ? 'Playing' : 'Off'}>
             <div className="space-y-1.5 my-auto">
               {(['rain', 'noise'] as const).map((preset) => (
                 <button
@@ -955,7 +795,7 @@ export default function DashboardPage() {
                       : 'bg-muted/60 border-border text-foreground hover:bg-muted'
                   }`}
                 >
-                  <span>{preset === 'rain' ? 'Rain & Storm' : 'Deep Brown Noise'}</span>
+                  <span>{preset === 'rain' ? 'Rain' : 'Brown noise'}</span>
                   {activeSound === preset ? <Square size={11} /> : <Play size={11} />}
                 </button>
               ))}
@@ -969,7 +809,7 @@ export default function DashboardPage() {
               value={scratchpadText}
               onChange={(e) => handleScratchpadChange(e.target.value)}
               onClick={(e) => e.stopPropagation()}
-              placeholder="Capture a quick note..."
+              placeholder="Write something down"
               className="w-full flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-foreground placeholder:text-muted-foreground border-0 outline-none"
               rows={3}
             />
@@ -982,7 +822,7 @@ export default function DashboardPage() {
           googleCalendarToken && 'Google Calendar',
         ].filter(Boolean);
         return (
-          <Shell title="Sync & Data" meta={`${connected.length} connected`}>
+          <Shell title="Sync" meta={`${connected.length} connected`}>
             <div className="text-[13px] text-muted-foreground my-auto">
               {connected.length > 0 ? connected.join(', ') : 'Connect Notion, Microsoft To Do or Google Calendar.'}
             </div>
@@ -994,7 +834,7 @@ export default function DashboardPage() {
               className="btn btn-secondary btn-sm w-full mt-2"
             >
               <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
-              {isSyncing ? 'Syncing...' : 'Sync Now'}
+              {isSyncing ? 'Syncing' : 'Sync now'}
             </button>
           </Shell>
         );
@@ -1040,7 +880,7 @@ export default function DashboardPage() {
       case 'weather':
         return (
           <Shell title="Local weather" meta={placeName}>
-            <div className="font-display text-[28px] font-semibold tabular-nums my-auto">
+            <div className="figure text-[36px] my-auto">
               {weather ? `${weather.temp}°C` : '--'}
             </div>
             <div className="text-[12px] text-muted-foreground">{weather ? `${weather.text}, ${weather.low}° to ${weather.high}°` : 'No reading yet'}</div>
@@ -1072,683 +912,195 @@ export default function DashboardPage() {
             ? CloudRain
             : Cloud;
 
+  const inARow = `${streak} ${streak === 1 ? 'day' : 'days'} in a row`;
+  const tabMotion = {
+    initial: reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' },
+    animate: reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' },
+    exit: reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' },
+    transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] },
+  };
+
   return (
-    <div className="w-full max-w-[1220px] mx-auto flex flex-col gap-6 pb-16">
-      {/* ── Hero Context Header (Unslop: Period & context instead of generic greeting) ── */}
-      <header className="flex flex-wrap items-end justify-between gap-4 pt-1">
-        <div className="min-w-0">
-          <h1 className="font-display text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-[1.15] text-foreground">
-            {monthName} {now.getFullYear()}
-          </h1>
-          <p className="text-[13.5px] text-muted-foreground mt-1 leading-relaxed max-w-[65ch] tabular-nums">
-            Day <strong className="font-medium text-foreground">{dayOfMonth}</strong> of {daysInMonth}
-            {streak > 0 ? (
-              <>
-                {' '}· <strong className="font-medium text-foreground">{streak}</strong> active {streak === 1 ? 'day' : 'days'} in a row
-              </>
-            ) : null}
-            {' '}· {todayMood ? `Logged as ${todayMood}` : 'Daily check-in pending'}
-          </p>
-        </div>
+    <div className="home">
+      <div className={`home-grid${panelHidden ? '' : ' has-panel'}`}>
+        <div className="home-main">
+          <HomeHero accountName={firstName} onShowPanel={panelHidden ? () => updateSettings({ homePanelHidden: false }) : undefined} />
 
-        {/* Hero Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={() => setQuickTaskOpen((v) => !v)}
-            className="btn btn-secondary"
-            style={{ height: 40, padding: '0 18px' }}
-          >
-            <Plus size={14} />
-            <span>Add task</span>
-          </button>
-
-          <button
-            onClick={() => {
-              if (todayMood) {
-                navigate('/focus');
-              } else {
-                goToCheckin();
-              }
-            }}
-            className="btn btn-primary"
-            style={{ height: 40, padding: '0 20px' }}
-          >
-            {todayMood ? <Timer size={14} /> : <CheckCircle2 size={15} />}
-            <span>{todayMood ? 'Start focus' : 'Check in'}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Inline Smooth Quick-Log Drawer */}
-      <AnimatePresence>
-        {quickTaskOpen && (
-          <motion.div
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px) scale(0.99)' }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px) scale(1)' }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px) scale(0.99)' }}
-            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-            className="tendly-card p-4"
-          >
-            <QuickTaskInput onAdd={handleQuickAddTask} onCancel={() => setQuickTaskOpen(false)} autoFocus />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Sliding Pill Tabs (Mirrors "Rules | Calendar | Waiting list 3" from video) ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PillTabs<DashboardTab>
-          activeId={activeTab}
-          onChange={setActiveTab}
-          tabs={[
-            { id: 'overview', label: 'Overview' },
-            { id: 'plan', label: 'Plan & Focus', count: pendingTasks.length },
-            { id: 'customize', label: 'Widgets' },
-          ]}
-        />
-
-        {activeTab === 'customize' && (
-          <div className="flex items-center gap-2">
-            <button onClick={() => setEditable((v) => !v)} className="btn btn-secondary btn-sm">
-              {editable ? 'Lock Layout' : 'Unlock Dragging'}
-            </button>
-            <button onClick={resetLayout} className="btn btn-ghost btn-sm">
-              <RefreshCw size={12} /> Reset
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* ── Tab Content ── */}
-      <AnimatePresence mode="wait">
-        {activeTab === 'overview' && (
-          <motion.div
-            key="tab-overview"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="flex flex-col gap-5"
-          >
-            <DailyBrief
-              today={today}
-              focusMinutesToday={focusMinutesToday}
-              focusMinutesWeek={weekFocusTotal * 60}
-              onToast={setToast}
+          <div className="home-bar">
+            <PillTabs<DashboardTab>
+              activeId={activeTab}
+              onChange={setActiveTab}
+              tabs={[
+                { id: 'overview', label: 'Overview' },
+                { id: 'plan', label: 'Tasks and tools', count: pendingTasks.length },
+                { id: 'customize', label: 'Widgets' },
+              ]}
             />
+            {activeTab === 'customize' ? (
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setEditable((v) => !v)} className="btn btn-secondary btn-sm">{editable ? 'Lock the layout' : 'Move the tiles'}</button>
+                <button type="button" onClick={resetLayout} className="btn btn-ghost btn-sm"><RefreshCw size={13} /> Reset</button>
+              </div>
+            ) : (
+              !todayMood && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={goToCheckin}><Smile size={15} /> Check in</button>
+              )
+            )}
+          </div>
 
-            {/* ── My Day: water, calories and what is next on the plan ── */}
-            <DaySaveNotice />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <WaterCard date={today} />
-              <FoodCard
-                date={today}
-                compact
-                action={
-                  <button onClick={() => navigate('/day')} className="btn btn-secondary btn-sm">
-                    <Plus size={13} /> Log food
-                  </button>
-                }
-              />
-              <DayPlanCard
-                date={today}
-                limit={4}
-                action={
-                  <button onClick={() => navigate('/day')} className="btn btn-secondary btn-sm">
-                    Open My Day
-                  </button>
-                }
-              />
-            </div>
+          <AnimatePresence mode="wait">
+            {activeTab === 'overview' && (
+              <motion.div key="tab-overview" {...tabMotion} className="flex flex-col gap-5 max-md:gap-3.5">
+                <StatCards />
+                <DaySaveNotice />
+                <DayTimeline />
 
-            {/* ── ROW 1: Asymmetric 7:5 Bento (Monthly Progress + Weekly Momentum Chart) ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* Left Wide Hero Card: MONTHLY PROGRESS (mirrors CHALLENGE PROGRESS) */}
-              <section className="lg:col-span-7 tendly-card p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
-                  {/* Left Metric Column */}
-                  <div className="sm:col-span-5 flex flex-col gap-5">
-                    <div>
-                      <span className="section-label">Monthly progress</span>
-                      <div className="mt-2.5 flex items-baseline gap-1.5 font-display">
-                        <span className="text-[20px] font-medium text-foreground">Day</span>
-                        <AnimatedNumber
-                          value={dayOfMonth}
-                          className="text-[40px] font-semibold tracking-[-0.03em] leading-none text-foreground"
-                        />
-                        <span className="text-[19px] text-muted-foreground font-normal tabular-nums">
-                          / {daysInMonth}
-                        </span>
+                <div className="home-pair">
+                  <section id="daily-checkin" className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="How are you today?">
+                    <CardHead icon={Smile} tone="pink" title="How are you today?" subtitle={streak ? inARow : 'One press a day keeps the row going'}>
+                      <div className="relative" data-tone="sun">
+                        <AnimatePresence>
+                          {streakPop && (
+                            <motion.span
+                              initial={{ opacity: 0, transform: 'translateY(6px) scale(0.9)' }}
+                              animate={{ opacity: 1, transform: 'translateY(-18px) scale(1)' }}
+                              exit={{ opacity: 0, transform: 'translateY(-28px) scale(0.95)' }}
+                              transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+                              className="absolute -top-2 right-0 text-[12px] font-bold whitespace-nowrap pointer-events-none"
+                              style={{ color: 'var(--green-ink)' }}
+                            >
+                              +1 day
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                        <span className="tone-pill tabular-nums" title={`Best: ${bestStreak}`}><Flame size={14} /> <AnimatedNumber value={streak} duration={360} /></span>
                       </div>
-                    </div>
-
-                    {/* Moss Progress Bar */}
-                    <div className="flex items-center gap-3">
-                      <div className="progress-bar flex-1 h-2">
-                        <motion.div
-                          className="progress-bar-fill"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${monthPct}%` }}
-                          transition={{ duration: reduceMotion ? 0.1 : 0.7, ease: [0.23, 1, 0.32, 1] }}
-                        />
-                      </div>
-                      <span className="text-[12px] font-semibold text-foreground tabular-nums">
-                        {monthPct}%
-                      </span>
-                    </div>
-
-                    {/* Current streak + days to go */}
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="size-11 rounded-full flex items-center justify-center shrink-0"
-                          style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
-                        >
-                          <Flame size={19} />
-                        </div>
-                        <div>
-                          <div className="font-display text-[18px] font-semibold text-foreground leading-tight tabular-nums whitespace-nowrap">
-                            <AnimatedNumber value={streak} suffix={streak === 1 ? ' day' : ' days'} />
-                          </div>
-                          <div className="text-[12px] text-muted-foreground mt-0.5 whitespace-nowrap">
-                            In a row, best {bestStreak}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pl-2 border-l border-border">
-                        <div className="font-display text-[18px] font-semibold text-foreground leading-tight tabular-nums">
-                          {daysLeft}
-                        </div>
-                        <div className="text-[12px] text-muted-foreground mt-0.5">Days remaining</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right 30/31-Day Circular Calendar Grid */}
-                  <div className="sm:col-span-7">
-                    <div className="grid grid-cols-7 gap-2 text-center mb-2.5">
-                      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
-                        <span
-                          key={idx}
-                          className="text-[11px] font-semibold text-muted-foreground"
-                        >
-                          {d}
-                        </span>
+                    </CardHead>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {MOODS.map(({ id, label, tone, Icon }) => (
+                        <button key={id} type="button" data-mood={id} data-tone={tone} aria-pressed={todayMood === id} onClick={() => void handleDailyCheckin(id)} className="mood">
+                          <Icon size={30} strokeWidth={1.6} />
+                          {label}
+                        </button>
                       ))}
                     </div>
-
-                    <div className="grid grid-cols-7 gap-2">
-                      {Array.from({ length: monthCalendar.leadingBlanks }).map((_, i) => (
-                        <div key={`blank-${i}`} className="aspect-square" />
+                    <div className="week-dots mt-auto">
+                      {last7DaysStrip.map((d) => (
+                        <div key={d.dateStr} title={d.done ? 'Something was logged' : 'Nothing logged'}>
+                          {d.label}
+                          <i className={`${d.done ? 'is-on' : ''}${d.isToday ? ' is-today' : ''}`}>{d.done && <Check size={13} strokeWidth={3} />}</i>
+                        </div>
                       ))}
-                      {monthCalendar.cells.map((cell, idx) => {
-                        const isClean = cell.status === 'active';
-                        const isPartial = cell.status === 'partial';
-                        const isTodayCell = cell.status === 'today';
-                        const isMissed = cell.status === 'missed';
+                    </div>
+                  </section>
 
+                  <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Last 7 days">
+                    <CardHead icon={ChartColumn} tone="blue" title="Last 7 days" subtitle={`${weekFocusTotal}h of focus, your goal is ${weeklyGoalHours}h`} />
+                    <WeekBars days={weekHistory} goal={weeklyGoalHours / 7} />
+                  </section>
+                </div>
+
+                <div className="home-pair">
+                  <TodayCard />
+                  <FocusCard />
+                </div>
+                <div className="home-pair">
+                  <HabitsCard />
+                  <UpkeepCard />
+                </div>
+
+                <div className="home-pair">
+                  <DailyBrief today={today} focusMinutesToday={focusMinutesToday} focusMinutesWeek={weekFocusTotal * 60} onToast={setToast} />
+                  <section className="tendly-card p-5 flex flex-col gap-3 min-w-0" aria-label="Coming up">
+                    <CardHead icon={CalendarDays} tone="coral" title="Coming up" subtitle={upcomingSchedule.length ? 'Events and deadlines' : 'No events or deadlines ahead'}>
+                      <button type="button" onClick={() => navigate('/calendar')} className="btn btn-secondary btn-sm">Calendar</button>
+                    </CardHead>
+                    <div className="flex flex-col">
+                      {upcomingSchedule.map((ev) => {
+                        const date = parseISO(ev.date);
                         return (
-                          <motion.div
-                            key={cell.dateStr}
-                            initial={
-                              reduceMotion
-                                ? { opacity: 1 }
-                                : { opacity: 0, transform: 'scale(0.92)' }
-                            }
-                            animate={{ opacity: 1, transform: 'scale(1)' }}
-                            transition={{
-                              delay: reduceMotion ? 0 : Math.min(idx * 0.015, 0.36),
-                              duration: 0.22,
-                              ease: [0.23, 1, 0.32, 1],
-                            }}
-                            title={`${cell.dateStr}: ${DAY_LABELS[cell.status]}`}
-                            className="aspect-square flex items-center justify-center"
-                          >
-                            {isClean ? (
-                              <motion.span
-                                layout
-                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center shadow-xs"
-                                style={{
-                                  background: 'var(--primary)',
-                                  color: 'var(--primary-foreground)',
-                                }}
-                              >
-                                <Check size={14} strokeWidth={2.8} />
-                              </motion.span>
-                            ) : isPartial ? (
-                              <span
-                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center"
-                                style={{ background: 'var(--color-amber-soft)' }}
-                              >
-                                <span
-                                  className="size-2 rounded-full"
-                                  style={{ background: 'var(--color-amber-ink)' }}
-                                />
-                              </span>
-                            ) : isTodayCell ? (
-                              <button
-                                onClick={goToCheckin}
-                                title="Check in today"
-                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center text-[12px] font-semibold tabular-nums cursor-pointer transition-transform duration-150 active:scale-[0.93]"
-                                style={{
-                                  border: '2px solid var(--primary)',
-                                  boxShadow: '0 0 0 3px var(--color-accent-soft)',
-                                  color: 'var(--color-text-primary)',
-                                  background: 'var(--color-bg-card)',
-                                }}
-                              >
-                                {cell.day}
-                              </button>
-                            ) : (
-                              <span
-                                className="w-full max-w-9 aspect-square rounded-full flex items-center justify-center text-[11.5px] tabular-nums"
-                                style={{
-                                  border: isMissed ? 'none' : '1px solid var(--color-border)',
-                                  background: isMissed ? 'var(--color-bg-tertiary)' : 'transparent',
-                                  color: 'var(--color-text-muted)',
-                                }}
-                              >
-                                {cell.day}
-                              </span>
-                            )}
-                          </motion.div>
+                          <button key={ev.id} type="button" onClick={() => navigate(ev.path)} className="list-row text-left cursor-pointer" data-tone={ev.tone}>
+                            <span className="tone-icon flex-col leading-none" style={{ width: 44, height: 44, borderRadius: 13 }}>
+                              <span className="text-[15px] font-semibold tabular-nums">{format(date, 'd')}</span>
+                              <span className="text-[11px] mt-0.5">{format(date, 'MMM')}</span>
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[14px] font-medium text-foreground truncate">{ev.title}</span>
+                              <span className="block text-[12.5px] text-muted-foreground truncate">{ev.subtitle}</span>
+                            </span>
+                            <span className="text-[13px] font-medium text-foreground tabular-nums shrink-0">{ev.rightLabel}</span>
+                          </button>
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 </div>
 
-                {/* Bottom Legend */}
-                <div className="flex flex-wrap items-center gap-5 pt-4 border-t border-border/70 text-[12px] text-muted-foreground">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="size-2.5 rounded-full" style={{ background: 'var(--primary)' }} />
-                    Active day
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="size-2.5 rounded-full border-2"
-                      style={{
-                        borderColor: 'var(--color-amber-ink)',
-                        background: 'var(--color-amber-soft)',
-                      }}
-                    />
-                    Some activity
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="size-2.5 rounded-full" style={{ background: 'var(--color-bg-tertiary)' }} />
-                    Nothing logged
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="size-2.5 rounded-full border-2"
-                      style={{ borderColor: 'var(--primary)' }}
-                    />
-                    Today
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="size-2.5 rounded-full border"
-                      style={{ borderColor: 'var(--color-border-light)' }}
-                    />
-                    To come
-                  </span>
-                </div>
-              </section>
-
-              {/* Right Hero Card: MOMENTUM & FOCUS (mirrors MONEY KEPT chart card) */}
-              <section className="lg:col-span-5 tendly-card p-6 sm:p-7 flex flex-col justify-between gap-4">
-                <div>
-                  <span className="section-label">Focus momentum</span>
-                  <div className="mt-2 font-display text-[36px] font-semibold tracking-[-0.03em] leading-none text-foreground">
-                    <AnimatedNumber value={weekFocusTotal} decimals={1} suffix=" hrs" />
-                  </div>
-                  <p className="text-[12.5px] text-muted-foreground mt-1.5">
-                    Focus time in the last 7 days. The dashed line is your {weeklyGoalHours}h goal.
-                  </p>
-                </div>
-
-                <div className="my-1">
-                  <MomentumAreaChart
-                    data={weekHistory.map((d) => ({ label: d.dayLabel, cumulative: d.cumulative }))}
-                    goalTotal={weeklyGoalHours}
+                <div className="home-pair">
+                  <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="This month">
+                    <CardHead icon={CalendarCheck} tone="blue" title={format(now, 'MMMM')} subtitle={`${monthCalendar.cleanCount} active ${monthCalendar.cleanCount === 1 ? 'day' : 'days'}, ${daysLeft} still to come`} />
+                    <div className="grid grid-cols-7 gap-x-1 gap-y-1.5 text-center">
+                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="text-[12px] text-muted-foreground pb-1">{d}</span>)}
+                      {Array.from({ length: monthCalendar.leadingBlanks }, (_, i) => <span key={`blank-${i}`} />)}
+                      {monthCalendar.cells.map((cell) => {
+                        const title = `${format(parseISO(cell.dateStr), 'd MMMM')}: ${DAY_LABELS[cell.status]}`;
+                        return cell.status === 'today' ? (
+                          <button key={cell.dateStr} type="button" onClick={goToCheckin} title="Check in today" aria-label="Check in today" className="month-day is-today">{cell.day}</button>
+                        ) : (
+                          <span key={cell.dateStr} title={title} className={`month-day is-${cell.status}`}>{cell.day}</span>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: 'var(--primary)' }} /> Active day</span>
+                      <span className="inline-flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: 'var(--blue-soft)', boxShadow: 'inset 0 0 0 1px var(--blue-ink)' }} /> Some activity</span>
+                      <span>Best row: {bestStreak} {bestStreak === 1 ? 'day' : 'days'}</span>
+                    </div>
+                  </section>
+                  <FoodCard
+                    date={today}
+                    compact
+                    action={<button type="button" onClick={() => navigate('/day')} className="btn btn-secondary btn-sm"><Plus size={13} /> Log food</button>}
                   />
                 </div>
 
-                {/* Two Recessed Warm-Stone Sub-Tiles (Concentric radius r_inner = 20 - 8 = 12px, 16px padding) */}
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="tendly-subtile p-4">
-                    <div className="text-[11.5px] text-muted-foreground">Month at this pace</div>
-                    <div className="font-display text-[18px] font-semibold text-foreground mt-0.5 tabular-nums">
-                      <AnimatedNumber value={projectedMonthHours} decimals={1} suffix="h" />
-                    </div>
-                  </div>
-                  <div className="tendly-subtile p-4">
-                    <div className="text-[11.5px] text-muted-foreground">Active days</div>
-                    <div className="font-display text-[18px] font-semibold text-foreground mt-0.5 tabular-nums">
-                      {monthCalendar.cleanCount} of {dayOfMonth}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
+                <DeveloperActivityPanels />
+              </motion.div>
+            )}
 
-            {/* ── ROW 2: 3-Column Equal Bento (Today's Focus · Daily Check-In · Coming Up) ── */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Card 3: TODAY'S FOCUS (mirrors WHAT YOU'RE SKIPPING) */}
-              <section className="tendly-card p-6 flex flex-col justify-between gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="section-label">Today&apos;s priorities</span>
-                  <button
-                    onClick={() => navigate('/tasks')}
-                    className="-m-2 p-2 text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                  >
-                    All tasks
-                  </button>
-                </div>
-
-                <div className="flex flex-col gap-3.5 flex-1">
-                  {pendingTasks.length === 0 ? (
-                    <div className="my-auto py-8 text-center">
-                      <div
-                        className="size-10 rounded-full mx-auto mb-2.5 flex items-center justify-center"
-                        style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
-                      >
-                        <Check size={18} />
-                      </div>
-                      <div className="text-[14px] font-medium text-foreground">All caught up</div>
-                      <p className="text-[12px] text-muted-foreground mt-0.5">
-                        Nothing pending for today.
-                      </p>
-                    </div>
-                  ) : (
-                    pendingTasks.slice(0, 4).map((t, idx) => {
-                      const palette = PASTEL_ICON_STYLES[idx % PASTEL_ICON_STYLES.length];
-                      return (
-                        <button
-                          key={t.id}
-                          onClick={() => handleCompleteTaskWithUndo(t.id, t.title, t.category)}
-                          className="group w-full text-left flex items-center gap-3 p-1.5 -mx-1.5 rounded-2xl hover:bg-[var(--color-bg-hover)] cursor-pointer transition-colors active:scale-[0.99]"
-                        >
-                          <span
-                            className="size-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
-                            style={{ background: palette.bg, color: palette.fg }}
-                          >
-                            <CheckSquare size={16} />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[13.5px] font-medium text-foreground truncate">
-                                {t.title}
-                              </span>
-                              <span className="text-[11.5px] font-semibold text-foreground capitalize shrink-0">
-                                {t.priority}
-                              </span>
-                            </div>
-                            <div
-                              className="text-[11.5px] mt-0.5 truncate"
-                              style={{ color: isOverdue(t.dueDate) ? 'var(--color-amber-ink)' : 'var(--color-text-muted)' }}
-                            >
-                              {describeDue(t.dueDate, today)} · {t.category}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-
-              {/* Card 4: DAILY CHECK-IN (exact mirror of video's interactive Daily Check-In) */}
-              <section id="daily-checkin" className="tendly-card p-6 flex flex-col justify-between gap-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="section-label">Daily check-in</span>
-                    <p className="text-[13px] text-muted-foreground mt-1">
-                      How is your day going?
-                    </p>
-                  </div>
-
-                  {/* Streak Badge with floating +1 day pop animation */}
-                  <div className="relative">
-                    <AnimatePresence>
-                      {streakPop && (
-                        <motion.span
-                          initial={{ opacity: 0, transform: 'translateY(6px) scale(0.9)' }}
-                          animate={{ opacity: 1, transform: 'translateY(-18px) scale(1)' }}
-                          exit={{ opacity: 0, transform: 'translateY(-28px) scale(0.95)' }}
-                          transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-                          className="absolute -top-2 right-0 text-[12px] font-bold whitespace-nowrap pointer-events-none"
-                          style={{ color: 'var(--color-moss)' }}
-                        >
-                          +1 day
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                    <motion.div
-                      animate={streakPop && !reduceMotion ? { scale: [1, 1.12, 1] } : { scale: 1 }}
-                      transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold tabular-nums"
-                      style={{
-                        background: 'var(--color-accent-soft)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      <Flame size={14} style={{ color: 'var(--primary)' }} />
-                      <AnimatedNumber value={streak} duration={360} />
-                    </motion.div>
-                  </div>
-                </div>
-
-                {/* 3 Tactile Mood Tiles: Great / Okay / Tough */}
-                <div className="grid grid-cols-3 gap-2.5">
-                  {(
-                    [
-                      { id: 'great' as const, label: 'Great', Icon: Smile },
-                      { id: 'okay' as const, label: 'Okay', Icon: Meh },
-                      { id: 'tough' as const, label: 'Tough', Icon: Frown },
-                    ]
-                  ).map(({ id, label, Icon }) => {
-                    const selected = todayMood === id;
-                    return (
-                      <button
-                        key={id}
-                        data-mood={id}
-                        aria-pressed={selected}
-                        onClick={() => handleDailyCheckin(id)}
-                        className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-2xl border cursor-pointer transition-colors transition-transform duration-150 active:scale-[0.96]"
-                        style={{
-                          background: selected ? 'var(--color-accent-soft)' : 'var(--color-bg-card)',
-                          borderColor: selected ? 'var(--primary)' : 'var(--color-border)',
-                        }}
-                      >
-                        <span
-                          className="size-9 rounded-full flex items-center justify-center transition-colors duration-150"
-                          style={{
-                            background: selected ? 'var(--primary)' : 'transparent',
-                            color: selected ? 'var(--primary-foreground)' : 'var(--color-text-primary)',
-                          }}
-                        >
-                          <Icon size={22} />
-                        </span>
-                        <span
-                          className="text-[12.5px] font-medium"
-                          style={{
-                            color: selected ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                          }}
-                        >
-                          {label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Weekly M T W T F S S mini rhythm strip */}
-                <div className="pt-3 border-t border-border/70 grid grid-cols-7 gap-1 text-center">
-                  {last7DaysStrip.map((d) => (
-                    <div key={d.dateStr} className="flex flex-col items-center gap-1.5">
-                      <span className="text-[10.5px] font-medium text-muted-foreground">
-                        {d.label}
-                      </span>
-                      <span
-                        className="size-5 rounded-full flex items-center justify-center transition-colors duration-200"
-                        style={{
-                          background: d.done ? 'var(--primary)' : 'var(--color-bg-tertiary)',
-                          color: d.done ? 'var(--primary-foreground)' : 'transparent',
-                          border: d.isToday && !d.done ? '1.5px solid var(--primary)' : 'none',
-                        }}
-                      >
-                        {d.done && <Check size={10} strokeWidth={3} />}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Card 5: COMING UP (exact mirror of video's Coming Up card with date pills) */}
-              <section className="tendly-card p-6 flex flex-col justify-between gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="section-label">Coming up</span>
-                  <button
-                    onClick={() => navigate('/calendar')}
-                    className="tap-area text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                  >
-                    Calendar
-                  </button>
-                </div>
-
-                <div className="flex flex-col gap-3 flex-1">
-                  {upcomingSchedule.length === 0 ? (
-                    <div className="my-auto py-8 text-center">
-                      <Calendar size={20} className="mx-auto mb-2 text-muted-foreground opacity-60" />
-                      <div className="text-[14px] font-medium text-foreground">Schedule clear</div>
-                      <p className="text-[12px] text-muted-foreground mt-0.5">
-                        No upcoming events or deadlines.
-                      </p>
-                    </div>
-                  ) : (
-                    upcomingSchedule.map((ev) => {
-                      const parsed = parseISO(ev.date);
-                      return (
-                        <button
-                          key={ev.id}
-                          onClick={() => navigate(ev.path)}
-                          className="w-full text-left flex items-center justify-between gap-3 p-1.5 -mx-1.5 rounded-2xl hover:bg-[var(--color-bg-hover)] cursor-pointer transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="tendly-subtile w-11 h-11 flex flex-col items-center justify-center shrink-0 leading-none">
-                              <span className="font-display text-[14px] font-bold text-foreground tabular-nums">
-                                {format(parsed, 'dd')}
-                              </span>
-                              <span className="text-[11px] font-medium text-muted-foreground mt-0.5">
-                                {format(parsed, 'MMM')}
-                              </span>
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-[13.5px] font-medium text-foreground truncate">
-                                {ev.title}
-                              </div>
-                              <div className="text-[11.5px] text-muted-foreground truncate mt-0.5">
-                                {ev.subtitle}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="text-[12.5px] font-semibold text-foreground tabular-nums shrink-0">
-                            {ev.rightLabel}
-                          </span>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-            </div>
-
-            {/* ── ROW 3: Live GitHub & Codeforces Activity (from /aboutme) ── */}
-            <DeveloperActivityPanels />
-          </motion.div>
-        )}
-
-        {/* ── TAB 2: PLAN & FOCUS (Mirrors the video's interactive "Waiting list" card morph + tools) ── */}
-        {activeTab === 'plan' && (
-          <motion.div
-            key="tab-plan"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="flex flex-col gap-5"
-          >
-            {/* Top Summary Strip (Mirrors "KEPT BY LETTING GO" + "The 72-hour rule" in video) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5 tendly-card p-6 relative overflow-hidden">
-                <div className="flex items-center justify-between">
-                  <span className="section-label">Completed in the last 7 days</span>
+            {activeTab === 'plan' && (
+              <motion.div key="tab-plan" {...tabMotion} className="flex flex-col gap-5 max-md:gap-3.5">
+                <CardHead
+                  icon={ListChecks}
+                  tone="green"
+                  title="Next up"
+                  subtitle={`${pendingTasks.length} open, ${weekTasksDone} finished in the last 7 days, ${focusHoursToday}h of focus today`}
+                >
                   <AnimatePresence>
                     {justCompletedDelta && (
                       <motion.span
                         initial={{ opacity: 0, transform: 'translateY(6px)' }}
                         animate={{ opacity: 1, transform: 'translateY(0px)' }}
                         exit={{ opacity: 0, transform: 'translateY(-8px)' }}
-                        className="text-[12px] font-semibold"
-                        style={{ color: 'var(--color-moss)' }}
+                        className="text-[13px] font-semibold"
+                        style={{ color: 'var(--green-ink)' }}
                       >
                         {justCompletedDelta}
                       </motion.span>
                     )}
                   </AnimatePresence>
-                </div>
-                <div className="mt-2 font-display text-[36px] font-semibold tracking-[-0.03em] leading-none text-foreground">
-                  <AnimatedNumber value={weekTasksDone} suffix=" tasks" />
-                </div>
-                <p className="text-[12.5px] text-muted-foreground mt-2 tabular-nums">
-                  {pendingTasks.length} open in queue · {focusHoursToday} hrs focused today
-                </p>
-              </div>
+                  <button type="button" onClick={() => document.getElementById(ASK_ID)?.focus()} className="btn btn-primary btn-sm"><Plus size={14} /> Add a task</button>
+                </CardHead>
 
-              <div
-                className="lg:col-span-7 tendly-card p-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4"
-                style={{ background: 'var(--color-bg-tertiary)' }}
-              >
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <span
-                    className="size-10 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                    style={{ background: 'var(--color-amber-soft)', color: 'var(--color-amber-ink)' }}
-                  >
-                    <Clock size={18} />
-                  </span>
-                  <p className="text-[13.5px] leading-relaxed text-foreground">
-                    <strong className="font-semibold">The calm execution rule.</strong> Pick one card
-                    below, finish it with a focused timer, or mark it complete to clear mental load
-                    and keep your streak alive.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setQuickTaskOpen(true)}
-                  className="btn btn-primary shrink-0"
-                >
-                  <Plus size={14} /> Add task
-                </button>
-              </div>
-            </div>
-
-            {/* Interactive Action Cards (Mirrors "Let it go / Buy it" morphing grid in video) */}
-            <div>
-              {pendingTasks.length === 0 ? (
-                <div className="tendly-card p-10 text-center">
-                  <div className="font-display text-[18px] font-semibold text-foreground">
-                    Your queue is completely clear
+                {pendingTasks.length === 0 ? (
+                  <div className="tendly-card p-10 text-center">
+                    <p className="card-title">Nothing is open</p>
+                    <p className="card-sub">Add a task, or start a focus session without one.</p>
                   </div>
-                  <p className="text-[13px] text-muted-foreground mt-1">
-                    Add a new task or enjoy a distraction-free focus session.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  <AnimatePresence mode="popLayout">
-                    {pendingTasks.slice(0, 6).map((t, idx) => {
-                      const palette = PASTEL_ICON_STYLES[idx % PASTEL_ICON_STYLES.length];
-                      return (
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <AnimatePresence mode="popLayout">
+                      {pendingTasks.slice(0, 6).map((t) => (
                         <motion.article
                           key={t.id}
                           layout
@@ -1756,278 +1108,112 @@ export default function DashboardPage() {
                           animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'scale(1)' }}
                           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.94) translateY(-8px)' }}
                           transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
-                          className="tendly-card p-5 flex flex-col justify-between gap-4"
+                          className="tendly-card p-4 flex flex-col gap-3 min-w-0"
+                          data-tone={categoryTone(t.category)}
                         >
-                          <div>
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <span
-                                  className="size-10 rounded-xl flex items-center justify-center shrink-0"
-                                  style={{ background: palette.bg, color: palette.fg }}
-                                >
-                                  <Target size={17} />
-                                </span>
-                                <div className="min-w-0">
-                                  <h3 className="text-[14.5px] font-semibold text-foreground truncate">
-                                    {t.title}
-                                  </h3>
-                                  <div className="text-[12px] text-muted-foreground capitalize">
-                                    {t.category}
-                                  </div>
-                                </div>
-                              </div>
-                              <span className="text-[12px] font-medium capitalize text-foreground shrink-0">
-                                {t.priority.toLowerCase()}
-                              </span>
-                            </div>
-
-                            {/* Recessed warm-sand quote / description box */}
-                            <div className="tendly-subtile px-4 py-3 mt-3.5 text-[12.5px] leading-relaxed text-foreground/90 min-h-[54px]">
-                              {t.description || 'No description.'}
-                            </div>
-
-                            <div
-                              className="mt-3 text-[12px]"
-                              style={{ color: isOverdue(t.dueDate) ? 'var(--color-amber-ink)' : 'var(--color-text-muted)' }}
-                            >
-                              {describeDue(t.dueDate, today)}
-                            </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="tone-pill">{t.category}</span>
+                            <span className="text-[12.5px] text-muted-foreground capitalize">{t.priority}</span>
                           </div>
-
-                          {/* Dual Pill Actions (exact mirror of "Let it go" + "Buy it") */}
-                          <div className="grid grid-cols-2 gap-2.5 pt-1">
-                            <button
-                              onClick={() => handleCompleteTaskWithUndo(t.id, t.title, t.category)}
-                              className="btn btn-primary w-full"
-                              style={{ height: 38 }}
-                            >
-                              <Leaf size={14} />
-                              <span>Complete</span>
-                            </button>
-                            <button
-                              onClick={() => {
-                                startFocusOnTask(t);
-                                navigate('/focus');
-                              }}
-                              className="btn btn-secondary w-full"
-                              style={{ height: 38 }}
-                            >
-                              <span>Focus</span>
-                            </button>
+                          <h3 className="text-[15px] font-semibold leading-snug text-foreground line-clamp-2" title={t.title}>{t.title}</h3>
+                          {t.description && <p className="text-[13px] leading-relaxed text-muted-foreground line-clamp-2">{t.description}</p>}
+                          <p className="text-[12.5px]" style={{ color: isOverdue(t.dueDate) ? 'var(--coral-ink)' : 'var(--ink-3)' }}>{describeDue(t.dueDate, today)}</p>
+                          <div className="grid grid-cols-2 gap-2 mt-auto">
+                            <button type="button" onClick={() => void handleCompleteTaskWithUndo(t.id, t.title, t.category)} className="btn btn-primary btn-sm w-full"><Check size={14} /> Complete</button>
+                            <button type="button" onClick={() => { startFocusOnTask(t); navigate('/focus'); }} className="btn btn-secondary btn-sm w-full"><Timer size={14} /> Focus</button>
                           </div>
                         </motion.article>
-                      );
-                    })}
-                  </AnimatePresence>
-                </div>
-              )}
-            </div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
 
-            {/* Decided / Recently Completed List (mirrors "Decided" card at bottom of video) */}
-            {recentCompleted.length > 0 && (
-              <section className="tendly-card p-6">
-                <h2 className="font-display text-[15px] font-semibold text-foreground">Completed</h2>
-                <p className="text-[12px] text-muted-foreground mt-0.5 mb-4">
-                  Tasks you finished in this session
-                </p>
-                <div className="flex flex-col gap-2.5">
-                  {recentCompleted.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 py-2 border-t border-border/60 first:border-t-0"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className="size-8 rounded-full flex items-center justify-center shrink-0"
-                          style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
-                        >
-                          <Check size={14} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-[13.5px] font-medium text-foreground truncate">
-                            {item.title}
-                          </div>
-                          <div className="text-[11.5px] text-muted-foreground capitalize">
-                            {item.category} · {item.time}
-                          </div>
+                {recentCompleted.length > 0 && (
+                  <section className="tendly-card p-5 flex flex-col gap-3">
+                    <CardHead icon={Check} tone="green" title="Just finished" />
+                    <div className="flex flex-col">
+                      {recentCompleted.map((item) => (
+                        <div key={item.id} className="list-row" data-tone={categoryTone(item.category)}>
+                          <span className="tone-dot" />
+                          <span className="min-w-0 flex-1 text-[14px] font-medium text-foreground truncate">{item.title}</span>
+                          <span className="text-[13px] text-muted-foreground tabular-nums">{item.time}</span>
                         </div>
-                      </div>
-                      <span className="badge badge-emerald">Done</span>
+                      ))}
                     </div>
-                  ))}
+                  </section>
+                )}
+
+                <div className="home-pair">
+                  <section className="tendly-card p-5 flex flex-col gap-4 min-w-0">
+                    <CardHead icon={FolderKanban} tone="violet" title="Projects" subtitle={activeProjects.length ? `${activeProjects.length} active` : 'Nothing active right now'}>
+                      <button type="button" onClick={() => navigate('/projects')} className="btn btn-secondary btn-sm">All projects</button>
+                    </CardHead>
+                    <div className="flex flex-col gap-3.5">
+                      {activeProjects.slice(0, 3).map((p) => (
+                        <div key={p.id} data-tone={toneFor(p.title)}>
+                          <div className="flex justify-between gap-3 text-[13.5px] mb-1.5">
+                            <span className="truncate font-medium text-foreground">{p.title}</span>
+                            <span className="tabular-nums text-muted-foreground">{p.progress || 0}%</span>
+                          </div>
+                          <div className="progress-bar"><div className="progress-bar-fill" style={{ width: `${p.progress || 0}%` }} /></div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="tendly-card p-5 flex flex-col gap-4 min-w-0">
+                    <CardHead icon={Volume2} tone="sky" title="Background sound" subtitle={activeSound ? 'Playing' : 'For working without distraction'}>
+                      {spotifyPlaylistUrl && (
+                        <a href={spotifyPlaylistUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Music size={13} /> Playlist</a>
+                      )}
+                    </CardHead>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {SOUNDS.map(({ id, label, tone, Icon }) => (
+                        <button key={id} type="button" data-tone={tone} aria-pressed={activeSound === id} onClick={() => toggleSound(id)} className="mood">
+                          <Icon size={24} />
+                          {activeSound === id ? `Stop ${label.toLowerCase()}` : label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="tendly-card p-5 flex flex-col gap-4 min-w-0">
+                    <CardHead icon={NotebookPen} tone="sun" title="Scratchpad" subtitle="Saved as you type">
+                      <button type="button" onClick={() => void handleConvertToTask()} disabled={!scratchpadText.trim()} className="btn btn-secondary btn-sm"><Plus size={13} /> Make it a task</button>
+                    </CardHead>
+                    <textarea value={scratchpadText} onChange={(e) => handleScratchpadChange(e.target.value)} placeholder="Write something down" aria-label="Scratchpad" rows={4} className="input flex-1 resize-none" />
+                  </section>
+
+                  <section className="tendly-card p-5 flex flex-col gap-4 min-w-0">
+                    <CardHead icon={WeatherIcon} tone="sky" title={weather ? `${weather.temp}°, ${weather.text.toLowerCase()}` : 'Weather'} subtitle={weather ? `${placeName}, ${weather.low}° to ${weather.high}° today` : 'No reading yet'} />
+                    <blockquote className="tendly-subtile p-4 mt-auto">
+                      <p className="font-serif-display text-[20px] leading-snug text-foreground">{dailyQuote.text}</p>
+                      <footer className="text-[13px] text-muted-foreground mt-2">{dailyQuote.author}</footer>
+                    </blockquote>
+                  </section>
                 </div>
-              </section>
+              </motion.div>
             )}
 
-            {/* Supporting LifeOS Tools Row (Projects · Soundscape · Scratchpad · Atmosphere) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-              {/* Active Projects */}
-              <section className="tendly-card p-5 flex flex-col justify-between gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="section-label">Active projects</span>
-                  <button
-                    onClick={() => navigate('/projects')}
-                    className="text-[11.5px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    All <ArrowRight size={11} />
-                  </button>
-                </div>
-                <div className="space-y-3 my-auto">
-                  {activeProjects.length === 0 ? (
-                    <div className="text-[12.5px] text-muted-foreground">No active projects</div>
-                  ) : (
-                    activeProjects.slice(0, 3).map((p) => (
-                      <div key={p.id}>
-                        <div className="flex justify-between text-[12.5px] mb-1">
-                          <span className="truncate font-medium text-foreground">{p.title}</span>
-                          <span className="tabular-nums text-muted-foreground">{p.progress || 0}%</span>
-                        </div>
-                        <div className="progress-bar h-1.5">
-                          <div className="progress-bar-fill" style={{ width: `${p.progress || 0}%` }} />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </section>
-
-              {/* Focus Soundscape */}
-              <section className="tendly-card p-5 flex flex-col justify-between gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="section-label">Focus soundscape</span>
-                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                    {activeSound ? (
-                      <>
-                        <Activity size={11} /> Live
-                      </>
-                    ) : (
-                      'Standby'
-                    )}
-                  </span>
-                </div>
-                <div className="space-y-2 my-auto">
-                  <button
-                    onClick={() => toggleSound('rain')}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] border cursor-pointer transition-colors"
-                    style={{
-                      background: activeSound === 'rain' ? 'var(--color-accent-soft)' : 'var(--color-bg-tertiary)',
-                      borderColor: activeSound === 'rain' ? 'var(--primary)' : 'transparent',
-                    }}
-                  >
-                    <span className="flex items-center gap-2 font-medium text-foreground">
-                      <CloudRain size={14} /> Rain &amp; Storm
-                    </span>
-                    {activeSound === 'rain' ? <Square size={11} /> : <Play size={11} />}
-                  </button>
-                  <button
-                    onClick={() => toggleSound('noise')}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] border cursor-pointer transition-colors"
-                    style={{
-                      background: activeSound === 'noise' ? 'var(--color-accent-soft)' : 'var(--color-bg-tertiary)',
-                      borderColor: activeSound === 'noise' ? 'var(--primary)' : 'transparent',
-                    }}
-                  >
-                    <span className="flex items-center gap-2 font-medium text-foreground">
-                      <Volume2 size={14} /> Brown Noise
-                    </span>
-                    {activeSound === 'noise' ? <Square size={11} /> : <Play size={11} />}
-                  </button>
-                </div>
-                {spotifyPlaylistUrl && (
-                  <a
-                    href={spotifyPlaylistUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11.5px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
-                  >
-                    <Music size={12} /> Open focus playlist <ExternalLink size={10} />
-                  </a>
-                )}
-              </section>
-
-              {/* Quick Scratchpad */}
-              <section className="tendly-card p-5 flex flex-col justify-between gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="section-label">Quick scratchpad</span>
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
-                    {scratchpadText.length} chars
-                  </span>
-                </div>
-                <textarea
-                  value={scratchpadText}
-                  onChange={(e) => handleScratchpadChange(e.target.value)}
-                  placeholder="Jot down a thought..."
-                  rows={3}
-                  className="w-full flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-foreground placeholder:text-muted-foreground border-0 outline-none"
+            {activeTab === 'customize' && (
+              <motion.div key="tab-customize" {...tabMotion} className="flex flex-col gap-4">
+                <p className="text-[13.5px] text-muted-foreground">{editable ? 'Drag a tile to move it. The layout saves by itself.' : 'The layout is locked.'}</p>
+                <DraggableWidgetGrid
+                  items={widgets}
+                  editable={editable}
+                  onChange={handleWidgetsChange}
+                  renderItem={(item, size) => renderGridWidget(item as DashboardWidget, size)}
+                  maxColumns={4}
+                  cellSize={220}
+                  gap={16}
+                  radius={22}
                 />
-                <button
-                  onClick={handleConvertToTask}
-                  disabled={!scratchpadText.trim()}
-                  className="btn btn-secondary btn-sm w-full disabled:opacity-40"
-                >
-                  <Plus size={12} /> Turn into task
-                </button>
-              </section>
-
-              {/* Atmosphere & Mindset */}
-              <section className="tendly-card p-5 flex flex-col justify-between gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="section-label">Local weather</span>
-                  <span className="text-[11px] text-muted-foreground">{placeName}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="font-display text-[28px] font-semibold text-foreground tabular-nums">
-                    {weather ? `${weather.temp}°C` : '--'}
-                  </div>
-                  <div
-                    className="size-10 rounded-full flex items-center justify-center"
-                    style={{ background: 'var(--color-amber-soft)', color: 'var(--color-amber-ink)' }}
-                  >
-                    <WeatherIcon size={18} />
-                  </div>
-                </div>
-                <div className="pt-2.5 border-t border-border/70">
-                  <p className="text-[12px] leading-relaxed text-muted-foreground line-clamp-2">
-                    &ldquo;{dailyQuote.text}&rdquo;
-                  </p>
-                </div>
-              </section>
-            </div>
-
-            {/* ── ROW 3: Live GitHub & Codeforces Activity (from /aboutme) ── */}
-            <DeveloperActivityPanels />
-          </motion.div>
-        )}
-
-        {/* ── TAB 3: CUSTOMIZE GRID (Full Draggable Widget Grid preserved) ── */}
-        {activeTab === 'customize' && (
-          <motion.div
-            key="tab-customize"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="flex flex-col gap-4"
-          >
-            <div className="tendly-subtile px-4 py-3 flex items-center justify-between text-[13px] text-muted-foreground">
-              <span>Drag tiles to arrange your personal grid. Layout saves automatically.</span>
-              <span className="font-medium text-foreground">{editable ? 'Unlocked' : 'Locked'}</span>
-            </div>
-            <DraggableWidgetGrid
-              items={widgets}
-              editable={editable}
-              onChange={handleWidgetsChange}
-              renderItem={(item, size) => renderGridWidget(item as DashboardWidget, size)}
-              maxColumns={4}
-              cellSize={220}
-              gap={16}
-              radius={20}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Signature Floating Bottom Pill Toast with Undo ── */}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        {!panelHidden && <SidePanel onHide={() => updateSettings({ homePanelHidden: true })} />}
+      </div>
     </div>
   );
 }

@@ -15,9 +15,6 @@ interface SettingsState extends AppSettings {
   setAutoStartFocus: (v: boolean) => void;
   setSoundEnabled: (v: boolean) => void;
   setNotificationsEnabled: (v: boolean) => void;
-  setSidebarCollapsed: (v: boolean) => void;
-  toggleSidebar: () => void;
-  toggleSidebarAutoHide: () => void;
   setSidebarAutoHide: (v: boolean) => void;
   setIntegrationKey: (key: keyof AppSettings, value: string) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
@@ -37,7 +34,6 @@ const defaultSettings: AppSettings = {
   autoStartFocus: false,
   soundEnabled: true,
   notificationsEnabled: true,
-  sidebarCollapsed: false,
   githubUsername: 'juraev-exe',
   codeforcesHandle: 'AbubakrJ',
   // Only a key typed in by hand. The shared one stays on the server, see notionConnectionStore.
@@ -78,7 +74,7 @@ const applyThemeToDom = (theme: 'dark' | 'light') => {
   document.documentElement.setAttribute('data-theme', theme);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#0E130F' : '#F6F4EE');
+    meta.setAttribute('content', theme === 'dark' ? '#0B0F1E' : '#F2F4FA');
   }
 };
 
@@ -170,26 +166,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next = { ...s, notificationsEnabled };
     setValue('settings', next);
     return { notificationsEnabled };
-  }),
-
-  setSidebarCollapsed: (sidebarCollapsed) => set((s) => {
-    const next = { ...s, sidebarCollapsed };
-    setValue('settings', next);
-    return { sidebarCollapsed };
-  }),
-
-  toggleSidebar: () => set((s) => {
-    const sidebarCollapsed = !s.sidebarCollapsed;
-    const next = { ...s, sidebarCollapsed };
-    setValue('settings', next);
-    return { sidebarCollapsed };
-  }),
-
-  toggleSidebarAutoHide: () => set((s) => {
-    const sidebarAutoHide = !s.sidebarAutoHide;
-    const next = { ...s, sidebarAutoHide };
-    setValue('settings', next);
-    return { sidebarAutoHide };
   }),
 
   setSidebarAutoHide: (sidebarAutoHide) => set((s) => {

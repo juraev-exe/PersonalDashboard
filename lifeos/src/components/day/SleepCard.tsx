@@ -43,7 +43,7 @@ export default function SleepCard({ date }: { date: string }) {
     <DayCard
       title="Sleep"
       icon={Bed}
-      tone="blush"
+      tone="violet"
       value={slept}
       goal={goal}
       format={formatMinutes}

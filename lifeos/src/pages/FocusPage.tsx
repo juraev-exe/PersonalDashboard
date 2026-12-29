@@ -1,378 +1,214 @@
 // ============================================
-// LifeOS — Focus Mode (Zen Timer)
+// LifeOS — Focus: set a timer, then a quiet screen while it runs
 // ============================================
 
-import React, { useState, useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
+import { ArrowLeft, Coffee, History, Maximize2, Minimize2, Music, Pause, Play, SkipForward, Square, Timer, Volume2, VolumeX } from 'lucide-react';
+import SpotifyWidget from '../components/layout/SpotifyWidget';
+import LivingScene from '../components/scene/LivingScene';
+import PageBanner from '../components/scene/PageBanner';
+import CardHead from '../components/ui/CardHead';
+import Field from '../components/ui/Field';
+import { usePrayerTimes } from '../hooks/usePrayerTimes';
+import { useToday } from '../hooks/useToday';
+import { formatMinutes } from '../services/dayLog';
+import { skyAt, skyWeather } from '../services/sky';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { TimerMode, PomodoroCategory } from '../types';
-import { Play, Pause, Square, Volume2, VolumeX, Maximize2, Minimize2, Tag, Edit3, Music } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import SpotifyWidget from '../components/layout/SpotifyWidget';
+import { useWeatherStore } from '../stores/weatherStore';
+import { PomodoroCategory, TimerMode } from '../types';
+import { toneFor } from '../utils/tones';
+import './focus.css';
 
-export default function FocusPage() {
-  const isRunning = usePomodoroStore((s) => s.isRunning);
-  const isPaused = usePomodoroStore((s) => s.isPaused);
-  const timeRemaining = usePomodoroStore((s) => s.timeRemaining);
-  const totalTime = usePomodoroStore((s) => s.totalTime);
-  const mode = usePomodoroStore((s) => s.mode);
-  const currentCategory = usePomodoroStore((s) => s.currentCategory);
-  const currentNotes = usePomodoroStore((s) => s.currentNotes);
+const LENGTHS = [15, 25, 45, 50, 60, 90];
+const R = 150;
+const AROUND = 2 * Math.PI * R;
 
-  const startTimer = usePomodoroStore((s) => s.startTimer);
-  const pauseTimer = usePomodoroStore((s) => s.pauseTimer);
-  const resumeTimer = usePomodoroStore((s) => s.resumeTimer);
-  const stopTimer = usePomodoroStore((s) => s.stopTimer);
-  const setCategory = usePomodoroStore((s) => s.setCategory);
-  const setNotes = usePomodoroStore((s) => s.setNotes);
-  const setTimeRemaining = usePomodoroStore((s) => s.setTimeRemaining);
-  const setMode = usePomodoroStore((s) => s.setMode);
+const clockOf = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-  const [isMuted, setIsMuted] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [focusMinutes, setFocusMinutes] = useState(
-    () => useSettingsStore.getState().pomodoroPreset.focusMinutes
-  );
-  const [showMusic, setShowMusic] = useState(true);
+/** What the timer runs over: today's sky, the clock, and the few buttons it needs. */
+function RunningTimer({ onSkip, showMusic, onToggleMusic }: { onSkip: () => void; showMusic: boolean; onToggleMusic: () => void }) {
+  const navigate = useNavigate();
+  const { isRunning, mode, timeRemaining, totalTime, currentCategory, currentNotes, pauseTimer, resumeTimer, stopTimer } = usePomodoroStore();
+  const soundEnabled = useSettingsStore((s) => s.soundEnabled);
+  const setSoundEnabled = useSettingsStore((s) => s.setSoundEnabled);
+  const hasMusic = useSettingsStore((s) => !!s.spotifyPlaylistUrl);
+  const { now, slots } = usePrayerTimes();
+  const { part, progress } = skyAt(now, slots);
+  const weather = skyWeather(useWeatherStore((s) => s.weather?.code));
+  const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
 
-  // Load configured duration when idle
   useEffect(() => {
-    // Only for focus: a break waiting to start keeps its own length.
-    if (!isRunning && !isPaused && mode === TimerMode.FOCUS) {
-      setTimeRemaining(focusMinutes * 60);
-    }
-  }, [focusMinutes, isRunning, isPaused, mode, setTimeRemaining]);
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const handleToggleTimer = () => {
-    if (isRunning) {
-      pauseTimer();
-    } else if (isPaused) {
-      resumeTimer();
-    } else {
-      startTimer(timeRemaining);
-    }
-  };
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-        setIsFullscreen(false);
-      }
-    }
-  };
-
-  // Exit fullscreen handler on escape
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  // SVG calculations for progress circle
-  const radius = 140;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = totalTime > 0 ? circumference - (timeRemaining / totalTime) * circumference : 0;
+  const toggleFullscreen = () => {
+    const change = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
+    change?.catch(() => {});
+  };
 
-  const isTimerActive = isRunning || isPaused;
+  const focusing = mode === TimerMode.FOCUS;
+  const left = totalTime ? timeRemaining / totalTime : 1;
+
+  // Placed on the body, so it covers the menu and the page around it.
+  return createPortal(
+    <div className={`focus-live${hasMusic && showMusic ? ' has-music' : ''}`} data-tone={focusing ? 'violet' : 'green'} role="region" aria-label="Timer">
+      <div className="focus-live-scene"><LivingScene part={part} progress={progress} weather={weather} /></div>
+      <div className="focus-live-bar">
+        <button type="button" className="focus-round" onClick={() => navigate('/')} aria-label="Back to home, the timer keeps going" title="Back to home, the timer keeps going"><ArrowLeft size={19} /></button>
+        <button type="button" className="focus-round" onClick={toggleFullscreen} aria-label={isFullscreen ? 'Leave full screen' : 'Full screen'} title={isFullscreen ? 'Leave full screen' : 'Full screen'}>
+          {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+        </button>
+      </div>
+      <div className="focus-live-body">
+        <div className="focus-live-main">
+          <h1 className="focus-live-task font-serif-display">{focusing ? currentNotes || 'One thing at a time' : 'Take a break'}</h1>
+          <div className="focus-ring">
+            <svg viewBox="0 0 340 340" aria-hidden="true">
+              <circle cx="170" cy="170" r={R} fill="none" stroke="rgba(12, 18, 62, 0.5)" strokeWidth="38" />
+              <circle cx="170" cy="170" r={R} fill="none" stroke="#fff" strokeWidth="12" strokeLinecap="round" strokeDasharray={AROUND} strokeDashoffset={AROUND * (1 - left)} style={{ transition: 'stroke-dashoffset 1s linear' }} />
+              <circle cx="170" cy="170" r="132" fill="var(--card)" />
+            </svg>
+            <div className="focus-ring-center">
+              <span role="timer" className="figure text-[76px]">{clockOf(timeRemaining)}</span>
+              <span className="tone-pill">{isRunning ? (focusing ? currentCategory : 'Break') : 'Paused'}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3.5">
+            <button type="button" className="focus-round" onClick={() => setSoundEnabled(!soundEnabled)} aria-pressed={!soundEnabled} aria-label="Mute the sound at the end" title={soundEnabled ? 'Mute the sound at the end' : 'Play a sound at the end'}>
+              {soundEnabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
+            </button>
+            <button type="button" className="focus-round" onClick={stopTimer} aria-label="Stop" title="Stop"><Square size={17} fill="currentColor" /></button>
+            <button type="button" className="focus-round is-main" onClick={isRunning ? pauseTimer : resumeTimer} aria-label={isRunning ? 'Pause' : 'Continue'} title={isRunning ? 'Pause' : 'Continue'}>
+              {isRunning ? <Pause size={27} fill="currentColor" /> : <Play size={27} fill="currentColor" style={{ marginLeft: 3 }} />}
+            </button>
+            <button type="button" className="focus-round" onClick={onSkip} aria-label={focusing ? 'Skip to the break' : 'Skip the break'} title={focusing ? 'Skip to the break' : 'Skip the break'}><SkipForward size={18} /></button>
+            {hasMusic && <button type="button" className="focus-round" onClick={onToggleMusic} aria-pressed={showMusic} aria-label="Show the music player" title={showMusic ? 'Hide the player, the music keeps playing' : 'Show the player'}><Music size={18} /></button>}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export default function FocusPage() {
+  const { isRunning, isPaused, timeRemaining, mode, currentCategory, currentNotes, sessions, sessionCount, startTimer, stopTimer, setCategory, setNotes, setTimeRemaining, setMode } = usePomodoroStore();
+  const preset = useSettingsStore((s) => s.pomodoroPreset);
+  const today = useToday();
+  const [focusMinutes, setFocusMinutes] = useState(preset.focusMinutes);
+  const active = isRunning || isPaused;
+  const [showMusic, setShowMusic] = useState(true);
+  const player = useRef<HTMLDivElement>(null);
+
+  // Lifts the player over the running timer. It is the same one all the time,
+  // because a new one, or one moved elsewhere in the page, would stop the music.
+  useLayoutEffect(() => {
+    if (active) player.current?.togglePopover?.(showMusic);
+  }, [active, showMusic]);
+
+  useEffect(() => {
+    // Only for focus: a break waiting to start keeps its own length.
+    if (!active && mode === TimerMode.FOCUS) setTimeRemaining(focusMinutes * 60);
+  }, [focusMinutes, active, mode, setTimeRemaining]);
+
+  const choose = (next: TimerMode) => {
+    setMode(next);
+    setTimeRemaining((next === TimerMode.FOCUS ? focusMinutes : next === TimerMode.SHORT_BREAK ? preset.breakMinutes : preset.longBreakMinutes) * 60);
+  };
+
+  const skip = () => {
+    const next = mode === TimerMode.FOCUS ? TimerMode.SHORT_BREAK : TimerMode.FOCUS;
+    stopTimer();
+    choose(next);
+  };
+
+  const done = sessions.filter((s) => s.date === today);
+  const minutes = Math.round(done.reduce((sum, s) => sum + s.duration, 0));
+  const round = preset.sessionsBeforeLongBreak;
+  const toLong = round - (sessionCount % round);
+  const focusing = mode === TimerMode.FOCUS;
+  const lengths = LENGTHS.includes(focusMinutes) ? LENGTHS : [...LENGTHS, focusMinutes].sort((a, b) => a - b);
 
   return (
-    <div 
-      style={{
-        minHeight: isTimerActive ? '100dvh' : 'calc(100dvh - 120px)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: isTimerActive ? 'var(--color-bg-primary)' : 'transparent',
-        transition: 'background-color 0.3s cubic-bezier(0.23, 1, 0.32, 1)',
-        zIndex: isTimerActive ? 100 : 1,
-        position: isTimerActive ? 'fixed' : 'relative',
-        inset: isTimerActive ? 0 : 'auto',
-        padding: '40px 20px',
-      }}
-    >
-      <AnimatePresence mode="wait">
-        {!isTimerActive ? (
-          // ── SETUP SCREEN ─────────────────────────────────────────────────────
-          <motion.div 
-            key="setup"
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="tendly-card" 
-            style={{ 
-              padding: '36px 32px', 
-              maxWidth: 520, 
-              width: '100%', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              gap: 24,
-            }}
-          >
-            <div style={{ textAlign: 'center' }}>
-              <h2 className="font-display" style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: 'var(--color-text-primary)' }}>Enter focus mode</h2>
-              <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Pick one thing and set a timer for it.</p>
-            </div>
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      {active ? (
+        <RunningTimer onSkip={skip} showMusic={showMusic} onToggleMusic={() => setShowMusic(!showMusic)} />
+      ) : (
+        <PageBanner title="Focus" subtitle="Pick one thing and set a timer for it." />
+      )}
 
-            {/* Goal Input */}
-            <div>
-              <label htmlFor="focus-page-field-1" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-                <Edit3 size={14} /> What are you working on?
-              </label>
-              <textarea id="focus-page-field-1"
-                value={currentNotes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="E.g., Reviewing cloud firewall logs, finalizing UI redesign specs..."
-                className="input"
-                rows={3}
-                style={{ fontSize: 14 }}
-              />
-            </div>
+      <div className="grid gap-5 items-start max-md:gap-3.5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        {!active && <section className="tendly-card p-5 md:p-8 flex flex-col gap-6 min-w-0" aria-label="Set a timer">
+          <div className="segmented self-start max-sm:w-full" role="group" aria-label="Timer">
+            {([[TimerMode.FOCUS, 'Focus'], [TimerMode.SHORT_BREAK, 'Short break'], [TimerMode.LONG_BREAK, 'Long break']] as const).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => choose(id)} className="max-sm:flex-1">{label}</button>
+            ))}
+          </div>
 
-            {/* Config Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              {/* Category selector */}
-              <div>
-                <label htmlFor="focus-page-field-2" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-                  <Tag size={14} /> Category
-                </label>
-                <select id="focus-page-field-2"
-                  value={currentCategory}
-                  onChange={(e) => setCategory(e.target.value as PomodoroCategory)}
-                  className="input"
-                >
-                  {Object.values(PomodoroCategory).map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Time Selector */}
-              <div>
-                <label htmlFor="focus-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-                  Duration
-                </label>
-                <select id="focus-page-field-3"
-                  value={focusMinutes}
-                  onChange={(e) => setFocusMinutes(Number(e.target.value))}
-                  className="input"
-                >
-                  <option value={15}>15 Minutes</option>
-                  <option value={25}>25 Minutes</option>
-                  <option value={45}>45 Minutes</option>
-                  <option value={50}>50 Minutes</option>
-                  <option value={60}>60 Minutes</option>
-                  <option value={90}>90 Minutes</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Start Button */}
-            <button
-              onClick={handleToggleTimer}
-              className="btn btn-primary"
-              style={{
-                width: '100%',
-                padding: '12px',
-                fontWeight: 600,
-                fontSize: 14,
-                marginTop: 8
-              }}
-            >
-              {mode === TimerMode.FOCUS
-                ? 'Start'
-                : `Start ${Math.round(timeRemaining / 60)}-minute break`}
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <p className="figure text-foreground text-[96px] max-sm:text-[80px]">{clockOf(timeRemaining)}</p>
+            <button type="button" onClick={() => startTimer(timeRemaining)} className="btn btn-primary h-[54px]! px-8! text-[15px]! max-sm:w-full">
+              {focusing ? <Play size={17} fill="currentColor" /> : <Coffee size={17} />} {focusing ? 'Start' : 'Start the break'}
             </button>
-            {mode !== TimerMode.FOCUS && (
-              <button
-                onClick={() => setMode(TimerMode.FOCUS)}
-                className="btn btn-ghost"
-                style={{ width: '100%' }}
-              >
-                Skip the break
-              </button>
-            )}
-          </motion.div>
-        ) : (
-          // ── ZEN ACTIVE TIMER SCREEN ──────────────────────────────────────────
-          <motion.div
-            key="active"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.4 }}
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: 60,
-              maxWidth: 1000,
-              width: '100%',
-            }}
-          >
-            {/* Left Box: Timer circle & focus indicators */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32, flex: '1 1 400px' }}>
-              
-              {/* Circular Ring Timer */}
-              <div style={{ position: 'relative', width: 360, height: 360, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="360" height="360" aria-hidden="true" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
-                  <circle
-                    cx="180"
-                    cy="180"
-                    r={radius}
-                    fill="transparent"
-                    stroke="var(--color-moss-track)"
-                    strokeWidth="5"
-                  />
-                  <motion.circle
-                    cx="180"
-                    cy="180"
-                    r={radius}
-                    fill="transparent"
-                    stroke={mode === TimerMode.FOCUS ? 'var(--primary)' : 'var(--color-moss)'}
-                    strokeWidth="6"
-                    strokeDasharray={circumference}
-                    initial={{ strokeDashoffset: circumference }}
-                    animate={{ strokeDashoffset }}
-                    transition={{ duration: 1, ease: 'linear' }}
-                    strokeLinecap="round"
-                  />
-                </svg>
+          </div>
 
-                <div style={{ position: 'absolute', textAlign: 'center' }}>
-                  <motion.div
-                    key={timeRemaining}
-                    initial={{ opacity: 0.85, scale: 0.98 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="tabular-nums font-display"
-                    style={{ 
-                      fontSize: 84, 
-                      fontWeight: 300, 
-                      letterSpacing: '-0.04em', 
-                      color: 'var(--color-text-primary)', 
-                      lineHeight: 1 
-                    }}
-                  >
-                    {formatTime(timeRemaining)}
-                  </motion.div>
-                  <div className="section-label" style={{ marginTop: 10 }}>
-                    {mode === TimerMode.FOCUS ? 'Focusing' : 'Break'}
-                  </div>
-                  <div className="badge badge-accent mt-2.5">
-                    {currentCategory}
-                  </div>
-                </div>
+          {focusing && (
+            <>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Length">
+                {lengths.map((n) => (
+                  <button key={n} type="button" aria-pressed={focusMinutes === n} onClick={() => setFocusMinutes(n)} className={`btn btn-sm ${focusMinutes === n ? 'btn-primary' : 'btn-secondary'}`}>{n} min</button>
+                ))}
               </div>
-
-              {/* Active Objective Statement */}
-              {currentNotes && (
-                <div style={{ textAlign: 'center', maxWidth: 460 }}>
-                  <div className="section-label mb-1.5">
-                    Current objective
-                  </div>
-                  <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.4 }}>
-                    "{currentNotes}"
-                  </div>
-                </div>
-              )}
-
-              {/* Central Controller Buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                {/* Mute chimes button */}
-                <button 
-                  onClick={() => setIsMuted(!isMuted)} 
-                  className="btn btn-icon btn-ghost" 
-                  style={{ color: 'var(--color-text-muted)' }} 
-                  title={isMuted ? 'Unmute alerts' : 'Mute alerts'}
-                >
-                  {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                </button>
-
-                {/* Main Play/Pause Button */}
-                <button
-                  onClick={handleToggleTimer}
-                  className="btn btn-primary active:scale-[0.96]"
-                  style={{
-                    width: 58,
-                    height: 58,
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    boxShadow: 'var(--shadow-card)',
-                  }}
-                >
-                  {isRunning ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" style={{ marginLeft: 3 }} />}
-                </button>
-
-                {/* Cancel / Stop Timer Session */}
-                <button 
-                  onClick={stopTimer} 
-                  className="btn btn-icon btn-ghost" 
-                  style={{ color: 'var(--color-rose)', border: '1px solid rgba(248,81,73,0.1)' }} 
-                  title="Stop and Exit Zen"
-                >
-                  <Square size={18} fill="currentColor" />
-                </button>
-
-                {/* Music Panel Toggle */}
-                <button 
-                  onClick={() => setShowMusic(!showMusic)} 
-                  className="btn btn-icon btn-ghost" 
-                  style={{ color: showMusic ? 'var(--color-accent)' : 'var(--color-text-muted)', border: '1px solid rgba(255,255,255,0.05)' }} 
-                  title="Toggle Spotify Focus Player"
-                >
-                  <Music size={18} />
-                </button>
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_200px]">
+                <Field label="What are you working on?" htmlFor="focus-notes">
+                  <input id="focus-notes" type="text" value={currentNotes} onChange={(e) => setNotes(e.target.value)} placeholder="Chapter 4 exercises" className="input" />
+                </Field>
+                <Field label="Category" htmlFor="focus-category">
+                  <select id="focus-category" value={currentCategory} onChange={(e) => setCategory(e.target.value as PomodoroCategory)} className="input">
+                    {Object.values(PomodoroCategory).map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+                  </select>
+                </Field>
               </div>
+            </>
+          )}
+        </section>}
+
+        <div className="flex flex-col gap-5 min-w-0 max-md:gap-3.5">
+          {!active && <section className="stat" data-tone="violet" aria-label="Focused today">
+            <div className="stat-top">
+              <span className="stat-icon"><Timer size={17} /></span>
+              <h2 className="stat-title">Focused today</h2>
             </div>
+            <p className="stat-value figure">{minutes ? formatMinutes(minutes) : '0m'}</p>
+            <p className="stat-note mb-3">{toLong} more {toLong === 1 ? 'session' : 'sessions'} until a long break</p>
+            <div className="progress-bar"><div className="progress-bar-fill" style={{ width: `${((round - toLong) / round) * 100}%` }} /></div>
+          </section>}
 
-            {/* Right Box: Spotify Player */}
-            {showMusic && (
-              <motion.div 
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                style={{ flex: '1 1 320px', maxWidth: 360, width: '100%' }}
-              >
-                <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-secondary)', letterSpacing: '0.05em' }}>
-                    FOCUS SOUNDTRACK
+          {!active && <section className="tendly-card p-5 flex flex-col gap-2 min-w-0" aria-label="Sessions today">
+            <CardHead icon={History} title="Sessions" subtitle={done.length ? `${done.length} today` : 'The ones you finish today are listed here'} />
+            <ul className="flex flex-col overflow-y-auto max-h-[320px] px-2.5 -mx-2.5">
+              {[...done].reverse().map((s) => (
+                <li key={s.id} className="list-row" data-tone={toneFor(s.category)}>
+                  <span className="tone-dot" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-medium text-foreground truncate">{s.notes || s.category}</span>
+                    <span className="block text-[12.5px] text-muted-foreground">{format(new Date(s.startTime), 'HH:mm')}{s.notes ? `, ${s.category}` : ''}</span>
                   </span>
-                </div>
-                <SpotifyWidget height={360} />
-              </motion.div>
-            )}
+                  <span className="text-[13.5px] tabular-nums text-foreground">{formatMinutes(Math.round(s.duration))}</span>
+                </li>
+              ))}
+            </ul>
+          </section>}
 
-            {/* Top Right Corner Controls */}
-            <div style={{ position: 'absolute', top: 24, right: 24 }}>
-              <button 
-                onClick={toggleFullscreen} 
-                className="btn btn-icon btn-ghost" 
-                style={{ color: 'var(--color-text-muted)', border: '1px solid rgba(255,255,255,0.05)' }}
-              >
-                {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <div ref={player} popover={active ? 'manual' : undefined} className={`empty:hidden${active ? ' focus-live-music' : ''}`}><SpotifyWidget height={152} /></div>
+        </div>
+      </div>
     </div>
   );
 }

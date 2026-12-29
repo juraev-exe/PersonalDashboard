@@ -57,11 +57,11 @@ export default function SampleDataCleanup() {
   ].filter(([n]) => n);
 
   return (
-    <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 20, marginBottom: 20 }}>
-      <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 6 }}>Sample data</h4>
+    <div className="pt-5" style={{ borderTop: '1px solid var(--line)' }}>
+      <h3 className="text-[14px] font-semibold text-foreground mb-1.5">Sample data</h3>
       {count > 0 ? (
         <>
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 12, lineHeight: 1.5 }}>
+          <p className="text-[13px] text-muted-foreground mb-3">
             An older version of LifeOS filled this device with made-up entries, and they count in your streaks and
             charts. Found: {parts.map(([n, name]) => `${n} ${name}`).join(', ')}. Prayer and habit logs up to and
             including the day you first opened LifeOS are treated as made up. Your habits stay.
@@ -79,7 +79,7 @@ export default function SampleDataCleanup() {
           </button>
         </>
       ) : (
-        <p role="status" style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 12 }}>
+        <p role="status" className="text-[13px] text-muted-foreground mb-3">
           Sample data removed. A copy is kept on this device in case you want it back.
         </p>
       )}

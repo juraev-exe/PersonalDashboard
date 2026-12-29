@@ -1,7 +1,8 @@
 import React, { Suspense, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Navigate, BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { LucideProvider } from 'lucide-react';
 import MainLayout from './components/layout/MainLayout';
 import OfflineIndicator from './components/layout/OfflineIndicator';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -14,9 +15,9 @@ import { keepDevicesInSync } from './stores/deviceSyncStore';
 import { keepAccountData } from './services/accountData';
 import { refreshAndroidPermission } from './services/notifications';
 import { isAndroidApp } from './services/platform';
-import '@fontsource-variable/inter/index.css';
-import '@fontsource-variable/plus-jakarta-sans/index.css';
+import '@fontsource-variable/geist/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
+import '@fontsource/instrument-serif/index.css';
 import './index.css';
 
 // Before the stores load and before anything syncs.
@@ -29,7 +30,6 @@ if (isAndroidApp) {
 
 
 // Lazy-loaded pages — each gets its own chunk for faster initial load
-const PomodoroPage = React.lazy(() => import('./pages/PomodoroPage'));
 const TasksPage = React.lazy(() => import('./pages/TasksPage'));
 const MyDayPage = React.lazy(() => import('./pages/MyDayPage'));
 const HabitsPage = React.lazy(() => import('./pages/HabitsPage'));
@@ -96,7 +96,7 @@ function App() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="/pomodoro" element={<Suspense fallback={<PageSpinner />}><PomodoroPage /></Suspense>} />
+          <Route path="/pomodoro" element={<Navigate to="/focus" replace />} />
           <Route path="/focus" element={<Suspense fallback={<PageSpinner />}><FocusPage /></Suspense>} />
           <Route path="/tasks" element={<Suspense fallback={<PageSpinner />}><TasksPage /></Suspense>} />
           <Route path="/day" element={<Suspense fallback={<PageSpinner />}><MyDayPage /></Suspense>} />
@@ -123,9 +123,11 @@ function App() {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
+      <LucideProvider strokeWidth={1.8}>
       <QueryClientProvider client={queryClient}>
         <App />
       </QueryClientProvider>
+      </LucideProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );

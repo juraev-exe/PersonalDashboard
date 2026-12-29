@@ -44,8 +44,9 @@ export default function NotionSyncButton({ onSync, label = 'Sync Notion' }: Prop
         <span
           role="status"
           style={{
-            fontSize: 11,
-            color: result.ok ? 'var(--color-accent)' : 'var(--color-danger)',
+            fontSize: 13,
+            fontWeight: 500,
+            color: result.ok ? 'var(--banner-ink, var(--green-ink))' : 'var(--banner-ink, var(--coral-ink))',
             maxWidth: 220,
             overflow: 'hidden',
             textOverflow: 'ellipsis',

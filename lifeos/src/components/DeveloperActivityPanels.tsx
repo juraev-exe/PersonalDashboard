@@ -1,14 +1,13 @@
 // ============================================
 // LifeOS — GitHub & Codeforces Live Activity Panels
-// Ported from /aboutme ActivityPanels in LifeOS Botanical style
 // ============================================
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ExternalLink, GitBranch, RefreshCw, Terminal } from 'lucide-react';
+import { ExternalLink, GitBranch, RefreshCw, Trophy } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useDeveloperActivityStore } from '../stores/developerActivityStore';
+import CardHead from './ui/CardHead';
 import {
   buildCalendar,
   buildRatingChart,
@@ -19,23 +18,16 @@ import {
 function MetricTile({
   label,
   value,
-  accent = false,
   suffix,
 }: {
   label: string;
   value: React.ReactNode;
-  accent?: boolean;
   suffix?: React.ReactNode;
 }) {
   return (
-    <div className="tendly-subtile px-4 py-3 flex flex-col gap-1 border border-border/60">
-      <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">
-        {label}
-      </span>
-      <div
-        className="font-display text-[22px] font-semibold tracking-[-0.02em] leading-tight tabular-nums flex items-baseline gap-2"
-        style={{ color: accent ? 'var(--primary)' : 'var(--color-text-primary)' }}
-      >
+    <div className="tendly-subtile px-4 py-3 flex flex-col gap-1">
+      <span className="text-[12.5px] text-muted-foreground">{label}</span>
+      <div className="figure text-[28px] text-foreground flex items-baseline gap-2">
         <span>{value}</span>
         {suffix}
       </div>
@@ -52,7 +44,6 @@ function freshnessLabel(loading: boolean, failed: boolean, fetchedAt?: number): 
 }
 
 export default function DeveloperActivityPanels() {
-  const navigate = useNavigate();
   const githubUsername = (useSettingsStore((s) => s.githubUsername) ?? '').trim();
   const codeforcesHandle = (useSettingsStore((s) => s.codeforcesHandle) ?? '').trim();
 
@@ -91,61 +82,10 @@ export default function DeveloperActivityPanels() {
 
   return (
     <section aria-label="Developer activity" className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <span className="section-label">Shipping &amp; competing</span>
-          <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em] text-foreground mt-0.5">
-            GitHub &amp; Codeforces activity
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate('/settings')}
-          className="tap-area text-[12px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-        >
-          Configure handles
-        </button>
-      </div>
-
       {/* PANEL 1: GITHUB ACTIVITY */}
       {githubUsername && (
-      <article className="tendly-card p-6 flex flex-col gap-5">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="size-10 rounded-xl flex items-center justify-center shrink-0 border border-border"
-              style={{ background: 'var(--color-bg-tertiary)', color: 'var(--primary)' }}
-            >
-              <GitBranch size={18} />
-            </div>
-            <div>
-              <h3 className="font-display text-[16px] font-semibold text-foreground leading-tight">
-                GitHub Activity
-              </h3>
-              <p className="font-mono text-[12px] text-muted-foreground mt-0.5">
-                @{githubUsername}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[11px] uppercase tracking-[0.06em] border"
-              style={{
-                background: 'var(--color-accent-soft)',
-                borderColor: 'var(--color-emerald-border)',
-                color: 'var(--primary)',
-              }}
-              title="Refreshes by itself every 30 minutes"
-            >
-              <span
-                className={`size-1.5 rounded-full ${ghLoading ? 'animate-pulse' : ''}`}
-                style={{ background: ghError ? 'var(--color-amber-ink)' : 'var(--primary)' }}
-                aria-hidden="true"
-              />
-              {freshnessLabel(ghLoading, ghError, ghData?.fetchedAt)}
-            </span>
-
+      <article className="tendly-card p-5 flex flex-col gap-5 min-w-0" data-tone="green">
+        <CardHead icon={GitBranch} title="GitHub" subtitle={`${githubUsername}. ${freshnessLabel(ghLoading, ghError, ghData?.fetchedAt)}`}>
             <button
               type="button"
               onClick={() => loadGitHub(true)}
@@ -167,25 +107,23 @@ export default function DeveloperActivityPanels() {
               <span>Profile</span>
               <ExternalLink size={12} />
             </a>
-          </div>
-        </header>
+        </CardHead>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <MetricTile
-            label="Contributions (1y)"
+            label="Contributions this year"
             value={ghData ? ghData.totalContributions.toLocaleString() : ghLoading ? '…' : '—'}
           />
           <MetricTile
-            label="Current Streak"
+            label="Days in a row"
             value={ghData?.days.length ? `${ghData.currentStreak}d` : ghLoading ? '…' : '—'}
-            accent
           />
           <MetricTile
-            label="Longest Streak"
+            label="Longest row"
             value={ghData?.days.length ? `${ghData.longestStreak}d` : ghLoading ? '…' : '—'}
           />
           <MetricTile
-            label="Public Repos"
+            label="Public repositories"
             value={ghData?.publicRepos !== null && ghData?.publicRepos !== undefined ? ghData.publicRepos : ghLoading ? '…' : '—'}
           />
         </div>
@@ -200,7 +138,7 @@ export default function DeveloperActivityPanels() {
             >
               <div className="inline-flex flex-col gap-1.5 min-w-max">
                 <div
-                  className="grid font-mono text-[10.5px] text-muted-foreground h-4"
+                  className="grid text-[11px] text-muted-foreground h-4"
                   style={{ gridAutoColumns: '15px' }}
                   aria-hidden="true"
                 >
@@ -249,12 +187,12 @@ export default function DeveloperActivityPanels() {
           )}
 
           <footer className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-muted-foreground">
-            <span className="font-mono text-[11.5px]" aria-live="polite">
+            <span className="text-[12.5px]" aria-live="polite">
               {selectedDay
                 ? `${selectedDay.count} contribution${selectedDay.count === 1 ? '' : 's'} on ${selectedDay.date}`
-                : 'Hover or focus any day to inspect contributions'}
+                : 'Point at a day to see its count'}
             </span>
-            <div className="inline-flex items-center gap-1 font-mono text-[11px]" aria-hidden="true">
+            <div className="inline-flex items-center gap-1 text-[12px]" aria-hidden="true">
               <span>Less</span>
               {[0, 1, 2, 3, 4].map((lvl) => (
                 <span
@@ -272,36 +210,9 @@ export default function DeveloperActivityPanels() {
 
       {/* PANEL 2: CODEFORCES ACTIVITY */}
       {codeforcesHandle && (
-      <article className="tendly-card p-6 flex flex-col gap-5">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="size-10 rounded-xl flex items-center justify-center shrink-0 border border-border"
-              style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-cyan)' }}
-            >
-              <Terminal size={18} />
-            </div>
-            <div>
-              <h3 className="font-display text-[16px] font-semibold text-foreground leading-tight">
-                Codeforces
-              </h3>
-              <p className="font-mono text-[12px] text-muted-foreground mt-0.5">
-                {codeforcesHandle}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="px-2.5 py-1 rounded-full font-mono text-[11px] font-semibold border"
-              style={{ color: cfRank.color, background: cfRank.bg, borderColor: cfRank.color }}
-            >
-              {cfRank.label}
-            </span>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {freshnessLabel(cfLoading, cfError, cfData?.fetchedAt)}
-            </span>
-
+      <article className="tendly-card p-5 flex flex-col gap-5 min-w-0" data-tone="violet">
+        <CardHead icon={Trophy} title="Codeforces" subtitle={`${codeforcesHandle}. ${freshnessLabel(cfLoading, cfError, cfData?.fetchedAt)}`}>
+            <span className="tone-pill max-sm:hidden" style={{ color: cfRank.color, background: cfRank.bg }}>{cfRank.label}</span>
             <button
               type="button"
               onClick={() => loadCodeforces(true)}
@@ -323,21 +234,20 @@ export default function DeveloperActivityPanels() {
               <span>Profile</span>
               <ExternalLink size={12} />
             </a>
-          </div>
-        </header>
+        </CardHead>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <MetricTile
-            label="Current Rating"
+            label="Rating now"
             value={cfData?.rating !== null && cfData?.rating !== undefined ? cfData.rating : cfLoading ? '…' : '—'}
             suffix={
               latestContest ? (
                 <span
-                  className="font-mono text-[11.5px] font-semibold px-1.5 py-0.5 rounded-md"
+                  className="text-[12px] font-semibold px-2 py-0.5 rounded-full"
                   style={{
-                    color: latestDelta >= 0 ? 'var(--primary)' : 'var(--color-danger)',
+                    color: latestDelta >= 0 ? 'var(--green-ink)' : 'var(--coral-ink)',
                     background:
-                      latestDelta >= 0 ? 'var(--color-accent-soft)' : 'var(--color-danger-soft)',
+                      latestDelta >= 0 ? 'var(--green-soft)' : 'var(--coral-soft)',
                   }}
                   title={`Change in ${latestContest.contestName}`}
                 >
@@ -347,35 +257,34 @@ export default function DeveloperActivityPanels() {
             }
           />
           <MetricTile
-            label="Peak Rating"
+            label="Best rating"
             value={cfData?.maxRating !== null && cfData?.maxRating !== undefined ? cfData.maxRating : cfLoading ? '…' : '—'}
-            accent
           />
           <MetricTile
-            label="Problems Solved"
+            label="Problems solved"
             value={cfData?.solvedCount !== null && cfData?.solvedCount !== undefined ? cfData.solvedCount : cfLoading ? '…' : '—'}
           />
           <MetricTile
-            label="Rated Contests"
+            label="Rated contests"
             value={cfData ? cfData.contestsCount || '—' : cfLoading ? '…' : '—'}
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Left: Rating Progression SVG */}
-          <div className="lg:col-span-7 tendly-subtile p-4 border border-border/60 flex flex-col gap-3">
+          <div className="lg:col-span-7 tendly-subtile p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-foreground">
-                Rating Progression
+              <span className="text-[13.5px] font-semibold text-foreground">
+                Rating over time
               </span>
               <span
-                className="font-mono text-[11px] text-muted-foreground truncate max-w-full"
+                className="text-[12.5px] text-muted-foreground truncate max-w-full"
                 aria-live="polite"
               >
                 {hoveredContest
                   ? hoveredContest
                   : latestContest
-                    ? `${latestContest.contestName} · Rank #${latestContest.rank}`
+                    ? `${latestContest.contestName}, place ${latestContest.rank}`
                     : cfLoading
                       ? 'Loading contest history…'
                       : 'Contest rating history'}
@@ -392,8 +301,8 @@ export default function DeveloperActivityPanels() {
                 >
                   <defs>
                     <linearGradient id="lifeos-cf-area-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--color-moss)" stopOpacity="0.32" />
-                      <stop offset="100%" stopColor="var(--color-moss)" stopOpacity="0.02" />
+                      <stop offset="0%" stopColor="var(--tone)" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="var(--tone)" stopOpacity="0.02" />
                     </linearGradient>
                   </defs>
 
@@ -413,7 +322,7 @@ export default function DeveloperActivityPanels() {
                         y={t.y + 3}
                         textAnchor="end"
                         fill="var(--color-text-muted)"
-                        className="font-mono text-[9.5px]"
+                        className="text-[10px]"
                       >
                         {t.value}
                       </text>
@@ -427,7 +336,7 @@ export default function DeveloperActivityPanels() {
                     <path
                       d={cfChart.linePath}
                       fill="none"
-                      stroke="var(--primary)"
+                      stroke="var(--tone)"
                       strokeWidth={2.25}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -436,7 +345,7 @@ export default function DeveloperActivityPanels() {
 
                   {cfChart.points.map((pt, idx) => {
                     const deltaStr = pt.delta >= 0 ? `+${pt.delta}` : String(pt.delta);
-                    const summary = `${pt.point.contestName} · ${pt.point.newRating} (${deltaStr}) · Rank #${pt.point.rank}`;
+                    const summary = `${pt.point.contestName}: ${pt.point.newRating} (${deltaStr}), place ${pt.point.rank}`;
                     return (
                       <circle
                         key={`${pt.point.ratingUpdateTimeSeconds}-${idx}`}
@@ -444,10 +353,10 @@ export default function DeveloperActivityPanels() {
                         cy={pt.y}
                         r={4}
                         fill="var(--color-bg-card)"
-                        stroke="var(--primary)"
+                        stroke="var(--tone)"
                         strokeWidth={2.2}
                         tabIndex={0}
-                        className="cursor-pointer transition-all hover:fill-[var(--primary)] focus-visible:outline-none"
+                        className="cursor-pointer transition-all hover:fill-[var(--tone)] focus-visible:outline-none"
                         onMouseEnter={() => setHoveredContest(summary)}
                         onFocus={() => setHoveredContest(summary)}
                       >
@@ -469,12 +378,12 @@ export default function DeveloperActivityPanels() {
           </div>
 
           {/* Right: Top Solved Topics */}
-          <div className="lg:col-span-5 tendly-subtile p-4 border border-border/60 flex flex-col gap-3">
+          <div className="lg:col-span-5 tendly-subtile p-4 flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-foreground">
-                Top Solved Topics
+              <span className="text-[13.5px] font-semibold text-foreground">
+                Most solved topics
               </span>
-              <span className="font-mono text-[11px] text-muted-foreground">Accepted AC</span>
+              <span className="text-[12.5px] text-muted-foreground">Problems</span>
             </div>
 
             {cfData?.topTags.length ? (
@@ -483,7 +392,7 @@ export default function DeveloperActivityPanels() {
                   <li key={item.tag} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-[12.5px]">
                       <span className="capitalize text-foreground truncate">{item.tag}</span>
-                      <span className="font-mono text-[11.5px] font-medium text-muted-foreground tabular-nums">
+                      <span className="text-[12.5px] font-medium text-muted-foreground tabular-nums">
                         {item.count}
                       </span>
                     </div>

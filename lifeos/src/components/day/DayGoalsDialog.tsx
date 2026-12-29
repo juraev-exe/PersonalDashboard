@@ -11,6 +11,7 @@ const FIELDS: { key: keyof DayGoals; label: string; per: number; step: number }[
   { key: 'calories', label: 'Calories, in kcal', per: 1, step: 10 },
   { key: 'sleepMinutes', label: 'Sleep, in hours', per: 60, step: 0.5 },
   { key: 'exerciseMinutes', label: 'Exercise, in minutes', per: 1, step: 5 },
+  { key: 'steps', label: 'Steps', per: 1, step: 500 },
 ];
 
 export default function DayGoalsDialog({ onClose }: { onClose: () => void }) {

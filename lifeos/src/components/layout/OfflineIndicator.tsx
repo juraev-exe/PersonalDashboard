@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plug } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 
 export default function OfflineIndicator() {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -30,25 +30,27 @@ export default function OfflineIndicator() {
           transition={{ duration: 0.2 }}
           style={{
             position: 'fixed',
-            top: 12,
-            left: '50%',
-            transform: 'translateX(-50%)',
+            top: 'calc(12px + env(safe-area-inset-top, 0px))',
+            left: 0,
+            right: 0,
+            margin: '0 auto',
+            width: 'fit-content',
             zIndex: 10000,
             display: 'flex',
             alignItems: 'center',
             gap: 8,
             padding: '8px 16px',
             borderRadius: 999,
-            background: 'rgba(248, 81, 73, 0.15)',
-            border: '1px solid rgba(248, 81, 73, 0.35)',
-            backdropFilter: 'blur(12px)',
-            color: 'var(--color-danger)',
-            fontSize: 12,
-            fontWeight: 600,
+            background: 'var(--card)',
+            border: '1px solid var(--line)',
+            boxShadow: 'var(--shadow-pop)',
+            color: 'var(--foreground)',
+            fontSize: 13,
+            fontWeight: 500,
             pointerEvents: 'none',
           }}
         >
-          <Plug size={14} />
+          <WifiOff size={14} />
           You’re offline, showing saved data
         </motion.div>
       )}

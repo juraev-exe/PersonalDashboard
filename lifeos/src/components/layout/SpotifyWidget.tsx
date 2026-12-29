@@ -38,18 +38,11 @@ export default function SpotifyWidget({ height = 152, style }: SpotifyWidgetProp
 
   return (
     <div 
-      className="glass-card animate-fade-in"
-      style={{
-        overflow: 'hidden',
-        borderRadius: 'var(--radius-lg)',
-        padding: 0,
-        background: 'rgba(8, 8, 18, 0.4)',
-        border: '1px solid var(--color-border)',
-        ...style
-      }}
+      className="animate-fade-in overflow-hidden rounded-[14px]"
+      style={style}
     >
       <iframe
-        title="Spotify Focus Player"
+        title="Spotify"
         src={embedUrl}
         width="100%"
         height={height}

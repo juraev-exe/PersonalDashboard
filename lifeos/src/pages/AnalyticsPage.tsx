@@ -1,19 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useHabitStore } from '../stores/habitStore';
 import { usePrayerStore } from '../stores/prayerStore';
 import {
-  BarChart, Bar, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell,
+  BarChart, Bar, AreaChart, Area,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
 } from 'recharts';
-import { format, subDays, startOfWeek } from 'date-fns';
-import { BarChart3, TrendingUp, Calendar, Clock, CheckSquare, Target, Star, Flame } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { format, subDays } from 'date-fns';
+import { CalendarRange, ChartPie, CheckSquare, Moon, Repeat, Timer } from 'lucide-react';
 import { PillTabs } from '../components/ui/BotanicalPrimitives';
+import PageBanner from '../components/scene/PageBanner';
+import CardHead from '../components/ui/CardHead';
+import ShareDonut from '../components/ui/ShareDonut';
+import StatTile from '../components/ui/StatTile';
+import { PomodoroCategory } from '../types';
+import { CHART_AXIS, CHART_TOOLTIP } from '../utils/tones';
 
-const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
-const item = { hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
+const CATEGORIES: string[] = Object.values(PomodoroCategory);
+const GRID = { stroke: 'var(--line)', vertical: false };
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState<'7days' | '30days'>('7days');
@@ -92,8 +97,6 @@ export default function AnalyticsPage() {
     })).filter(item => item.value > 0);
   }, [sessions]);
 
-  const COLORS = ['#3fb950', '#58a6ff', '#d29922', '#f85149', '#a371f7', '#56d364', '#79c0ff'];
-
   // Overall Statistics
   const totalFocusHours = useMemo(() => {
     return (sessions.reduce((sum, s) => sum + s.duration, 0) / 60).toFixed(1);
@@ -129,7 +132,8 @@ export default function AnalyticsPage() {
     });
 
     const data: { date: string; count: number }[] = [];
-    for (let i = 181; i >= 0; i--) { // Last ~6 months
+    // 52 weeks. Each column is one week from Monday, so a row is always the same weekday.
+    for (let i = 51 * 7 + ((new Date().getDay() + 6) % 7); i >= 0; i--) {
       const d = subDays(new Date(), i);
       const dateStr = format(d, 'yyyy-MM-dd');
       data.push({ date: dateStr, count: counts[dateStr] || 0 });
@@ -146,222 +150,100 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <motion.div variants={container} initial="hidden" animate="show" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header bar */}
-      <motion.div variants={item} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Insights</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Your focus time, tasks, habits and prayers over time.</p>
-        </div>
-
-        {/* Time selector */}
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      <PageBanner title="Insights" subtitle="Your focus time, tasks, habits and prayers over time.">
         <PillTabs<'7days' | '30days'>
           activeId={timeRange}
           onChange={setTimeRange}
           tabs={[
-            { id: '7days', label: 'Last 7 days' },
-            { id: '30days', label: 'Last 30 days' },
+            { id: '7days', label: '7 days' },
+            { id: '30days', label: '30 days' },
           ]}
         />
-      </motion.div>
+      </PageBanner>
 
-      {/* Numerical widgets row */}
-      <motion.div variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-        
-        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-pastel-mint)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-mint-ink)' }}>
-            <Clock size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Total focus time</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{totalFocusHours} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--color-text-muted)' }}>hrs</span></div>
-          </div>
-        </div>
+      <div className="grid gap-3.5 grid-cols-2 lg:grid-cols-4">
+        <StatTile icon={Timer} tone="coral" label="Focus time" value={<>{totalFocusHours}<small>hours</small></>} note="Since you started" />
+        <StatTile icon={CheckSquare} tone="blue" label="Tasks done" value={totalTasksCompleted.toLocaleString()} note="Since you started" />
+        <StatTile icon={Repeat} tone="green" label="Habits ticked" value={habitLogs.filter((l) => l.completed).length.toLocaleString()} note="Since you started" />
+        <StatTile icon={Moon} tone="violet" label="Prayers" value={`${prayerCompletionRate}%`} note="Of the five today" />
+      </div>
 
-        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-pastel-sky)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-sky-ink)' }}>
-            <CheckSquare size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Tasks completed</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{totalTasksCompleted}</div>
-          </div>
-        </div>
-
-        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-pastel-sand)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-sand-ink)' }}>
-            <Target size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Habit logs</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{habitLogs.filter(l => l.completed).length}</div>
-          </div>
-        </div>
-
-        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--color-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
-            <Star size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 2 }}>Prayers complete</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 600 }}>{prayerCompletionRate}% <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)' }}>today</span></div>
-          </div>
-        </div>
-
-      </motion.div>
-
-      {/* Chart grids */}
-      <motion.div variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: 20 }}>
-        
-        {/* Chart 1: Focus Hours */}
-        <div className="tendly-card" style={{ padding: '20px' }}>
-          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={16} style={{ color: 'var(--color-moss)' }} /> Focus sessions output (hours)
-          </h3>
-          <div style={{ width: '100%', height: 260 }}>
+      <div className="grid gap-5 max-md:gap-3.5 lg:grid-cols-2">
+        <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Focus hours">
+          <CardHead icon={Timer} tone="coral" title="Focus" subtitle="Hours a day" />
+          <div className="h-[240px]">
             <ResponsiveContainer>
-              <BarChart data={focusData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="label" stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
-                <YAxis stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-card)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
-                  labelStyle={{ color: 'var(--color-text-primary)', fontWeight: 600 }}
-                />
-                <Bar dataKey="hours" fill="var(--color-moss)" radius={[4, 4, 0, 0]} />
+              <BarChart data={focusData} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}>
+                <CartesianGrid {...GRID} />
+                <XAxis dataKey="label" {...CHART_AXIS} minTickGap={16} />
+                <YAxis {...CHART_AXIS} />
+                <Tooltip {...CHART_TOOLTIP} formatter={(value) => [`${value} hours`, 'Focus']} />
+                <Bar dataKey="hours" fill="var(--coral)" maxBarSize={24} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
 
-        {/* Chart 2: Task Completion Trend */}
-        <div className="tendly-card" style={{ padding: '20px' }}>
-          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckSquare size={16} style={{ color: 'var(--primary)' }} /> Task completion rate
-          </h3>
-          <div style={{ width: '100%', height: 260 }}>
+        <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Tasks done">
+          <CardHead icon={CheckSquare} tone="blue" title="Tasks" subtitle="Done each day" />
+          <div className="h-[240px]">
             <ResponsiveContainer>
-              <LineChart data={taskData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="label" stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
-                <YAxis stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-card)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
-                  labelStyle={{ color: 'var(--color-text-primary)', fontWeight: 600 }}
-                />
-                <Line type="monotone" dataKey="completed" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-              </LineChart>
+              <BarChart data={taskData} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}>
+                <CartesianGrid {...GRID} />
+                <XAxis dataKey="label" {...CHART_AXIS} minTickGap={16} />
+                <YAxis {...CHART_AXIS} allowDecimals={false} />
+                <Tooltip {...CHART_TOOLTIP} formatter={(value) => [value, 'Tasks done']} />
+                <Bar dataKey="completed" fill="var(--blue)" maxBarSize={24} radius={[6, 6, 0, 0]} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
 
-        {/* Chart 3: Habit Streaks Area */}
-        <div className="tendly-card" style={{ padding: '20px' }}>
-          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Target size={16} style={{ color: 'var(--color-moss)' }} /> Habit completion trend (%)
-          </h3>
-          <div style={{ width: '100%', height: 260 }}>
-            <ResponsiveContainer>
-              <AreaChart data={habitData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="habitAreaFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#486640" stopOpacity={0.22}/>
-                    <stop offset="95%" stopColor="#486640" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="label" stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
-                <YAxis stroke="var(--color-text-muted)" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--color-bg-card)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
-                  labelStyle={{ color: 'var(--color-text-primary)', fontWeight: 600 }}
-                />
-                <Area type="monotone" dataKey="percentage" stroke="#486640" strokeWidth={2} fillOpacity={1} fill="url(#habitAreaFill)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Chart 4: Focus Pie Distribution */}
-        <div className="tendly-card" style={{ padding: '20px' }}>
-          <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BarChart3 size={16} style={{ color: 'var(--primary)' }} /> Category focus distribution
-          </h3>
-          <div style={{ width: '100%', height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {categoryData.length === 0 ? (
-              <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>No focus category data recorded yet</div>
+        <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Habits">
+          <CardHead icon={Repeat} tone="green" title="Habits" subtitle="Share of your habits done each day" />
+          <div className="h-[240px]">
+            {habitData.length === 0 ? (
+              <p className="text-[14px] text-muted-foreground">Add a habit to see this.</p>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', alignItems: 'center', gap: 10, width: '100%', height: '100%' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{ background: 'var(--color-bg-secondary)', borderColor: 'var(--color-border)', borderRadius: '8px' }}
-                      formatter={(value) => [`${value} hrs`, 'Focus Output']}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                
-                {/* Custom Legends list */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
-                  {categoryData.map((entry, index) => (
-                    <div key={entry.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
-                      <div style={{ width: 10, height: 10, borderRadius: 2, background: COLORS[index % COLORS.length], flexShrink: 0 }} />
-                      <span style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 80 }} title={entry.name}>
-                        {entry.name}
-                      </span>
-                      <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{entry.value}h</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ResponsiveContainer>
+                <AreaChart data={habitData} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="habitAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--green)" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="var(--green)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid {...GRID} />
+                  <XAxis dataKey="label" {...CHART_AXIS} minTickGap={16} />
+                  <YAxis {...CHART_AXIS} domain={[0, 100]} unit="%" />
+                  <Tooltip {...CHART_TOOLTIP} formatter={(value) => [`${value}%`, 'Habits done']} />
+                  <Area type="monotone" dataKey="percentage" stroke="var(--green)" strokeWidth={2} fill="url(#habitAreaFill)" />
+                </AreaChart>
+              </ResponsiveContainer>
             )}
           </div>
-        </div>
+        </section>
 
-      </motion.div>
+        <section className="tendly-card p-5 flex flex-col gap-5 min-w-0" aria-label="What you focus on">
+          <CardHead icon={ChartPie} tone="violet" title="What you focus on" subtitle={categoryData.length ? 'All focus sessions so far' : 'Finish a focus session to see this'} />
+          {categoryData.length > 0 && <ShareDonut parts={categoryData} order={CATEGORIES} format={(value) => `${Number(value.toFixed(1))}h`} caption="of focus" />}
+        </section>
+      </div>
 
-      {/* Expanded Activity Heatmap */}
-      <motion.div variants={item} className="tendly-card" style={{ padding: '20px' }}>
-        <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Flame size={16} style={{ color: 'var(--color-moss)' }} /> Long term activity log (6 months)
-        </h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: '4px 0' }}>
+      <section className="tendly-card p-5 flex flex-col gap-4" aria-label="Active days">
+        <CardHead icon={CalendarRange} tone="blue" title="Active days" subtitle="Focus sessions and finished tasks, one square a day" />
+        <div className="grid grid-flow-col grid-rows-7 auto-cols-fr gap-1 max-md:gap-[3px] max-md:[&>*:nth-child(-n+182)]:hidden">
           {heatmapData.map((d) => (
-            <div
-              key={d.date}
-              title={`${d.date}: ${d.count} activities`}
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: 3,
-                background: getHeatColor(d.count),
-                cursor: 'pointer',
-              }}
-            />
+            <span key={d.date} title={`${format(new Date(`${d.date}T00:00`), 'd MMMM')}: ${d.count}`} className="aspect-square rounded-[22%]" style={{ background: getHeatColor(d.count) }} />
           ))}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, justifyContent: 'flex-end' }}>
-          <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Less</span>
-          {[0, 1, 2, 3, 4].map((level) => (
-            <div key={level} style={{ width: 10, height: 10, borderRadius: 2, background: `var(--color-heat-${level})` }} />
-          ))}
-          <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>More</span>
+        <div className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground" aria-hidden="true">
+          Less
+          {[0, 1, 2, 3, 4].map((level) => <span key={level} className="size-3 rounded-[3px]" style={{ background: `var(--color-heat-${level})` }} />)}
+          More
         </div>
-      </motion.div>
-
-    </motion.div>
+      </section>
+    </div>
   );
 }

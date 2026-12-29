@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AlertTriangle, Calendar, Check, CheckSquare, Clock, CloudRain, Moon, RefreshCw, Repeat, Timer } from 'lucide-react';
+import { AlertTriangle, Calendar, CheckSquare, Clock, Compass, Moon, Repeat, Timer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCalendarStore } from '../stores/calendarStore';
 import { useHabitStore } from '../stores/habitStore';
@@ -15,17 +15,19 @@ import { buildBrief, type BriefAction, type BriefItem } from '../services/dailyB
 import { startFocusOnTask } from '../services/focusTask';
 import { formatDuration } from '../services/prayerTimes';
 import { TimerMode } from '../types';
+import type { Tone } from './layout/navConfig';
 import type { UndoToastState } from './ui/BotanicalPrimitives';
+import CardHead from './ui/CardHead';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 
-const ICONS: Record<BriefItem['id'], typeof Timer> = {
-  timer: Timer,
-  event: Calendar,
-  prayer: Moon,
-  overdue: AlertTriangle,
-  task: CheckSquare,
-  habits: Repeat,
-  focus: Clock,
+const LOOK: Record<BriefItem['id'], { icon: typeof Timer; tone: Tone }> = {
+  timer: { icon: Timer, tone: 'coral' },
+  event: { icon: Calendar, tone: 'sky' },
+  prayer: { icon: Moon, tone: 'violet' },
+  overdue: { icon: AlertTriangle, tone: 'coral' },
+  task: { icon: CheckSquare, tone: 'green' },
+  habits: { icon: Repeat, tone: 'violet' },
+  focus: { icon: Clock, tone: 'coral' },
 };
 
 const MAX_ITEMS = 4;
@@ -120,74 +122,51 @@ export default function DailyBrief({
   };
 
   const failedSources = Object.keys(errors);
+  const rain = weather?.rainChance ?? 0;
+  const summary = [
+    weather && `${weather.temp}°, ${weather.text.toLowerCase()}${rain >= 30 ? `, ${rain}% chance of ${weather.temp <= 0 ? 'snow' : 'rain'}` : ''}`,
+    next && `${next.prayer} in ${formatDuration(next.start.getTime() - now.getTime())}`,
+  ].filter(Boolean).join('. ');
 
   return (
-    <section className="tendly-card p-6 sm:p-7" aria-label="Right now">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <span className="section-label">Right now</span>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground tabular-nums">
-          {weather && (
-            <span className="inline-flex items-center gap-1.5" title={location.name}>
-              {weather.rainChance !== null && weather.rainChance >= 50 && <CloudRain size={12} />}
-              {weather.temp}°C, {weather.text.toLowerCase()}
-              {weather.rainChance !== null && weather.rainChance >= 30 && `, ${weather.rainChance}% chance of ${weather.temp <= 0 ? 'snow' : 'rain'}`}
-            </span>
-          )}
-          {next && (
-            <span className="inline-flex items-center gap-1.5">
-              <Moon size={12} /> {next.prayer} in {formatDuration(next.start.getTime() - now.getTime())}
-            </span>
-          )}
-          {failedSources.length > 0 ? (
-            <button
-              onClick={() => navigate('/settings')}
-              title={Object.values(errors).join(' ')}
-              className="inline-flex items-center gap-1.5 font-medium cursor-pointer"
-              style={{ color: 'var(--color-amber-ink)' }}
-            >
-              <AlertTriangle size={12} /> {failedSources.join(', ')} not syncing
-            </button>
-          ) : (
-            (isSyncing || lastSyncAt) && (
-              <span className="inline-flex items-center gap-1.5">
-                <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
-                {isSyncing ? 'Syncing' : `Synced ${formatDuration(now.getTime() - lastSyncAt!)} ago`}
-              </span>
-            )
-          )}
-        </div>
-      </div>
+    <section className="tendly-card p-5 flex flex-col gap-3 min-w-0" aria-label="Right now">
+      <CardHead icon={Compass} tone="sky" title="Right now" subtitle={summary}>
+        {!failedSources.length && (isSyncing || lastSyncAt) && (
+          <span className="text-[12.5px] text-muted-foreground tabular-nums">{isSyncing ? 'Syncing' : `Synced ${formatDuration(now.getTime() - lastSyncAt!)} ago`}</span>
+        )}
+      </CardHead>
+      {failedSources.length > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate('/settings')}
+          title={Object.values(errors).join(' ')}
+          className="self-start inline-flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-medium cursor-pointer"
+          style={{ background: 'var(--coral-soft)', color: 'var(--coral-ink)' }}
+        >
+          <AlertTriangle size={14} /> {failedSources.join(', ')} not syncing
+        </button>
+      )}
 
       {items.length === 0 ? (
-        <p className="mt-4 flex items-center gap-2.5 text-[14px] text-foreground">
-          <Check size={16} style={{ color: 'var(--primary)' }} /> Nothing needs you right now.
-        </p>
+        <p className="text-[14px] text-foreground py-2">Nothing needs you right now.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-border/60">
+        <ul className="flex flex-col">
           <AnimatePresence initial={false}>
             {items.map((item) => {
-              const Icon = ICONS[item.id];
-              const isAlert = item.id === 'overdue';
+              const { icon: Icon, tone } = LOOK[item.id];
               return (
                 <motion.li
                   key={item.id}
                   layout={!reduceMotion}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                  className="flex items-center gap-3.5 py-3"
+                  className="list-row"
+                  data-tone={tone}
                 >
-                  <span
-                    className="size-9 rounded-full flex items-center justify-center shrink-0"
-                    style={{
-                      background: isAlert ? 'var(--color-amber-soft)' : 'var(--color-accent-soft)',
-                      color: isAlert ? 'var(--color-amber-ink)' : 'var(--primary)',
-                    }}
-                  >
-                    <Icon size={15} />
-                  </span>
+                  <span className="tone-icon"><Icon size={17} /></span>
                   <div className="min-w-0 flex-1">
                     <div className="text-[14px] font-medium text-foreground truncate">{item.title}</div>
-                    <div className="text-[12px] text-muted-foreground truncate tabular-nums">{item.detail}</div>
+                    <div className="text-[12.5px] text-muted-foreground truncate tabular-nums" title={item.detail}>{item.detail}</div>
                   </div>
                   <button
                     onClick={() => void run(item.action)}

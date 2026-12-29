@@ -16,6 +16,12 @@ export function toLocalDateKey(value: string | number | Date | null | undefined)
   return Number.isNaN(date.getTime()) ? null : format(date, 'yyyy-MM-dd');
 }
 
+/** Due on `day` or before it. A due date from Notion can carry a time in another time zone. */
+export function isDueBy(dueDate: string | undefined, day: string): boolean {
+  const due = toLocalDateKey(dueDate);
+  return due !== null && due <= day;
+}
+
 /**
  * Consecutive active days ending today. A day that is still in progress does
  * not break the streak: if today has nothing yet, counting starts yesterday.

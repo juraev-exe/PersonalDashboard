@@ -30,12 +30,14 @@ export const SYNCED = {
   journal_entries: 'list',
   calendar_events: 'list',
   transactions: 'list',
+  upkeep: 'list',
   bad_habits: 'list',
   bad_habit_logs: 'list',
   screentime_logs: 'list',
   pomodoro_sessions: 'list',
   achievements: 'list',
   daily_checkin_v1: 'map',
+  top_three_v1: 'map',
   settings: 'map',
   dashboard_scratchpad_v1: 'text',
   xp: 'number',
@@ -47,7 +49,7 @@ export const SYNCED_SETTINGS = [
   'pomodoroPreset', 'autoStartBreaks', 'autoStartFocus', 'soundEnabled', 'githubUsername', 'codeforcesHandle',
   'notionDatabaseId', 'notionParentType', 'notionTasksDatabaseId', 'notionHabitsDatabaseId', 'spotifyPlaylistUrl',
   'location', 'prayerMethod', 'asrMethod', 'prayerReminders', 'eveningReview', 'weeklyFocusGoalHours', 'dayGoals',
-  'habitAutomations',
+  'habitAutomations', 'dailyBudget', 'currentBook', 'displayName',
 ] as const;
 
 export interface RemoteRow {
@@ -118,10 +120,10 @@ function readCollection(name: Collection): Records | null {
     return Array.isArray(value) ? new Map(value.filter((i) => i?.id).map((i) => [String(i.id), i])) : null;
   }
   if (!value || typeof value !== 'object') return null;
-  const entries = Object.entries(value).filter(([, v]) => v !== undefined && v !== null);
-  return new Map(
-    name === 'settings' ? entries.filter(([k]) => (SYNCED_SETTINGS as readonly string[]).includes(k)) : entries
-  );
+  const entries = Object.entries(value);
+  // A setting that is null was cleared here, and the other devices must hear about it.
+  if (name === 'settings') return new Map(entries.filter(([k]) => (SYNCED_SETTINGS as readonly string[]).includes(k)));
+  return new Map(entries.filter(([, v]) => v !== null));
 }
 
 function writeCollection(name: Collection, records: Records): void {

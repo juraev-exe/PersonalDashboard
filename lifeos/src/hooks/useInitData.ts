@@ -18,6 +18,7 @@ import { useGoalStore } from '../stores/goalStore';
 import { useFinanceStore } from '../stores/financeStore';
 import { useDetoxStore } from '../stores/detoxStore';
 import { keepDayInSync, useDayStore } from '../stores/dayStore';
+import { useUpkeepStore } from '../stores/upkeepStore';
 import * as storage from '../services/storage';
 import { createStarterHabits, achievementDefinitions } from '../data/seed';
 
@@ -76,6 +77,7 @@ export function useInitData() {
     loadGamification();
     loadTransactions();
     loadDetoxData();
+    useUpkeepStore.getState().load();
   }, [authInitialized, loadSessions, loadTasks, loadHabits, loadPrayers, loadProjects, loadNotes, loadEntries, loadGoals, loadEvents, loadGamification, loadTransactions, loadDetoxData, theme]);
 
   // Each account has its own My Day, so it loads again when someone else signs in.

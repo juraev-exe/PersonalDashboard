@@ -2,17 +2,19 @@
 // LifeOS — Daily Journal Page
 // ============================================
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useJournalStore } from '../stores/journalStore';
 import { deleteWithUndo } from '../services/deleteWithUndo';
 import { format, subDays, addDays, isToday, parseISO } from 'date-fns';
-import { ChevronLeft, ChevronRight, Calendar, Save, Trash2, Smile, Meh, Frown, Tag, Clock } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { BookOpen, ChevronLeft, ChevronRight, Frown, History, Meh, Save, Smile, Trash2 } from 'lucide-react';
+import PageBanner from '../components/scene/PageBanner';
+import CardHead from '../components/ui/CardHead';
+import type { Tone } from '../components/layout/navConfig';
 
-const moods = [
-  { icon: Smile, label: 'Great', color: '#3fb950', value: 'great' },
-  { icon: Meh, label: 'Okay', color: '#58a6ff', value: 'okay' },
-  { icon: Frown, label: 'Bad', color: '#f85149', value: 'bad' },
+const MOODS: { icon: typeof Smile; label: string; tone: Tone; value: string }[] = [
+  { icon: Smile, label: 'Great', tone: 'green', value: 'great' },
+  { icon: Meh, label: 'Okay', tone: 'sun', value: 'okay' },
+  { icon: Frown, label: 'Bad', tone: 'coral', value: 'bad' },
 ];
 
 export default function JournalPage() {
@@ -73,118 +75,60 @@ export default function JournalPage() {
   const handleNextDay = () => setSelectedDate(addDays(selectedDate, 1));
   const handleToday = () => setSelectedDate(new Date());
 
-  return (
-    <div className="animate-fade-in" style={{ maxWidth: 800, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24 }}>
-      
-      {/* Navigation Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ display: 'flex', gap: 4 }}>
-            <button onClick={handlePrevDay} aria-label="Previous day" className="btn btn-icon btn-secondary">
-              <ChevronLeft size={18} />
-            </button>
-            <button onClick={handleNextDay} aria-label="Next day" className="btn btn-icon btn-secondary">
-              <ChevronRight size={18} />
-            </button>
-          </div>
-          <div>
-            <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>
-              {isToday(selectedDate) ? 'Today' : format(selectedDate, 'EEEE, MMM d')}
-            </h1>
-            <p style={{ fontSize: 13, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Calendar size={12} /> {format(selectedDate, 'MMMM yyyy')}
-            </p>
-          </div>
-        </div>
-        
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          {!isToday(selectedDate) && (
-            <button onClick={handleToday} className="btn btn-secondary btn-sm">Today</button>
-          )}
-          {lastSaved && (
-            <span className="tabular-nums" style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Clock size={10} /> Saved {format(lastSaved, 'HH:mm')}
-            </span>
-          )}
-          <button onClick={handleSave} className="btn btn-primary" disabled={isSaving}>
-            <Save size={14} /> {isSaving ? 'Saving...' : 'Save entry'}
-          </button>
-        </div>
-      </div>
+  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const earlier = useMemo(() => entries.filter((e) => e.date !== dateStr && (e.content.trim() || e.mood)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7), [entries, dateStr]);
 
-      {/* Editor Area */}
-      <div className="tendly-card" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: 24, minHeight: 500 }}>
-        
-        {/* Mood Selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-text-secondary)' }}>How are you feeling today?</span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {moods.map((m) => {
-              const Icon = m.icon;
-              const isSelected = mood === m.value;
+  return (
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      <PageBanner title="Journal" subtitle={`${isToday(selectedDate) ? 'Today, ' : ''}${format(selectedDate, 'EEEE d MMMM yyyy')}`}>
+        <button type="button" onClick={handlePrevDay} aria-label="Previous day" className="btn btn-icon btn-secondary"><ChevronLeft size={18} /></button>
+        <button type="button" onClick={handleToday} disabled={isToday(selectedDate)} className="btn btn-secondary">Today</button>
+        <button type="button" onClick={handleNextDay} aria-label="Next day" className="btn btn-icon btn-secondary"><ChevronRight size={18} /></button>
+      </PageBanner>
+
+      <div className="grid gap-5 items-start max-md:gap-3.5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="tendly-card p-5 md:p-7 flex flex-col gap-5 min-h-[520px]" aria-label="Entry">
+          <CardHead icon={BookOpen} title="How did it go?" subtitle={lastSaved ? `Saved at ${format(lastSaved, 'HH:mm')}` : 'Not saved yet'}>
+            {currentEntry && <button type="button" onClick={handleDelete} aria-label="Delete this entry" title="Delete this entry" className="btn btn-ghost btn-icon"><Trash2 size={15} /></button>}
+            <button type="button" onClick={handleSave} className="btn btn-primary" disabled={isSaving}><Save size={14} /> {isSaving ? 'Saving' : 'Save'}</button>
+          </CardHead>
+          <div className="grid grid-cols-3 gap-2.5 max-w-[440px]" role="group" aria-label="How you felt">
+            {MOODS.map(({ icon: Icon, label, tone, value }) => (
+              <button key={value} type="button" data-tone={tone} aria-pressed={mood === value} onClick={() => setMood(value)} className="mood">
+                <Icon size={26} strokeWidth={1.6} /> {label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            aria-label="Journal entry"
+            placeholder="What happened, what went well, what is on your mind"
+            className="flex-1 min-h-[260px] w-full resize-none bg-transparent border-0 outline-none text-[17px] leading-[1.7] text-foreground placeholder:text-muted-foreground"
+          />
+          <p className="text-[13px] text-muted-foreground tabular-nums">{words} {words === 1 ? 'word' : 'words'}</p>
+        </section>
+
+        <section className="tendly-card p-5 flex flex-col gap-3 min-w-0" aria-label="Other days">
+          <CardHead icon={History} title="Other days" subtitle={earlier.length ? undefined : 'Days you write about are listed here'} />
+          <div className="flex flex-col">
+            {earlier.map((entry) => {
+              const look = MOODS.find((m) => m.value === entry.mood);
+              const Icon = look?.icon ?? BookOpen;
+              const date = parseISO(entry.date);
               return (
-                <button
-                  key={m.value}
-                  aria-pressed={isSelected}
-                  onClick={() => setMood(m.value)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    minHeight: 40,
-                    padding: '6px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid',
-                    borderColor: isSelected ? m.color : 'var(--color-border)',
-                    background: isSelected ? `${m.color}15` : 'transparent',
-                    color: isSelected ? m.color : 'var(--color-text-muted)',
-                    fontSize: 12,
-                    fontWeight: 500,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <Icon size={14} /> {m.label}
+                <button key={entry.id} type="button" onClick={() => setSelectedDate(date)} className="list-row text-left cursor-pointer" data-tone={look?.tone ?? 'slate'}>
+                  <span className="tone-icon"><Icon size={18} /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-medium text-foreground">{format(date, 'EEEE d MMM')}</span>
+                    <span className="block text-[12.5px] text-muted-foreground truncate">{entry.content.trim() || look?.label}</span>
+                  </span>
                 </button>
               );
             })}
           </div>
-        </div>
-
-        {/* Content Editor */}
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Write about your day, achievements, or any thoughts..."
-          style={{
-            flex: 1,
-            background: 'transparent',
-            border: 'none',
-            outline: 'none',
-            color: 'var(--color-text-primary)',
-            fontSize: 16,
-            lineHeight: 1.6,
-            resize: 'none',
-            fontFamily: 'var(--font-sans)',
-            padding: '8px 0',
-          }}
-        />
-
-        {/* Footer info */}
-        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <button className="btn btn-ghost btn-sm" style={{ color: 'var(--color-text-muted)' }}>
-              <Tag size={12} /> Add tags
-            </button>
-          </div>
-          
-          {currentEntry && (
-            <button onClick={handleDelete} className="btn btn-ghost btn-sm" style={{ color: 'var(--color-danger)' }}>
-              <Trash2 size={12} /> Delete Entry
-            </button>
-          )}
-        </div>
+        </section>
       </div>
-
     </div>
   );
 }

@@ -30,6 +30,7 @@ import { usePrayerStore } from './prayerStore';
 import { useProjectStore } from './projectStore';
 import { useSettingsStore } from './settingsStore';
 import { useTaskStore } from './taskStore';
+import { useUpkeepStore } from './upkeepStore';
 
 const CODE_KEY = 'sync_code';
 /** A new code that did not finish linking. The server may know it already, so the next try uses it again. */
@@ -72,6 +73,7 @@ const RELOAD: Partial<Record<Collection, () => unknown>> = {
   journal_entries: () => useJournalStore.getState().loadEntries(),
   calendar_events: () => useCalendarStore.getState().loadEvents(),
   transactions: () => useFinanceStore.getState().loadTransactions(),
+  upkeep: () => useUpkeepStore.getState().load(),
   bad_habits: loadDetox,
   bad_habit_logs: loadDetox,
   screentime_logs: loadDetox,

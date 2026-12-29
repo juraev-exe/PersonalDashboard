@@ -1,497 +1,162 @@
 // ============================================
-// LifeOS — Evergreen Botanical Sidebar
-// Mirrors the reference video's deep forest sidebar + warm cream active pill
+// LifeOS — Side menu (desktop)
+// A slim floating rail of icons, or a wider one with every section named.
 // ============================================
 
-import React, { useState, useMemo } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { format, getDaysInMonth } from 'date-fns';
-import { useSettingsStore } from '../../stores/settingsStore';
-import { useNotionReady } from '../../stores/notionConnectionStore';
-import { useTaskStore } from '../../stores/taskStore';
-import { useHabitStore } from '../../stores/habitStore';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Pin, Plug, Leaf } from 'lucide-react';
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, LayoutGrid, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Sun } from 'lucide-react';
 import { useToday } from '../../hooks/useToday';
-import { navGroups } from './navConfig';
+import { useHabitStore } from '../../stores/habitStore';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { useTaskStore } from '../../stores/taskStore';
+import { isActivePath, navGroups, railNav, type NavItem } from './navConfig';
+import { NewPanel, SectionsPanel, UpNextPanel } from './MenuPanels';
+import { useUpNext } from './useUpNext';
 
-export default function Sidebar() {
-  const collapsed = useSettingsStore((s) => s.sidebarCollapsed);
-  const toggleSidebar = useSettingsStore((s) => s.toggleSidebar);
-  const sidebarAutoHide = useSettingsStore((s) => s.sidebarAutoHide);
-  const toggleSidebarAutoHide = useSettingsStore((s) => s.toggleSidebarAutoHide);
-  const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
-  const [hoverActive, setHoverActive] = useState(false);
-  const reduceMotion = useReducedMotion();
+type Panel = 'new' | 'sections' | 'next';
 
-  const notionReady = useNotionReady();
-  const microsoftAccessToken = useSettingsStore((s) => s.microsoftAccessToken);
+export default function Sidebar({ onSearch }: { onSearch: () => void }) {
+  const wide = useSettingsStore((s) => s.menuLabels ?? false);
+  const autoHide = useSettingsStore((s) => s.sidebarAutoHide);
+  const theme = useSettingsStore((s) => s.theme);
+  const { toggleTheme, updateSettings } = useSettingsStore.getState();
 
-  const tasks = useTaskStore((s) => s.tasks);
-  const habits = useHabitStore((s) => s.habits);
-  const habitLogs = useHabitStore((s) => s.logs);
-  const today = useToday();
-  const pendingTasksCount = useMemo(
-    () => tasks.filter((t) => t.status !== 'completed').length,
-    [tasks]
-  );
-  const openHabitsCount = useMemo(
-    () =>
-      habits.filter(
-        (h) => !h.archived && !habitLogs.some((l) => l.habitId === h.id && l.date === today && l.completed)
-      ).length,
-    [habits, habitLogs, today]
-  );
-
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const today = useToday();
+  const openTasks = useTaskStore((s) => s.tasks.filter((t) => t.status !== 'completed').length);
+  const openHabits = useHabitStore((s) => {
+    const done = new Set(s.logs.filter((l) => l.date === today && l.completed).map((l) => l.habitId));
+    return s.habits.filter((h) => !h.archived && !done.has(h.id)).length;
+  });
+  const upNext = useUpNext();
 
-  const now = new Date();
-  const dayOfMonth = now.getDate();
-  const daysInMonth = getDaysInMonth(now);
-  const daysLeft = Math.max(0, daysInMonth - dayOfMonth);
-  const monthLabel = format(now, 'MMMM yyyy');
+  const ref = useRef<HTMLElement>(null);
+  const [panel, setPanel] = useState<{ name: Panel; top: number } | null>(null);
+  const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
+  const [shown, setShown] = useState(false);
 
-  const hasActiveIntegrations = Boolean(notionReady || microsoftAccessToken);
+  useEffect(() => setPanel(null), [pathname]);
+
+  useEffect(() => {
+    if (!panel) return;
+    const outside = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setPanel(null);
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && setPanel(null);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [panel]);
+
+  /** How far down the menu a button sits, so its label or panel opens next to it. */
+  const topOf = (el: Element) => el.getBoundingClientRect().top - ref.current!.getBoundingClientRect().top;
+  const open = (name: Panel) => (e: MouseEvent<HTMLButtonElement>) => {
+    const top = topOf(e.currentTarget);
+    setTip(null);
+    setPanel((p) => (p?.name === name ? null : { name, top }));
+  };
+  const showTip = (e: MouseEvent | FocusEvent) => {
+    const el = (e.target as Element).closest('[data-tip]');
+    setTip(el && !wide ? { text: el.getAttribute('data-tip')!, top: topOf(el) + el.clientHeight / 2 } : null);
+  };
+
+  const count = (path: string) => (path === '/tasks' ? openTasks : path === '/habits' ? openHabits : 0);
+
+  const link = ({ path, label, icon: Icon, tone }: NavItem) => {
+    const left = count(path);
+    return (
+      <button
+        key={path}
+        type="button"
+        className="rail-btn"
+        data-tone={tone}
+        data-tip={left ? `${label}, ${left} to do` : label}
+        aria-label={left ? `${label}, ${left} to do` : label}
+        aria-current={isActivePath(pathname, path) ? 'page' : undefined}
+        onClick={() => navigate(path)}
+      >
+        <Icon size={20} />
+        {wide && <span className="flex-1 truncate">{label}</span>}
+        {left > 0 && (wide ? <span className="rail-count">{left}</span> : <span className="rail-dot" />)}
+      </button>
+    );
+  };
+
+  const tool = (label: string, icon: ReactNode, onClick: (e: MouseEvent<HTMLButtonElement>) => void, extra: { expanded?: boolean; active?: boolean; dot?: boolean; count?: number } = {}) => (
+    <button
+      type="button"
+      className="rail-btn"
+      data-tip={label}
+      aria-label={label}
+      aria-expanded={extra.expanded}
+      aria-current={extra.active ? 'page' : undefined}
+      onClick={onClick}
+    >
+      {icon}
+      {wide && <span className="flex-1 truncate">{label}</span>}
+      {extra.dot && (wide ? <span className="rail-count">{extra.count}</span> : <span className="rail-dot" />)}
+    </button>
+  );
+
+  const elsewhere = !railNav.some((i) => isActivePath(pathname, i.path)) && !isActivePath(pathname, '/settings');
 
   return (
     <>
-      {sidebarAutoHide && (
-        <div
-          className="sidebar-trigger-zone"
-          onMouseEnter={() => setHoverActive(true)}
-          onMouseLeave={() => setHoverActive(false)}
-        >
-          <div className="sidebar-trigger-strip" />
-        </div>
-      )}
-
-      <aside
-        onMouseEnter={() => sidebarAutoHide && setHoverActive(true)}
-        onMouseLeave={() => sidebarAutoHide && setHoverActive(false)}
-        className={sidebarAutoHide ? `sidebar-autohide ${hoverActive ? 'hover-active' : ''}` : ''}
-        style={{
-          width: collapsed ? 'var(--spacing-sidebar-collapsed)' : 'var(--spacing-sidebar)',
-          height: '100vh',
-          maxHeight: '100vh',
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          bottom: 0,
-          zIndex: 40,
-          display: 'flex',
-          flexDirection: 'column',
-          transition: 'width 240ms cubic-bezier(0.23, 1, 0.32, 1), transform 300ms cubic-bezier(0.23, 1, 0.32, 1)',
-          background: 'var(--color-sidebar-bg)',
-          borderRight: '1px solid var(--color-sidebar-border)',
-          overflow: 'hidden',
-          boxSizing: 'border-box',
-        }}
+      {autoHide && <div className="menu-edge" onMouseEnter={() => setShown(true)} />}
+      <nav
+        ref={ref}
+        aria-label="Menu"
+        className={`rail${wide ? ' is-wide' : ''}${autoHide ? ' menu-hides' : ''}${shown || panel ? ' is-shown' : ''}`}
+        onMouseOver={showTip}
+        onFocus={showTip}
+        onBlur={() => setTip(null)}
+        onMouseLeave={() => { setTip(null); setShown(false); }}
       >
-        {/* Brand Header (Matches Tendly sprout emblem + title + subtitle + collapse button) */}
-        <div
-          style={{
-            height: 70,
-            minHeight: 70,
-            padding: collapsed ? '0 12px' : '0 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'space-between',
-            gap: 10,
-            flexShrink: 0,
-          }}
-        >
+        <button type="button" className="rail-new" data-tip="New" aria-label="New" aria-expanded={panel?.name === 'new'} onClick={open('new')}>
+          <Plus size={22} />
+          {wide && <span>New</span>}
+        </button>
+        {tool('Search', <Search size={20} />, onSearch)}
+
+        <div className="rail-list">
+          {wide
+            ? navGroups.map((group) => (
+              <div key={group.title} role="group" aria-label={group.title}>
+                <p className="rail-title">{group.title}</p>
+                {group.items.map(link)}
+              </div>
+            ))
+            : railNav.map(link)}
+          {!wide && tool('All sections', <LayoutGrid size={20} />, open('sections'), { expanded: panel?.name === 'sections', active: elsewhere })}
+        </div>
+
+        {tool('Up next', <Bell size={20} />, open('next'), { expanded: panel?.name === 'next', dot: upNext.length > 0, count: upNext.length })}
+        {tool(theme === 'dark' ? 'Light mode' : 'Dark mode', theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />, (e) => {
+          const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+          toggleTheme({ x: left + width / 2, y: top + height / 2 });
+        })}
+        {!wide && tool('Settings', <Settings size={20} />, () => navigate('/settings'), { active: isActivePath(pathname, '/settings') })}
+        {tool(wide ? 'Icons only' : 'Show names', wide ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />, () => { setTip(null); updateSettings({ menuLabels: !wide }); })}
+
+        {tip && !panel && <span className="rail-tip" style={{ top: tip.top }}>{tip.text}</span>}
+
+        {panel && (
           <div
-            onClick={() => navigate('/')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 11,
-              cursor: 'pointer',
-              minWidth: 0,
-            }}
+            className="rail-panel"
+            role="dialog"
+            aria-label={panel.name === 'new' ? 'New' : panel.name === 'next' ? 'Up next' : 'All sections'}
+            style={panel.name === 'next' ? { bottom: 0 } : panel.name === 'sections' ? { bottom: 0, width: 440 } : { top: panel.top }}
           >
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 11,
-                background: 'rgba(255, 255, 255, 0.1)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: 'var(--color-evergreen-ink-soft)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Leaf size={17} />
-            </div>
-            {!collapsed && (
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span
-                    className="font-display"
-                    style={{
-                      fontSize: 16,
-                      fontWeight: 700,
-                      letterSpacing: '-0.025em',
-                      color: 'var(--color-evergreen-ink)',
-                      lineHeight: 1.15,
-                    }}
-                  >
-                    LifeOS
-                  </span>
-                </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--color-sidebar-muted)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    marginTop: 1,
-                  }}
-                >
-                  {monthLabel}
-                </div>
-              </div>
-            )}
+            {panel.name !== 'new' && <h2 className="card-title px-2.5 pt-1.5 pb-3">{panel.name === 'next' ? 'Up next' : 'All sections'}</h2>}
+            {panel.name === 'new' && <NewPanel onSearch={onSearch} onDone={() => setPanel(null)} />}
+            {panel.name === 'next' && <UpNextPanel items={upNext} onDone={() => setPanel(null)} />}
+            {panel.name === 'sections' && <SectionsPanel onDone={() => setPanel(null)} />}
           </div>
-
-          {!collapsed && (
-            <button
-              onClick={toggleSidebar}
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: 'rgba(255, 255, 255, 0.07)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                color: 'rgba(240, 245, 238, 0.72)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                flexShrink: 0,
-                transition: 'background-color 150ms ease, color 150ms ease, transform 120ms ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.13)';
-                e.currentTarget.style.color = '#FFFFFF';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.07)';
-                e.currentTarget.style.color = 'rgba(240, 245, 238, 0.72)';
-              }}
-            >
-              <ChevronLeft size={14} />
-            </button>
-          )}
-        </div>
-
-        {/* Navigation Groups with Gliding Active Cream Pill */}
-        <nav
-          className="custom-scrollbar"
-          style={{
-            flex: 1,
-            minHeight: 0,
-            padding: collapsed ? '6px 10px 12px' : '4px 12px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 14,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-          }}
-        >
-          {navGroups.map((group) => (
-            <div key={group.title} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {!collapsed && (
-                <div
-                  style={{
-                    padding: '6px 12px 4px',
-                    fontSize: 11,
-                    fontWeight: 500,
-                    color: 'var(--color-sidebar-muted)',
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {group.title}
-                </div>
-              )}
-              {group.items.map((item) => {
-                const isActive =
-                  item.path === '/'
-                    ? location.pathname === '/'
-                    : location.pathname === item.path ||
-                      location.pathname.startsWith(`${item.path}/`);
-                const Icon = item.icon;
-                const badgeCount =
-                  item.path === '/tasks'
-                    ? pendingTasksCount
-                    : item.path === '/habits'
-                      ? openHabitsCount
-                      : 0;
-
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    className={`sidebar-evergreen-link ${isActive ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: collapsed ? '9px 0' : '8px 12px',
-                      justifyContent: collapsed ? 'center' : 'flex-start',
-                      borderRadius: 12,
-                      textDecoration: 'none',
-                      fontSize: 13.5,
-                      fontWeight: isActive ? 600 : 450,
-                      color: isActive
-                        ? 'var(--color-sidebar-pill-text)'
-                        : 'var(--color-sidebar-text)',
-                      position: 'relative',
-                      zIndex: 1,
-                    }}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="sidebar-active-cream-pill"
-                        transition={
-                          reduceMotion
-                            ? { duration: 0.1 }
-                            : { type: 'spring', bounce: 0, duration: 0.34 }
-                        }
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          borderRadius: 12,
-                          background: 'var(--color-sidebar-pill)',
-                          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.14)',
-                          zIndex: -1,
-                        }}
-                      />
-                    )}
-                    <Icon
-                      size={16}
-                      style={{
-                        flexShrink: 0,
-                        color: isActive
-                          ? 'var(--color-sidebar-pill-text)'
-                          : 'rgba(232, 240, 230, 0.72)',
-                      }}
-                    />
-                    {!collapsed && (
-                      <>
-                        <span
-                          style={{
-                            flex: 1,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {item.label}
-                        </span>
-                        {badgeCount > 0 && (
-                          <span
-                            className="tabular-nums"
-                            style={{
-                              minWidth: 20,
-                              height: 20,
-                              padding: '0 6px',
-                              borderRadius: 99,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              background: isActive
-                                ? 'var(--color-sidebar-bg)'
-                                : 'rgba(255, 255, 255, 0.14)',
-                              color: isActive ? 'var(--color-evergreen-ink)' : 'var(--color-evergreen-badge-text)',
-                            }}
-                          >
-                            {badgeCount}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </NavLink>
-                );
-              })}
-
-              {/* Sync & Data inside SYSTEM group */}
-              {group.title === 'SYSTEM' && (
-                <button
-                  onClick={openIntegrationsModal}
-                  className="sidebar-evergreen-link"
-                  title="Notion & Microsoft To Do Sync"
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: collapsed ? '9px 0' : '8px 12px',
-                    justifyContent: collapsed ? 'center' : 'flex-start',
-                    borderRadius: 12,
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontSize: 13.5,
-                    color: 'var(--color-sidebar-text)',
-                    fontWeight: 450,
-                  }}
-                >
-                  <Plug
-                    size={16}
-                    style={{
-                      flexShrink: 0,
-                      color: hasActiveIntegrations ? 'var(--color-evergreen-subtle)' : 'rgba(232, 240, 230, 0.72)',
-                    }}
-                  />
-                  {!collapsed && (
-                    <>
-                      <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'nowrap' }}>
-                        Sync &amp; Data
-                      </span>
-                      <span
-                        style={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          background: hasActiveIntegrations
-                            ? '#C2D4A6'
-                            : 'rgba(255, 255, 255, 0.25)',
-                        }}
-                      />
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          ))}
-
-        </nav>
-
-        {/* Bottom User Profile Pill Card (Matches Tendly bottom-left user card) */}
-        <div
-          style={{
-            padding: collapsed ? '10px 8px 14px' : '10px 12px 14px',
-            borderTop: '1px solid var(--color-sidebar-border)',
-            flexShrink: 0,
-          }}
-        >
-          {!collapsed ? (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-                padding: '9px 10px',
-                borderRadius: 14,
-                background: 'var(--color-sidebar-surface)',
-                border: '1px solid var(--color-sidebar-border)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                <div
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: '50%',
-                    background: 'var(--color-evergreen-paper)',
-                    color: 'var(--color-evergreen-deep)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    flexShrink: 0,
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  <Leaf size={14} aria-hidden="true" />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      color: 'var(--color-evergreen-ink)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    My LifeOS
-                  </div>
-                  <div
-                    className="tabular-nums"
-                    style={{
-                      fontSize: 10.5,
-                      color: 'var(--color-sidebar-muted)',
-                      whiteSpace: 'nowrap',
-                      marginTop: 1,
-                    }}
-                  >
-                    Day {dayOfMonth} · {daysLeft} to go
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-                <button
-                  onClick={toggleSidebarAutoHide}
-                  title={sidebarAutoHide ? 'Pin sidebar' : 'Auto-hide sidebar'}
-                  aria-label={sidebarAutoHide ? 'Pin sidebar' : 'Auto-hide sidebar'}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: sidebarAutoHide ? 'var(--color-evergreen-subtle)' : 'rgba(235, 242, 232, 0.55)',
-                    cursor: 'pointer',
-                    padding: 5,
-                    borderRadius: 6,
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  <Pin
-                    size={13}
-                    style={{ transform: sidebarAutoHide ? 'rotate(0deg)' : 'rotate(45deg)' }}
-                  />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={toggleSidebar}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-              style={{
-                width: '100%',
-                height: 36,
-                borderRadius: 10,
-                background: 'var(--color-sidebar-surface)',
-                border: '1px solid var(--color-sidebar-border)',
-                color: 'var(--color-evergreen-sage)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ChevronRight size={15} />
-            </button>
-          )}
-        </div>
-      </aside>
+        )}
+      </nav>
     </>
   );
 }

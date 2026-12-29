@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
-import { Check } from 'lucide-react';
+import { CalendarCheck, Check, Moon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import PageBanner from '../components/scene/PageBanner';
+import CardHead from '../components/ui/CardHead';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { useToday } from '../hooks/useToday';
 import { formatDuration } from '../services/prayerTimes';
@@ -23,31 +25,31 @@ export default function PrayersPage() {
   const doneToday = useMemo(() => PRAYERS.filter((p) => isPrayerCompleted(p, today)).length, [logs, today, isPrayerCompleted]);
 
   return (
-    <div className="animate-fade-in flex flex-col gap-6 max-w-[820px]">
-      <header>
-        <h1 className="font-display text-[28px] font-semibold tracking-[-0.03em] text-foreground mb-1">Prayers</h1>
-        <p className="text-[13.5px] text-muted-foreground">
-          {current
-            ? `${current.prayer} until ${format(current.end, 'HH:mm')}, ${formatDuration(current.end.getTime() - now.getTime())} left.`
-            : next
-              ? `Next is ${next.prayer} at ${format(next.start, 'HH:mm')}, in ${formatDuration(next.start.getTime() - now.getTime())}.`
-              : 'Prayer times cannot be calculated for this place today.'}{' '}
-          Times for <Link to="/settings" className="underline py-2">{location.name}</Link>.
-        </p>
-      </header>
+    <div className="animate-fade-in flex flex-col gap-5">
+      <PageBanner
+        title="Prayers"
+        subtitle={
+          <>
+            {current
+              ? `${current.prayer} until ${format(current.end, 'HH:mm')}, ${formatDuration(current.end.getTime() - now.getTime())} left.`
+              : next
+                ? `Next is ${next.prayer} at ${format(next.start, 'HH:mm')}, in ${formatDuration(next.start.getTime() - now.getTime())}.`
+                : 'Prayer times cannot be calculated for this place today.'}{' '}
+            Times for <Link to="/settings" className="underline py-2">{location.name}</Link>.
+          </>
+        }
+      />
 
-      <section className="tendly-card overflow-hidden" aria-labelledby="prayers-today">
-        <div className="flex items-baseline justify-between gap-3 px-5 py-4 border-b border-border">
-          <h2 id="prayers-today" className="font-display text-[16px] font-semibold text-foreground">Today</h2>
-          <span className="text-[13px] text-muted-foreground tabular-nums">{doneToday} of 5</span>
-        </div>
-        <ul>
+      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <section className="tendly-card overflow-hidden" aria-label="Today">
+        <div className="p-5 pb-3"><CardHead icon={Moon} title="Today" subtitle={`${doneToday} of 5 done`} /></div>
+        <ul className="pb-2">
           {PRAYERS.map((prayer) => {
             const done = isPrayerCompleted(prayer, today);
             const slot = slots.find((s) => s.prayer === prayer);
             const isNow = current?.prayer === prayer && current.dateKey === today;
             return (
-              <li key={prayer} className="border-b border-border last:border-b-0">
+              <li key={prayer} style={isNow ? { background: 'var(--tone-soft)' } : undefined}>
                 <button
                   type="button"
                   aria-pressed={done}
@@ -56,7 +58,7 @@ export default function PrayersPage() {
                 >
                   <span className={`task-tick ${done ? 'is-done' : ''}`}>{done && <Check size={12} strokeWidth={3} />}</span>
                   <span className={`flex-1 text-[15px] font-medium ${done ? 'text-muted-foreground' : 'text-foreground'}`}>{prayer}</span>
-                  {isNow && <span className="text-[13px] font-semibold text-foreground">Now</span>}
+                  {isNow && <span className="tone-pill">Now</span>}
                   {slot && <span className="text-[14px] tabular-nums text-muted-foreground">{format(slot.start, 'HH:mm')}</span>}
                 </button>
               </li>
@@ -65,14 +67,9 @@ export default function PrayersPage() {
         </ul>
       </section>
 
-      <section className="tendly-card p-5" aria-labelledby="prayers-week">
-        <div className="flex items-baseline justify-between gap-3 mb-4">
-          <h2 id="prayers-week" className="font-display text-[16px] font-semibold text-foreground">Last 7 days</h2>
-          {streak > 0 && (
-            <span className="text-[13px] text-muted-foreground">
-              All five, {streak === 1 ? '1 day' : `${streak} days in a row`}
-            </span>
-          )}
+      <section className="tendly-card p-5" aria-label="Last 7 days">
+        <div className="mb-4">
+          <CardHead icon={CalendarCheck} title="Last 7 days" subtitle={streak > 0 ? `All five, ${streak === 1 ? '1 day' : `${streak} days in a row`}` : undefined} />
         </div>
         <div className="grid grid-cols-[auto_repeat(7,minmax(0,1fr))] gap-1.5 items-center">
           <span />
@@ -103,6 +100,7 @@ export default function PrayersPage() {
           ])}
         </div>
       </section>
+      </div>
     </div>
   );
 }

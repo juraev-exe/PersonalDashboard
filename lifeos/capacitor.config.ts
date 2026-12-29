@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appId: 'com.lifeos.dashboard',
   appName: 'LifeOS',
   webDir: 'dist-app',
-  backgroundColor: '#F6F4EE',
+  backgroundColor: '#F2F4FA',
   plugins: {
-    LocalNotifications: { smallIcon: 'ic_stat_lifeos', iconColor: '#2F5D43' },
+    LocalNotifications: { smallIcon: 'ic_stat_lifeos', iconColor: '#3451E8' },
   },
 };
 
