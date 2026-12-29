@@ -199,7 +199,7 @@ export async function moveToTomorrow(tasks: Task[], now = new Date()): Promise<v
     restore(removed);
     // Stars set since then stay.
     const now = topThree(today);
-    if (unstarred.length > 0) setTopThree(today, now.join() === kept.join() ? starred : [...now, ...unstarred]);
+    if (unstarred.length > 0) setTopThree(today, now.join() === kept.join() ? starred : [...new Set([...now, ...unstarred])]);
     Promise.all(moved.map((t) => updateTask(t.id, { dueDate: t.dueDate }))).catch(sayFailed('Could not undo that for every task'));
   });
 }

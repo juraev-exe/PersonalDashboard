@@ -176,6 +176,11 @@ it('takes a task moved to tomorrow out of the top three, and puts it back', asyn
   setTopThree(today, ['b', 'new']);
   act(() => useToastStore.getState().toast!.onUndo!());
   expect(topThree(today)).toEqual(['b', 'new', 'a']);
+  // One starred again before Undo counts once.
+  await moveToTomorrow([useTaskStore.getState().tasks[0]], NOW);
+  setTopThree(today, ['b', 'a']);
+  act(() => useToastStore.getState().toast!.onUndo!());
+  expect(topThree(today)).toEqual(['b', 'a']);
 });
 
 it('closes the day: moves what is left and keeps the journal text', async () => {
