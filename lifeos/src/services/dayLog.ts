@@ -5,6 +5,7 @@
 import { format, parseISO, subDays } from 'date-fns';
 import { TaskStatus, type CalendarEvent, type DayEntry, type DayEntryKind, type DayGoals, type Task } from '../types';
 import { clockTime } from '../utils/calendarEvents';
+import { toLocalDateKey } from '../utils/activityDates';
 
 export const GLASS_ML = 250;
 
@@ -145,7 +146,7 @@ export function buildSchedule(date: string, entries: DayEntry[], events: Calenda
         done: false,
       })),
     ...tasks
-      .filter((t) => t.dueDate?.slice(0, 10) === date && !placed.has(t.id))
+      .filter((t) => toLocalDateKey(t.dueDate) === date && !placed.has(t.id))
       .map((t) => ({
         key: `task-${t.id}`,
         source: 'task' as const,

@@ -5,6 +5,7 @@ import { useTaskStore } from '../../stores/taskStore';
 import { useToday } from '../../hooks/useToday';
 import { mergeGoogleEvents } from '../../utils/calendarEvents';
 import type { Tone } from './navConfig';
+import { isDueBy, toLocalDateKey } from '../../utils/activityDates';
 
 export interface UpNextItem {
   id: string;
@@ -24,9 +25,8 @@ export function useUpNext(): UpNextItem[] {
   return useMemo(() => {
     const day = (date: string) => (date === today ? 'Today' : format(parseISO(date), 'EEE d MMM'));
     const due = tasks
-      // A date from Notion can carry a time.
-      .map((t) => ({ ...t, due: t.dueDate?.slice(0, 10) ?? '' }))
-      .filter((t) => t.status !== 'completed' && t.due && t.due <= today)
+      .filter((t) => t.status !== 'completed' && isDueBy(t.dueDate, today))
+      .map((t) => ({ ...t, due: toLocalDateKey(t.dueDate)! }))
       .slice(0, 4)
       .map((t): UpNextItem => ({
         id: t.id,

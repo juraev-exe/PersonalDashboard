@@ -10,7 +10,7 @@ import { unsavedNote, useTaskStore } from '../../stores/taskStore';
 import { useToastStore } from '../../stores/toastStore';
 import { ProgressBar } from '../day/DayCard';
 import { TaskCategory, TaskPriority, TaskStatus } from '../../types';
-import { toLocalDateKey } from '../../utils/activityDates';
+import { toLocalDateKey, isDueBy } from '../../utils/activityDates';
 import { categoryTone } from '../../utils/tones';
 
 const SHOWN = 6;
@@ -53,7 +53,7 @@ export default function TodayCard() {
     return {
       open: sortByUrgency(tasks.filter((t) => t.status !== TaskStatus.COMPLETED), today).sort((a, b) => rank(a.id) - rank(b.id)),
       done: tasks.filter((t) => t.status === TaskStatus.COMPLETED && toLocalDateKey(t.completedAt) === today).length,
-      due: tasks.filter((t) => t.status !== TaskStatus.COMPLETED && t.dueDate && t.dueDate.slice(0, 10) <= today).length,
+      due: tasks.filter((t) => t.status !== TaskStatus.COMPLETED && isDueBy(t.dueDate, today)).length,
     };
   }, [tasks, starred, today]);
 
@@ -82,7 +82,7 @@ export default function TodayCard() {
       <ul className="flex flex-col">
         {open.slice(0, SHOWN).map((t) => {
           const top = starred.includes(t.id);
-          const late = Boolean(t.dueDate && t.dueDate.slice(0, 10) < today);
+          const late = isDueBy(t.dueDate, today) && toLocalDateKey(t.dueDate) !== today;
           return (
             <li key={t.id} className="list-row group" data-tone={categoryTone(t.category)}>
               <button

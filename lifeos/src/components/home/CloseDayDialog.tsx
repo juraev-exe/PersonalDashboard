@@ -13,6 +13,7 @@ import { useJournalStore } from '../../stores/journalStore';
 import { usePomodoroStore } from '../../stores/pomodoroStore';
 import { useTaskStore } from '../../stores/taskStore';
 import { TaskStatus } from '../../types';
+import { isDueBy } from '../../utils/activityDates';
 
 const LINES = 3;
 
@@ -39,7 +40,7 @@ export default function CloseDayDialog({ day, onClose }: { day: Day; onClose: ()
     [today, tasks, items, habits, habitLogs, sessions, entries, transactions]
   );
   const open = tasks.filter(
-    (t) => t.status !== TaskStatus.COMPLETED && ((t.dueDate && t.dueDate.slice(0, 10) <= today) || starred.includes(t.id))
+    (t) => t.status !== TaskStatus.COMPLETED && (isDueBy(t.dueDate, today) || starred.includes(t.id))
   );
   const thanks = lines.map((l) => l.trim()).filter(Boolean);
 

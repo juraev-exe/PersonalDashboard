@@ -14,7 +14,7 @@ import { getPermission, showNotification } from '../services/notifications';
 import { getPrayerStatus, type PrayerSlot } from '../services/prayerTimes';
 import { getPrayerPreferences } from './usePrayerTimes';
 import { getValue, setValue } from '../services/storage';
-import { toLocalDateKey } from '../utils/activityDates';
+import { toLocalDateKey, isDueBy } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 
 /** How far ahead of an event to fire its reminder. */
@@ -79,7 +79,7 @@ export function eveningReminder(date: string, open: { tasks: number; habits: num
 export function openItems(date: string): { tasks: number; habits: number } {
   const { habits, getHabitCompletionForDate } = useHabitStore.getState();
   return {
-    tasks: useTaskStore.getState().tasks.filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate.slice(0, 10) <= date).length,
+    tasks: useTaskStore.getState().tasks.filter((t) => t.status !== 'completed' && isDueBy(t.dueDate, date)).length,
     habits: habits.filter((h) => !h.archived && !getHabitCompletionForDate(h.id, date)).length,
   };
 }

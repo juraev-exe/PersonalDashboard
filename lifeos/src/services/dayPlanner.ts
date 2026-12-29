@@ -7,6 +7,7 @@
 import { TaskPriority, TaskStatus, type Task } from '../types';
 import { sortByUrgency } from './dailyBrief';
 import type { ScheduleItem } from './dayLog';
+import { isDueBy } from '../utils/activityDates';
 
 export const DAY_MINUTES = 1440;
 /** How long something without an end time is drawn and kept free. */
@@ -88,7 +89,7 @@ export function tasksToPlan(tasks: Task[], items: ScheduleItem[], starred: strin
     (t) =>
       t.status !== TaskStatus.COMPLETED &&
       !placed.has(t.id) &&
-      ((t.dueDate ? t.dueDate.slice(0, 10) <= today : t.status === TaskStatus.IN_PROGRESS) || starred.includes(t.id))
+      (isDueBy(t.dueDate, today) || (!t.dueDate && t.status === TaskStatus.IN_PROGRESS) || starred.includes(t.id))
   );
   const rank = (t: Task) => (starred.includes(t.id) ? starred.indexOf(t.id) : starred.length);
   return sortByUrgency(open, today).sort((a, b) => rank(a) - rank(b));

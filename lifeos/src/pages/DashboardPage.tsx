@@ -51,7 +51,7 @@ import { describeDue, sortByUrgency } from '../services/dailyBrief';
 import { isAutoJournalText } from '../services/habitAutomation';
 import { startFocusOnTask } from '../services/focusTask';
 import { useToastStore } from '../stores/toastStore';
-import { toLocalDateKey } from '../utils/activityDates';
+import { toLocalDateKey, isDueBy } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
 import { categoryTone, toneFor } from '../utils/tones';
 import { getDailyQuote } from '../data/quotes';
@@ -438,7 +438,7 @@ export default function DashboardPage() {
     const done = tasks.filter(
       (t) => t.status === TaskStatus.COMPLETED && toLocalDateKey(t.completedAt) === today
     ).length;
-    const stillDue = pendingTasks.filter((t) => t.dueDate && t.dueDate.slice(0, 10) <= today).length;
+    const stillDue = pendingTasks.filter((t) => isDueBy(t.dueDate, today)).length;
     return done + stillDue > 0 ? Math.round((done / (done + stillDue)) * 100) : 0;
   }, [tasks, pendingTasks, today]);
 
@@ -543,7 +543,7 @@ export default function DashboardPage() {
         subtitle: `${t.category}, ${t.priority} priority`,
         tone: categoryTone(t.category),
         date: t.dueDate!,
-        rightLabel: t.dueDate!.slice(0, 10) === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
+        rightLabel: toLocalDateKey(t.dueDate) === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
         path: '/tasks',
       }));
 

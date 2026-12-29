@@ -173,7 +173,6 @@ export async function moveToTomorrow(tasks: Task[], now = new Date()): Promise<v
   const today = toKey(now);
   const tomorrow = toKey(addDays(now, 1));
   const planned = entriesOf(useDayStore.getState().entries, 'plan', today);
-  const starred = topThree(today);
   const moved: Task[] = [];
   const removed: DayEntry[] = [];
   let error: unknown;
@@ -190,13 +189,17 @@ export async function moveToTomorrow(tasks: Task[], now = new Date()): Promise<v
       useDayStore.getState().updateEntry(entry.id, { deleted: true });
     }
   }
-  const kept = starred.filter((id) => !moved.some((t) => t.id === id));
-  if (kept.length < starred.length) setTopThree(today, kept);
+  const starred = topThree(today);
+  const unstarred = moved.map((t) => t.id).filter((id) => starred.includes(id));
+  const kept = starred.filter((id) => !unstarred.includes(id));
+  if (unstarred.length > 0) setTopThree(today, kept);
   if (error) return sayFailed(`${things(tasks.length - moved.length, 'task')} could not be moved`)(error);
   if (moved.length === 0) return;
   say(`Moved ${things(moved.length, 'task')} to tomorrow.`, () => {
     restore(removed);
-    if (kept.length < starred.length) setTopThree(today, starred);
+    // Stars set since then stay.
+    const now = topThree(today);
+    if (unstarred.length > 0) setTopThree(today, now.join() === kept.join() ? starred : [...now, ...unstarred]);
     Promise.all(moved.map((t) => updateTask(t.id, { dueDate: t.dueDate }))).catch(sayFailed('Could not undo that for every task'));
   });
 }
