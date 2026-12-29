@@ -120,10 +120,10 @@ function readCollection(name: Collection): Records | null {
     return Array.isArray(value) ? new Map(value.filter((i) => i?.id).map((i) => [String(i.id), i])) : null;
   }
   if (!value || typeof value !== 'object') return null;
-  const entries = Object.entries(value).filter(([, v]) => v !== undefined && v !== null);
-  return new Map(
-    name === 'settings' ? entries.filter(([k]) => (SYNCED_SETTINGS as readonly string[]).includes(k)) : entries
-  );
+  const entries = Object.entries(value);
+  // A setting that is null was cleared here, and the other devices must hear about it.
+  if (name === 'settings') return new Map(entries.filter(([k]) => (SYNCED_SETTINGS as readonly string[]).includes(k)));
+  return new Map(entries.filter(([, v]) => v !== null));
 }
 
 function writeCollection(name: Collection, records: Records): void {

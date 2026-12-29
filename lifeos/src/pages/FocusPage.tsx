@@ -2,7 +2,7 @@
 // LifeOS — Focus: set a timer, then a quiet screen while it runs
 // ============================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -30,7 +30,7 @@ const AROUND = 2 * Math.PI * R;
 const clockOf = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** What the timer runs over: today's sky, the clock, and the few buttons it needs. */
-function RunningTimer({ onSkip }: { onSkip: () => void }) {
+function RunningTimer({ onSkip, showMusic, onToggleMusic }: { onSkip: () => void; showMusic: boolean; onToggleMusic: () => void }) {
   const navigate = useNavigate();
   const { isRunning, mode, timeRemaining, totalTime, currentCategory, currentNotes, pauseTimer, resumeTimer, stopTimer } = usePomodoroStore();
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
@@ -39,7 +39,6 @@ function RunningTimer({ onSkip }: { onSkip: () => void }) {
   const { now, slots } = usePrayerTimes();
   const { part, progress } = skyAt(now, slots);
   const weather = skyWeather(useWeatherStore((s) => s.weather?.code));
-  const [showMusic, setShowMusic] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
 
   useEffect(() => {
@@ -58,7 +57,7 @@ function RunningTimer({ onSkip }: { onSkip: () => void }) {
 
   // Placed on the body, so it covers the menu and the page around it.
   return createPortal(
-    <div className="focus-live" data-tone={focusing ? 'violet' : 'green'} role="region" aria-label="Timer">
+    <div className={`focus-live${hasMusic && showMusic ? ' has-music' : ''}`} data-tone={focusing ? 'violet' : 'green'} role="region" aria-label="Timer">
       <div className="focus-live-scene"><LivingScene part={part} progress={progress} weather={weather} /></div>
       <div className="focus-live-bar">
         <button type="button" className="focus-round" onClick={() => navigate('/')} aria-label="Back to home, the timer keeps going" title="Back to home, the timer keeps going"><ArrowLeft size={19} /></button>
@@ -89,10 +88,9 @@ function RunningTimer({ onSkip }: { onSkip: () => void }) {
               {isRunning ? <Pause size={27} fill="currentColor" /> : <Play size={27} fill="currentColor" style={{ marginLeft: 3 }} />}
             </button>
             <button type="button" className="focus-round" onClick={onSkip} aria-label={focusing ? 'Skip to the break' : 'Skip the break'} title={focusing ? 'Skip to the break' : 'Skip the break'}><SkipForward size={18} /></button>
-            {hasMusic && <button type="button" className="focus-round" onClick={() => setShowMusic(!showMusic)} aria-pressed={showMusic} aria-label="Music" title="Music"><Music size={18} /></button>}
+            {hasMusic && <button type="button" className="focus-round" onClick={onToggleMusic} aria-pressed={showMusic} aria-label="Show the music player" title={showMusic ? 'Hide the player, the music keeps playing' : 'Show the player'}><Music size={18} /></button>}
           </div>
         </div>
-        {hasMusic && showMusic && <div className="focus-live-music"><SpotifyWidget height={152} /></div>}
       </div>
     </div>,
     document.body
@@ -105,6 +103,14 @@ export default function FocusPage() {
   const today = useToday();
   const [focusMinutes, setFocusMinutes] = useState(preset.focusMinutes);
   const active = isRunning || isPaused;
+  const [showMusic, setShowMusic] = useState(true);
+  const player = useRef<HTMLDivElement>(null);
+
+  // Lifts the player over the running timer. It is the same one all the time,
+  // because a new one, or one moved elsewhere in the page, would stop the music.
+  useLayoutEffect(() => {
+    if (active) player.current?.togglePopover?.(showMusic);
+  }, [active, showMusic]);
 
   useEffect(() => {
     // Only for focus: a break waiting to start keeps its own length.
@@ -116,17 +122,11 @@ export default function FocusPage() {
     setTimeRemaining((next === TimerMode.FOCUS ? focusMinutes : next === TimerMode.SHORT_BREAK ? preset.breakMinutes : preset.longBreakMinutes) * 60);
   };
 
-  if (active) {
-    return (
-      <RunningTimer
-        onSkip={() => {
-          const next = mode === TimerMode.FOCUS ? TimerMode.SHORT_BREAK : TimerMode.FOCUS;
-          stopTimer();
-          choose(next);
-        }}
-      />
-    );
-  }
+  const skip = () => {
+    const next = mode === TimerMode.FOCUS ? TimerMode.SHORT_BREAK : TimerMode.FOCUS;
+    stopTimer();
+    choose(next);
+  };
 
   const done = sessions.filter((s) => s.date === today);
   const minutes = Math.round(done.reduce((sum, s) => sum + s.duration, 0));
@@ -137,10 +137,14 @@ export default function FocusPage() {
 
   return (
     <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
-      <PageBanner title="Focus" subtitle="Pick one thing and set a timer for it." />
+      {active ? (
+        <RunningTimer onSkip={skip} showMusic={showMusic} onToggleMusic={() => setShowMusic(!showMusic)} />
+      ) : (
+        <PageBanner title="Focus" subtitle="Pick one thing and set a timer for it." />
+      )}
 
       <div className="grid gap-5 items-start max-md:gap-3.5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="tendly-card p-5 md:p-8 flex flex-col gap-6 min-w-0" aria-label="Set a timer">
+        {!active && <section className="tendly-card p-5 md:p-8 flex flex-col gap-6 min-w-0" aria-label="Set a timer">
           <div className="segmented self-start max-sm:w-full" role="group" aria-label="Timer">
             {([[TimerMode.FOCUS, 'Focus'], [TimerMode.SHORT_BREAK, 'Short break'], [TimerMode.LONG_BREAK, 'Long break']] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={mode === id} onClick={() => choose(id)} className="max-sm:flex-1">{label}</button>
@@ -173,10 +177,10 @@ export default function FocusPage() {
               </div>
             </>
           )}
-        </section>
+        </section>}
 
         <div className="flex flex-col gap-5 min-w-0 max-md:gap-3.5">
-          <section className="stat" data-tone="violet" aria-label="Focused today">
+          {!active && <section className="stat" data-tone="violet" aria-label="Focused today">
             <div className="stat-top">
               <span className="stat-icon"><Timer size={17} /></span>
               <h2 className="stat-title">Focused today</h2>
@@ -184,9 +188,9 @@ export default function FocusPage() {
             <p className="stat-value figure">{minutes ? formatMinutes(minutes) : '0m'}</p>
             <p className="stat-note mb-3">{toLong} more {toLong === 1 ? 'session' : 'sessions'} until a long break</p>
             <div className="progress-bar"><div className="progress-bar-fill" style={{ width: `${((round - toLong) / round) * 100}%` }} /></div>
-          </section>
+          </section>}
 
-          <section className="tendly-card p-5 flex flex-col gap-2 min-w-0" aria-label="Sessions today">
+          {!active && <section className="tendly-card p-5 flex flex-col gap-2 min-w-0" aria-label="Sessions today">
             <CardHead icon={History} title="Sessions" subtitle={done.length ? `${done.length} today` : 'The ones you finish today are listed here'} />
             <ul className="flex flex-col overflow-y-auto max-h-[320px] px-2.5 -mx-2.5">
               {[...done].reverse().map((s) => (
@@ -200,9 +204,9 @@ export default function FocusPage() {
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
 
-          <SpotifyWidget height={152} />
+          <div ref={player} popover={active ? 'manual' : undefined} className={`empty:hidden${active ? ' focus-live-music' : ''}`}><SpotifyWidget height={152} /></div>
         </div>
       </div>
     </div>

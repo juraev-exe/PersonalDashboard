@@ -438,7 +438,7 @@ export default function DashboardPage() {
     const done = tasks.filter(
       (t) => t.status === TaskStatus.COMPLETED && toLocalDateKey(t.completedAt) === today
     ).length;
-    const stillDue = pendingTasks.filter((t) => t.dueDate && t.dueDate <= today).length;
+    const stillDue = pendingTasks.filter((t) => t.dueDate && t.dueDate.slice(0, 10) <= today).length;
     return done + stillDue > 0 ? Math.round((done / (done + stillDue)) * 100) : 0;
   }, [tasks, pendingTasks, today]);
 
@@ -543,7 +543,7 @@ export default function DashboardPage() {
         subtitle: `${t.category}, ${t.priority} priority`,
         tone: categoryTone(t.category),
         date: t.dueDate!,
-        rightLabel: t.dueDate === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
+        rightLabel: t.dueDate!.slice(0, 10) === today ? 'Today' : format(parseISO(t.dueDate!), 'EEE'),
         path: '/tasks',
       }));
 

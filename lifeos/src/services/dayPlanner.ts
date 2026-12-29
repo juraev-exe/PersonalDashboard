@@ -81,14 +81,14 @@ export function estimateMinutes(task: Pick<Task, 'title' | 'priority'>): number 
   return task.priority === TaskPriority.URGENT || task.priority === TaskPriority.HIGH ? 60 : 30;
 }
 
-/** Today's open tasks that have no time yet: starred ones first, then the most urgent. */
+/** Today's open tasks that have no time yet: starred ones first, then the most urgent. A later date means not today, even once started. */
 export function tasksToPlan(tasks: Task[], items: ScheduleItem[], starred: string[], today: string): Task[] {
   const placed = new Set(items.filter((i) => i.start && i.taskId).map((i) => i.taskId));
   const open = tasks.filter(
     (t) =>
       t.status !== TaskStatus.COMPLETED &&
       !placed.has(t.id) &&
-      ((t.dueDate && t.dueDate.slice(0, 10) <= today) || t.status === TaskStatus.IN_PROGRESS || starred.includes(t.id))
+      ((t.dueDate ? t.dueDate.slice(0, 10) <= today : t.status === TaskStatus.IN_PROGRESS) || starred.includes(t.id))
   );
   const rank = (t: Task) => (starred.includes(t.id) ? starred.indexOf(t.id) : starred.length);
   return sortByUrgency(open, today).sort((a, b) => rank(a) - rank(b));
@@ -122,8 +122,8 @@ export interface Move extends Span {
 }
 
 /**
- * Pushes the rest of the plan back. What is going on now gets longer, what is
- * still to come starts later and steps over anything fixed.
+ * Pushes the rest of the plan back. What is going on now gets longer, up to the
+ * next fixed time. What is still to come starts later and steps over anything fixed.
  */
 export function runLate(blocks: Block[], fixed: Span[], now: number, minutes: number): { moves: Move[]; left: Block[] } {
   const moves: Move[] = [];
@@ -134,8 +134,9 @@ export function runLate(blocks: Block[], fixed: Span[], now: number, minutes: nu
     if (block.item.source !== 'plan' || block.item.done || block.end <= now) continue;
     const { id } = block.item;
     if (block.start <= now) {
-      const end = Math.min(block.end + minutes, DAY_MINUTES - 1);
-      moves.push({ id, start: block.start, end });
+      const wall = walls.find((w) => w.end > block.end);
+      const end = Math.min(block.end + minutes, wall ? Math.max(block.end, wall.start) : DAY_MINUTES - 1);
+      if (end > block.end) moves.push({ id, start: block.start, end });
       cursor = Math.max(cursor, end);
       continue;
     }

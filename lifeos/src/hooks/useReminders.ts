@@ -79,7 +79,7 @@ export function eveningReminder(date: string, open: { tasks: number; habits: num
 export function openItems(date: string): { tasks: number; habits: number } {
   const { habits, getHabitCompletionForDate } = useHabitStore.getState();
   return {
-    tasks: useTaskStore.getState().tasks.filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate <= date).length,
+    tasks: useTaskStore.getState().tasks.filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate.slice(0, 10) <= date).length,
     habits: habits.filter((h) => !h.archived && !getHabitCompletionForDate(h.id, date)).length,
   };
 }

@@ -14,7 +14,8 @@ const point = (minute: number, r: number) => at(minute, r).map((n) => n.toFixed(
 function arc(start: number, end: number, r: number): string {
   // The round ends stick out, so both sides give up that much and neighbours stay apart.
   const gap = Math.min(16, (end - start) / 2 - 0.5);
-  return `M${point(start + gap, r)}A${r} ${r} 0 ${end - start > DAY_MINUTES / 2 ? 1 : 0} 1 ${point(end - gap, r)}`;
+  const long = end - start - gap * 2 > DAY_MINUTES / 2;
+  return `M${point(start + gap, r)}A${r} ${r} 0 ${long ? 1 : 0} 1 ${point(end - gap, r)}`;
 }
 
 /** The whole day as a clock face: what is planned, the prayers, and where it is now. */

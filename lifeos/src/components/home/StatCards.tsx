@@ -13,6 +13,7 @@ import { useFinanceStore } from '../../stores/financeStore';
 import { useGoalStore } from '../../stores/goalStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useUpkeepStore } from '../../stores/upkeepStore';
+import type { CurrentBook } from '../../types';
 import { mergeGoogleEvents } from '../../utils/calendarEvents';
 import { ProgressBar } from '../day/DayCard';
 import type { Tone } from '../layout/navConfig';
@@ -117,9 +118,9 @@ function StepsStat({ date }: { date: string }) {
   );
 }
 
-function BookDialog({ onClose }: { onClose: () => void }) {
+/** Changes `book`, or starts a new one without it. */
+function BookDialog({ book, onClose }: { book?: CurrentBook | null; onClose: () => void }) {
   const id = useId();
-  const book = useSettingsStore.getState().currentBook;
   const [title, setTitle] = useState(book?.title ?? '');
   const [pages, setPages] = useState(String(book?.totalPages ?? ''));
   const [start, setStart] = useState(String(book?.startPage ?? 0));
@@ -127,7 +128,7 @@ function BookDialog({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     const totalPages = Math.round(Number(pages));
     useSettingsStore.getState().updateSettings({
-      currentBook: { title: title.trim(), totalPages, startPage: Math.min(totalPages, Math.round(Number(start))) },
+      currentBook: { title: title.trim(), totalPages, startPage: Math.min(totalPages, Math.round(Number(start))), since: book?.since ?? new Date().toISOString() },
     });
     onClose();
   };
@@ -161,12 +162,12 @@ function BookDialog({ onClose }: { onClose: () => void }) {
 }
 
 function ReadingStat({ date }: { date: string }) {
-  const [dialog, setDialog] = useState<'book' | 'pages' | null>(null);
+  const [dialog, setDialog] = useState<'book' | 'next' | 'pages' | null>(null);
   const entries = useDayStore((s) => s.entries);
   const book = useSettingsStore((s) => s.currentBook);
   const today = sumOf(entries, 'reading', date);
   const read = book
-    ? entries.filter((e) => e.kind === 'reading' && !e.deleted && e.title === book.title).reduce((sum, e) => sum + e.amount, book.startPage)
+    ? entries.filter((e) => e.kind === 'reading' && !e.deleted && e.createdAt >= book.since).reduce((sum, e) => sum + e.amount, book.startPage)
     : 0;
   const done = Boolean(book && read >= book.totalPages);
   return (
@@ -177,11 +178,11 @@ function ReadingStat({ date }: { date: string }) {
         tone="violet"
         value={book ? (done ? 'Finished' : `Page ${read.toLocaleString()}`) : String(today)}
         unit={book ? (done ? undefined : `of ${book.totalPages.toLocaleString()}`) : today === 1 ? 'page' : 'pages'}
-        note={<Link label={book ? 'Change the book' : undefined} onClick={() => setDialog('book')}>{book?.title ?? 'Add a book'}</Link>}
+        note={<Link label={book ? 'Edit the book' : undefined} onClick={() => setDialog('book')}>{book?.title ?? 'Add a book'}</Link>}
         progress={book ? { value: read, goal: book.totalPages } : undefined}
-        action={{ label: !book ? 'Pick a book' : done ? 'Next book' : 'Add pages', icon: Plus, onClick: () => setDialog(book && !done ? 'pages' : 'book') }}
+        action={{ label: !book ? 'Pick a book' : done ? 'Next book' : 'Add pages', icon: Plus, onClick: () => setDialog(book && !done ? 'pages' : 'next') }}
       />
-      {dialog === 'book' && <BookDialog onClose={() => setDialog(null)} />}
+      {(dialog === 'book' || dialog === 'next') && <BookDialog book={dialog === 'book' ? book : null} onClose={() => setDialog(null)} />}
       {dialog === 'pages' && <NumberDialog title="Pages read" subtitle={book?.title} label="How many since last time" initial="" min={1} max={2000} onSave={(v) => logPages(Math.round(v))} onClose={() => setDialog(null)} />}
     </>
   );
@@ -206,7 +207,7 @@ function BudgetStat({ date }: { date: string }) {
         action={{ label: 'Open Finance', icon: ArrowUpRight, onClick: () => navigate('/finance') }}
       />
       {editing && (
-        <NumberDialog title="Daily budget" subtitle="What you want to spend in a day at most. 0 turns it off." label="Amount in $" initial={budget ?? ''} min={0} max={1000000} step={0.01} onSave={(v) => useSettingsStore.getState().updateSettings({ dailyBudget: v || undefined })} onClose={() => setEditing(false)} />
+        <NumberDialog title="Daily budget" subtitle="What you want to spend in a day at most. 0 turns it off." label="Amount in $" initial={budget ?? ''} min={0} max={1000000} step={0.01} onSave={(v) => useSettingsStore.getState().updateSettings({ dailyBudget: v || null })} onClose={() => setEditing(false)} />
       )}
     </>
   );

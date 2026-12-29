@@ -9,6 +9,8 @@ import HomeHero from './HomeHero';
 import StatCards from './StatCards';
 import TodayCard from './TodayCard';
 import UpkeepCard from './UpkeepCard';
+import { moveToTomorrow } from '../../services/dayActions';
+import { setTopThree, topThree } from '../../services/topThree';
 import { useAuthStore } from '../../stores/authStore';
 import { useCalendarStore } from '../../stores/calendarStore';
 import { useDayStore } from '../../stores/dayStore';
@@ -97,11 +99,11 @@ it('allows three stars and no more', async () => {
 });
 
 describe('cards', () => {
-  it('keeps the latest steps total and counts pages up', async () => {
+  const card = (name: string) => within(screen.getByRole('region', { name }));
+
+  it('keeps the latest steps total', async () => {
     const user = userEvent.setup();
-    useSettingsStore.setState({ currentBook: { title: 'Dune', totalPages: 600, startPage: 100 } });
     show(<StatCards />);
-    const card = (name: string) => within(screen.getByRole('region', { name }));
     for (const total of ['3000', '5200']) {
       await user.click(card('Steps').getByRole('button', { name: /steps|Update/ }));
       const field = screen.getByLabelText('Total so far');
@@ -110,20 +112,65 @@ describe('cards', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }));
     }
     expect(card('Steps').getByText((5200).toLocaleString())).toBeInTheDocument();
+  });
+
+  it('counts pages up, and keeps them when the title changes', async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState({ currentBook: { title: 'Dune', totalPages: 600, startPage: 100, since: NOW.toISOString() } });
+    show(<StatCards />);
     await user.click(card('Reading').getByRole('button', { name: 'Add pages' }));
     await user.type(screen.getByLabelText('How many since last time'), '20');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(card('Reading').getByText('Page 120')).toBeInTheDocument();
+    await user.click(card('Reading').getByRole('button', { name: 'Edit the book' }));
+    await user.type(screen.getByLabelText('Title'), ' Messiah');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(card('Reading').getByText('Page 120')).toBeInTheDocument();
+  });
+
+  it('starts from the beginning when the same book is read again', async () => {
+    const user = userEvent.setup();
+    useDayStore.getState().addEntries([{ kind: 'reading', date: today, amount: 40, title: 'Dune' }]);
+    vi.setSystemTime(NOW.getTime() + 60_000);
+    show(<StatCards />);
+    await user.click(card('Reading').getByRole('button', { name: 'Pick a book' }));
+    await user.type(screen.getByLabelText('Title'), 'Dune');
+    await user.type(screen.getByLabelText('Pages'), '300');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(card('Reading').getByText('Page 0')).toBeInTheDocument();
   });
 
   it('adds the expense when a bill is paid, and moves it to next month', async () => {
     const user = userEvent.setup();
     useUpkeepStore.getState().add({ title: 'Internet', kind: 'bill', nextDate: today, every: { count: 1, unit: 'month' }, amount: 20 });
     show(<UpkeepCard />);
-    await user.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    // Two quick presses pay it once.
+    const pay = screen.getByRole('button', { name: 'Mark as paid' });
+    act(() => { pay.click(); pay.click(); });
     await waitFor(() => expect(useUpkeepStore.getState().items[0].nextDate).toBe('2027-01-28'));
     expect(useFinanceStore.getState().transactions).toMatchObject([{ type: 'expense', amount: 20, date: today }]);
   });
+
+  it('takes the expense back when the bill could not be saved', async () => {
+    const user = userEvent.setup();
+    useUpkeepStore.getState().add({ title: 'Internet', kind: 'bill', nextDate: today, every: { count: 1, unit: 'month' }, amount: 20 });
+    const { put } = useUpkeepStore.getState();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    useUpkeepStore.setState({ put: () => { throw new Error('full'); } });
+    show(<UpkeepCard />);
+    await user.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    await waitFor(() => expect(useToastStore.getState().toast?.message).toContain('was not updated'));
+    await waitFor(() => expect(useFinanceStore.getState().transactions).toEqual([]));
+    useUpkeepStore.setState({ put });
+  });
+});
+
+it('takes a task moved to tomorrow out of the top three, and puts it back', async () => {
+  setTopThree(today, ['b', 'a']);
+  await moveToTomorrow([useTaskStore.getState().tasks[0]], NOW);
+  expect(topThree(today)).toEqual(['b']);
+  act(() => useToastStore.getState().toast!.onUndo!());
+  expect(topThree(today)).toEqual(['b', 'a']);
 });
 
 it('closes the day: moves what is left and keeps the journal text', async () => {

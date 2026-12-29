@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise, WandSparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -246,6 +246,9 @@ export default function DayTimeline() {
     window.addEventListener('pointercancel', stop);
   };
 
+  /** The click a drag ends with. One from the keyboard has no detail and always counts. */
+  const endsDrag = (e: MouseEvent) => moved.current && e.detail > 0;
+
   const nudge = (e: KeyboardEvent, block: Block) => {
     const step = { ArrowLeft: -15, ArrowRight: 15 }[e.key];
     if (!step || !canMove(block.item)) return;
@@ -309,8 +312,8 @@ export default function DayTimeline() {
                 data-tone={categoryTone(task.category)}
                 title={fit ? `Drag it into the day, or press to place it at ${clockOf(fit.start)}` : 'Drag it into the day'}
                 onPointerDown={(e) => begin(e, { kind: 'task', task, span: null, x: 0, y: 0 })}
-                onClick={() => {
-                  if (moved.current) return;
+                onClick={(e) => {
+                  if (endsDrag(e)) return;
                   if (fit) placeTask(task, fit.start, fit.end);
                   else tell(`"${task.title}" does not fit in what is left of today.`);
                 }}
@@ -389,7 +392,7 @@ export default function DayTimeline() {
                           title={`${item.title}, ${clockOf(block.start)}${item.end ? ` to ${item.end}` : ''}`}
                           aria-label={`${item.title}, ${clockOf(block.start)}${item.end ? ` to ${item.end}` : ''}.${movable ? ' Arrow keys move it by 15 minutes.' : ''}`}
                           onKeyDown={(e) => nudge(e, block)}
-                          onClick={() => !moved.current && setOpen(block)}
+                          onClick={(e) => !endsDrag(e) && setOpen(block)}
                           onPointerDown={() => { moved.current = false; }}
                         >
                           <span className={`block truncate text-[13px] font-semibold ${item.done ? 'line-through' : ''}`}>{item.title}</span>

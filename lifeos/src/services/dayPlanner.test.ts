@@ -42,11 +42,13 @@ describe('planning', () => {
       task({ id: 'due' }),
       task({ id: 'star', dueDate: undefined }),
       task({ id: 'later', dueDate: '2026-12-30' }),
+      task({ id: 'started', status: TaskStatus.IN_PROGRESS, dueDate: undefined }),
+      task({ id: 'started-later', status: TaskStatus.IN_PROGRESS, dueDate: '2026-12-29' }),
       task({ id: 'done', status: TaskStatus.COMPLETED }),
       task({ id: 'placed' }),
     ];
     const items = [item('p', '09:00', '09:30', { taskId: 'placed' })];
-    expect(tasksToPlan(tasks, items, ['star'], today).map((t) => t.id)).toEqual(['star', 'due']);
+    expect(tasksToPlan(tasks, items, ['star'], today).map((t) => t.id)).toEqual(['star', 'due', 'started']);
   });
 });
 
@@ -68,6 +70,18 @@ describe('running late', () => {
       { id: 'next', start: at(11, 30), end: at(12) },
       { id: 'after', start: at(12, 15), end: at(12, 45) },
     ]);
+  });
+
+  it('never stretches what is going on into something fixed', () => {
+    const blocks = toBlocks([item('now', '09:00', '10:00'), item('call', '10:15', '11:00', event), item('next', '11:00', '11:30')]);
+    expect(runLate(blocks, [], at(9, 30), 45).moves).toEqual([
+      { id: 'now', start: at(9), end: at(10, 15) },
+      { id: 'next', start: at(11, 45), end: at(12, 15) },
+    ]);
+    // Straight after it, or already inside it, there is nowhere to go.
+    for (const start of ['10:00', '09:45']) {
+      expect(runLate(toBlocks([item('now', '09:00', '10:00'), item('call', start, '11:00', event)]), [], at(9, 30), 45).moves).toEqual([]);
+    }
   });
 
   it('starts again on a round time after a prayer', () => {

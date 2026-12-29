@@ -24,14 +24,16 @@ export function useUpNext(): UpNextItem[] {
   return useMemo(() => {
     const day = (date: string) => (date === today ? 'Today' : format(parseISO(date), 'EEE d MMM'));
     const due = tasks
-      .filter((t) => t.status !== 'completed' && t.dueDate && t.dueDate <= today)
+      // A date from Notion can carry a time.
+      .map((t) => ({ ...t, due: t.dueDate?.slice(0, 10) ?? '' }))
+      .filter((t) => t.status !== 'completed' && t.due && t.due <= today)
       .slice(0, 4)
       .map((t): UpNextItem => ({
         id: t.id,
         title: t.title,
-        sub: t.dueDate === today ? 'Due today' : `Was due ${day(t.dueDate!)}`,
+        sub: t.due === today ? 'Due today' : `Was due ${day(t.due)}`,
         path: '/tasks',
-        tone: t.dueDate === today ? 'blue' : 'coral',
+        tone: t.due === today ? 'blue' : 'coral',
       }));
     const soon = mergeGoogleEvents(events, googleEvents)
       .filter((e) => e.date >= today)

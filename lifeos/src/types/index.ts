@@ -175,12 +175,14 @@ export interface DayGoals {
   steps: number;
 }
 
-/** The book on the home page. Pages read are day entries carrying its title. */
+/** The book on the home page. Every page logged since it was added counts towards it. */
 export interface CurrentBook {
   title: string;
   totalPages: number;
   /** Where the reader was when the book was added. */
   startPage: number;
+  /** When it was added. Its title can change, so that does not tell which pages are its own. */
+  since: string;
 }
 
 export type UpkeepKind = 'bill' | 'birthday' | 'chore' | 'plant';
@@ -376,8 +378,8 @@ export interface AppSettings {
   weeklyFocusGoalHours?: number;
   /** Daily targets in My Day. */
   dayGoals?: Partial<DayGoals>;
-  /** What can be spent in a day. */
-  dailyBudget?: number;
+  /** What can be spent in a day. Null once turned off, so the other devices turn it off too. */
+  dailyBudget?: number | null;
   currentBook?: CurrentBook | null;
   /** The name in the greeting. */
   displayName?: string;

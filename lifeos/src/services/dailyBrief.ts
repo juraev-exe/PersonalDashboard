@@ -12,7 +12,7 @@ const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, l
 /** Overdue and due today first, then started tasks, then by priority and date. */
 export function sortByUrgency(tasks: Task[], today: string): Task[] {
   const group = (t: Task) => {
-    if (t.dueDate && t.dueDate <= today) return 0;
+    if (t.dueDate && t.dueDate.slice(0, 10) <= today) return 0;
     return t.status === TaskStatus.IN_PROGRESS ? 1 : 2;
   };
   return [...tasks].sort(

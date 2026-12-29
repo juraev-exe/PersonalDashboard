@@ -157,7 +157,8 @@ export function FloatingUndoToast({
   return (
     <div
       aria-live="polite"
-      className="fixed inset-x-0 bottom-5 z-50 flex justify-center pointer-events-none px-4"
+      // Above the dialogs, because what is done in one can also be undone.
+      className="fixed inset-x-0 bottom-5 z-[10001] flex justify-center pointer-events-none px-4"
       style={{
         // Phones have the navigation bar down there.
         paddingBottom: `calc(${isMobile ? 'var(--spacing-bottomnav)' : '0px'} + env(safe-area-inset-bottom, 0px))`,

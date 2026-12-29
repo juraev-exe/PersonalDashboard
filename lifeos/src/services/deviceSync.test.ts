@@ -155,6 +155,21 @@ it('never sends keys, and a new device does not replace shared settings', async 
   expect(get('settings')).toEqual({ githubUsername: 'mine', theme: 'light' });
 });
 
+it('turns a setting off everywhere once it is cleared', async () => {
+  on('pc');
+  put('settings', { dailyBudget: 40, currentBook: { title: 'Dune' } });
+  await sync();
+  on('phone');
+  put('settings', {});
+  await sync();
+  expect(get('settings').dailyBudget).toBe(40);
+  put('settings', { dailyBudget: null, currentBook: null });
+  await sync();
+  on('pc');
+  await sync();
+  expect(get('settings')).toEqual({ dailyBudget: null, currentBook: null });
+});
+
 it('keeps the higher number of points', async () => {
   on('pc');
   put('xp', 50);

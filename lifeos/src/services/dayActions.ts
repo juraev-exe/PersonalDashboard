@@ -6,7 +6,7 @@ import { addDays, format } from 'date-fns';
 import { getPrayerPreferences } from '../hooks/usePrayerTimes';
 import { useCalendarStore } from '../stores/calendarStore';
 import { useDayStore } from '../stores/dayStore';
-import { useFinanceStore } from '../stores/financeStore';
+import { useFinanceStore, type Transaction } from '../stores/financeStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useTaskStore } from '../stores/taskStore';
@@ -33,7 +33,7 @@ import { startFocusOnTask } from './focusTask';
 import { getPrayerSlots, type PrayerSlot } from './prayerTimes';
 import { parseCapture } from './quickCapture';
 import { saveCapture } from './saveCapture';
-import { topThree } from './topThree';
+import { setTopThree, topThree } from './topThree';
 import { nextUpkeepDate } from './upkeep';
 
 const toKey = (date: Date) => format(date, 'yyyy-MM-dd');
@@ -167,11 +167,13 @@ export async function finishTask(task: Task): Promise<void> {
   }
 }
 
-/** Moves tasks to tomorrow and takes them off today's plan. */
+/** Moves tasks to tomorrow and takes them off today's plan and top three. */
 export async function moveToTomorrow(tasks: Task[], now = new Date()): Promise<void> {
   const { updateTask } = useTaskStore.getState();
+  const today = toKey(now);
   const tomorrow = toKey(addDays(now, 1));
-  const planned = entriesOf(useDayStore.getState().entries, 'plan', toKey(now));
+  const planned = entriesOf(useDayStore.getState().entries, 'plan', today);
+  const starred = topThree(today);
   const moved: Task[] = [];
   const removed: DayEntry[] = [];
   let error: unknown;
@@ -188,10 +190,13 @@ export async function moveToTomorrow(tasks: Task[], now = new Date()): Promise<v
       useDayStore.getState().updateEntry(entry.id, { deleted: true });
     }
   }
+  const kept = starred.filter((id) => !moved.some((t) => t.id === id));
+  if (kept.length < starred.length) setTopThree(today, kept);
   if (error) return sayFailed(`${things(tasks.length - moved.length, 'task')} could not be moved`)(error);
   if (moved.length === 0) return;
   say(`Moved ${things(moved.length, 'task')} to tomorrow.`, () => {
     restore(removed);
+    if (kept.length < starred.length) setTopThree(today, starred);
     Promise.all(moved.map((t) => updateTask(t.id, { dueDate: t.dueDate }))).catch(sayFailed('Could not undo that for every task'));
   });
 }
@@ -218,26 +223,36 @@ function drink(glasses: number, now: Date) {
   say(`Added ${glasses === 1 ? 'a glass' : `${glasses} glasses`} of water.`, () => updateEntry(entry.id, { deleted: true }));
 }
 
+const finishing = new Set<string>();
+
 /** Moves it to its next date. Paying a bill also goes into Finance. */
 export async function finishUpkeep(item: UpkeepItem, now = new Date()): Promise<void> {
+  // A second press while the expense is being saved would pay the bill twice.
+  if (finishing.has(item.id)) return;
+  finishing.add(item.id);
   const { put, remove } = useUpkeepStore.getState();
   const { addTransaction, deleteTransaction } = useFinanceStore.getState();
   const today = toKey(now);
+  const removeExpense = (id: string) => deleteTransaction(id).catch(sayFailed('Could not remove the expense from Finance'));
+  let paid: Transaction | undefined;
   try {
-    const paid =
-      item.kind === 'bill' && item.amount
-        ? await addTransaction({ type: 'expense', amount: item.amount, category: 'Rent & Bills', description: item.title, date: today })
-        : null;
+    if (item.kind === 'bill' && item.amount) {
+      paid = await addTransaction({ type: 'expense', amount: item.amount, category: 'Rent & Bills', description: item.title, date: today });
+    }
     const nextDate = nextUpkeepDate(item, today);
     if (nextDate) put({ ...item, nextDate });
     else remove(item.id);
     const done = item.kind === 'bill' ? `Paid "${item.title}"` : `Done: "${item.title}"`;
     say(`${done}${nextDate ? `. Next on ${format(new Date(`${nextDate}T00:00`), 'd MMM')}` : ''}.`, () => {
       put(item);
-      if (paid) deleteTransaction(paid.id).catch(sayFailed('Could not remove the expense from Finance'));
+      if (paid) void removeExpense(paid.id);
     });
   } catch (error) {
     sayFailed(`"${item.title}" was not updated`)(error);
+    // The bill still counts as open, so paying it again would add a second expense.
+    if (paid) await removeExpense(paid.id);
+  } finally {
+    finishing.delete(item.id);
   }
 }
 
