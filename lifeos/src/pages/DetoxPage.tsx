@@ -4,16 +4,22 @@
 
 import React, { useState, useMemo } from 'react';
 import { useDetoxStore } from '../stores/detoxStore';
-import type { BadHabit, ScreentimeLog } from '../stores/detoxStore';
 import { deleteWithUndo } from '../services/deleteWithUndo';
 import { useToastStore } from '../stores/toastStore';
-import { Plus, Check, X, Trash2, Smartphone, ShieldAlert, CheckCircle, Flame, Award, Calendar, BarChart3 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { format, subDays } from 'date-fns';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
+import { ChartColumn, Check, CircleCheck, Flame, ShieldAlert, ShieldOff, Plus, Smartphone, Trash2, X } from 'lucide-react';
+import { format, parseISO, subDays } from 'date-fns';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import PageBanner from '../components/scene/PageBanner';
+import CardHead from '../components/ui/CardHead';
+import Field from '../components/ui/Field';
+import Modal from '../components/ui/Modal';
+import StatTile from '../components/ui/StatTile';
+import { PICK_COLORS, toneOf } from '../utils/pickColors';
+import { CHART_AXIS, CHART_COLORS, CHART_OTHER, CHART_TOOLTIP } from '../utils/tones';
 
 const SCREENTIME_CATEGORIES = ['Social Media', 'Gaming', 'Doom Scrolling', 'Netflix/Video', 'Productive Work', 'Other'];
-const PRESET_COLORS = ['#ff7b72', '#ffc069', '#d29922', '#a371f7', '#58a6ff'];
+const FIRST_COLOR = '#e5486a';
+const colorOf = (category: string) => (category === 'Other' ? CHART_OTHER : CHART_COLORS[SCREENTIME_CATEGORIES.indexOf(category)]);
 
 export default function DetoxPage() {
   const badHabits = useDetoxStore((s) => s.badHabits);
@@ -38,7 +44,7 @@ export default function DetoxPage() {
 
   // Form states - Bad Habit
   const [bhName, setBhName] = useState('');
-  const [bhColor, setBhColor] = useState(PRESET_COLORS[0]);
+  const [bhColor, setBhColor] = useState(FIRST_COLOR);
 
   // Form states - Screen Time
   const [stHours, setStHours] = useState('');
@@ -60,7 +66,7 @@ export default function DetoxPage() {
     await addBadHabit(bhName, bhColor);
     setIsHabitModalOpen(false);
     setBhName('');
-    setBhColor(PRESET_COLORS[0]);
+    setBhColor(FIRST_COLOR);
   };
 
   const handleSaveScreentime = async (e: React.FormEvent) => {
@@ -114,337 +120,171 @@ export default function DetoxPage() {
   }, [badHabits, badHabitLogs, todayStr]);
 
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Digital detox</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Screen time, and the habits you want to drop.</p>
-        </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button onClick={() => setIsScreenModalOpen(true)} className="btn btn-secondary" style={{ gap: '6px' }}>
-            <Smartphone size={16} /> Log screen time
-          </button>
-          <button onClick={() => setIsHabitModalOpen(true)} className="btn btn-primary" style={{ gap: '6px' }}>
-            <Plus size={16} /> New tracker
-          </button>
-        </div>
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      <PageBanner title="Detox" subtitle="Screen time, and the habits you want to drop.">
+        <button type="button" onClick={() => setIsScreenModalOpen(true)} className="btn btn-secondary"><Smartphone size={16} /> Log screen time</button>
+        <button type="button" onClick={() => setIsHabitModalOpen(true)} className="btn btn-primary"><Plus size={16} /> New tracker</button>
+      </PageBanner>
+
+      <div className="grid gap-3.5 sm:grid-cols-2">
+        <StatTile icon={Smartphone} tone="sky" label="Screen time today" value={<>{Number(totalScreentimeToday.toFixed(1))}<small>hours</small></>} />
+        <StatTile icon={allCleanToday ? CircleCheck : ShieldAlert} tone={allCleanToday ? 'green' : 'coral'} label="Habits to avoid" value={allCleanToday ? 'Clean so far' : 'Slipped today'} />
       </div>
 
-      {/* Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px' }}>
-        {/* Screen Time Status */}
-        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-pastel-sky)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-pastel-sky-ink)' }}>
-            <Smartphone size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Screen time today</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-              {totalScreentimeToday.toFixed(1)} <span style={{ fontSize: 14, color: 'var(--color-text-muted)', fontWeight: 400 }}>hours</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Bad Habit Clean Status */}
-        <div className="tendly-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: allCleanToday ? 'var(--color-pastel-mint)' : 'var(--color-pastel-blush)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: allCleanToday ? 'var(--color-pastel-mint-ink)' : 'var(--color-pastel-blush-ink)' }}>
-            {allCleanToday ? <CheckCircle size={20} /> : <ShieldAlert size={20} />}
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Habits to avoid today</div>
-            <div className="font-display" style={{ fontSize: 16, fontWeight: 600, color: allCleanToday ? 'var(--color-success)' : 'var(--color-rose)' }}>
-              {allCleanToday ? 'Clean so far' : 'Slipped today'}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '24px' }}>
-        
-        {/* Left: Bad Habits Avoidance Grid */}
-        <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>Habits to avoid</h3>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {badHabits.length === 0 ? (
-              <div style={{ padding: '30px 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
-                Nothing here yet. Add a habit you want to drop.
-              </div>
-            ) : (
-              badHabits.map((habit) => {
-                const logToday = badHabitLogs.find((l) => l.habitId === habit.id && l.date === todayStr);
-                const occurredToday = logToday ? logToday.occurred : false;
-                const cleanStreak = getCleanStreak(habit.id);
-                const firstDay = getFirstDay(habit.id);
-
-                return (
-                  <div
-                    key={habit.id}
-                    style={{
-                      padding: '16px',
-                      background: 'var(--color-bg-secondary)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius-md)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '12px',
-                    }}
+      <div className="grid gap-5 items-start max-md:gap-3.5 lg:grid-cols-2">
+        <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Habits to avoid">
+          <CardHead icon={ShieldOff} tone="coral" title="Habits to avoid" subtitle={badHabits.length ? 'Press a day to change it' : 'Add a habit you want to drop'} />
+          {badHabits.map((habit) => {
+            const occurredToday = badHabitLogs.find((l) => l.habitId === habit.id && l.date === todayStr)?.occurred ?? false;
+            const cleanStreak = getCleanStreak(habit.id);
+            const firstDay = getFirstDay(habit.id);
+            return (
+              <div key={habit.id} className="tendly-subtile p-4 flex flex-col gap-3" data-tone={toneOf(habit.color)}>
+                <div className="flex items-center gap-2.5">
+                  <span className="tone-dot" />
+                  <span className="flex-1 min-w-0 truncate text-[14.5px] font-semibold text-foreground">{habit.name}</span>
+                  <span className="tone-pill tabular-nums" data-tone="sun"><Flame size={13} /> {cleanStreak === 1 ? '1 day' : `${cleanStreak} days`} clean</span>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${habit.name}`}
+                    onClick={() => void deleteWithUndo({ collection: 'bad_habits', item: habit, name: habit.name, remove: deleteBadHabit, reload: loadDetoxData })}
+                    className="btn btn-ghost btn-icon -mr-2"
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ width: 10, height: 10, borderRadius: '50%', background: habit.color }} />
-                        <span style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>{habit.name}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div className="tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 11, fontWeight: 600, color: 'var(--color-amber-ink)', background: 'var(--color-amber-soft)', padding: '2px 8px', borderRadius: 12 }}>
-                          <Flame size={12} fill="currentColor" /> {cleanStreak === 1 ? '1 day' : `${cleanStreak} days`} clean
-                        </div>
-                        <button
-                          aria-label={`Delete ${habit.name}`}
-                          onClick={() => void deleteWithUndo({ collection: 'bad_habits', item: habit, name: habit.name, remove: deleteBadHabit, reload: loadDetoxData })}
-                          className="btn btn-ghost btn-icon btn-sm"
-                          style={{ color: 'var(--color-text-muted)' }}
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* 7-day clean tracker grid */}
-                    <div>
-                      <div className="grid grid-cols-7 gap-1.5">
-                        {last7Days.map((d) => {
-                          const formattedD = format(d, 'yyyy-MM-dd');
-                          const log = badHabitLogs.find((l) => l.habitId === habit.id && l.date === formattedD);
-                          const occurred = log ? log.occurred : false;
-                          const isToday = formattedD === todayStr;
-                          const tracked = formattedD >= firstDay;
-
-                          return (
-                            <button
-                              key={formattedD}
-                              type="button"
-                              onClick={() => toggleBadHabit(habit.id, formattedD, !occurred)}
-                              className={`habit-day ${tracked && !occurred ? 'is-done' : ''} ${isToday ? 'is-today' : ''}`}
-                              style={occurred ? { background: 'var(--color-rose)', borderColor: 'var(--color-rose)', color: 'var(--color-white)' } : undefined}
-                              aria-label={`${isToday ? 'Today' : format(d, 'EEEE d MMMM')}: ${occurred ? 'slipped' : tracked ? 'clean' : 'not tracked'}`}
-                            >
-                              {occurred ? <X size={15} strokeWidth={3} /> : tracked ? <Check size={15} strokeWidth={3} /> : format(d, 'EEEEE')}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Slipped Up/Clean quick toggle for today */}
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5" data-tone="green">
+                  {last7Days.map((d) => {
+                    const key = format(d, 'yyyy-MM-dd');
+                    const occurred = badHabitLogs.find((l) => l.habitId === habit.id && l.date === key)?.occurred ?? false;
+                    const isToday = key === todayStr;
+                    const tracked = key >= firstDay;
+                    return (
                       <button
-                        onClick={() => toggleBadHabit(habit.id, todayStr, false)}
-                        className="btn"
-                        style={{
-                          flex: 1,
-                          fontSize: 12,
-                          height: '32px',
-                          background: !occurredToday ? 'var(--color-moss)' : 'var(--color-bg-tertiary)',
-                          color: !occurredToday ? 'var(--color-white)' : 'var(--color-text-secondary)',
-                          border: occurredToday ? '1px solid var(--color-border)' : 'none',
-                        }}
+                        key={key}
+                        type="button"
+                        onClick={() => toggleBadHabit(habit.id, key, !occurred)}
+                        className={`habit-day ${tracked && !occurred ? 'is-done' : ''} ${isToday ? 'is-today' : ''}`}
+                        style={occurred ? { background: 'var(--coral-block)', borderColor: 'transparent', color: '#fff' } : undefined}
+                        aria-label={`${isToday ? 'Today' : format(d, 'EEEE d MMMM')}: ${occurred ? 'slipped' : tracked ? 'clean' : 'not tracked'}`}
                       >
-                        Stayed clean
+                        {occurred ? <X size={15} strokeWidth={3} /> : tracked ? <Check size={15} strokeWidth={3} /> : format(d, 'EEEEE')}
                       </button>
-                      <button
-                        onClick={() => toggleBadHabit(habit.id, todayStr, true)}
-                        className="btn"
-                        style={{
-                          flex: 1,
-                          fontSize: 12,
-                          height: '32px',
-                          background: occurredToday ? 'var(--color-rose)' : 'var(--color-bg-tertiary)',
-                          color: occurredToday ? 'var(--color-white)' : 'var(--color-text-secondary)',
-                          border: !occurredToday ? '1px solid var(--color-border)' : 'none',
-                        }}
-                      >
-                        Slipped today
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+                    );
+                  })}
+                </div>
+                <div className="segmented" role="group" aria-label={`${habit.name} today`}>
+                  <button type="button" aria-pressed={!occurredToday} onClick={() => toggleBadHabit(habit.id, todayStr, false)} className="flex-1">Stayed clean today</button>
+                  <button type="button" aria-pressed={occurredToday} onClick={() => toggleBadHabit(habit.id, todayStr, true)} className="flex-1">Slipped today</button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
 
-        {/* Right: Screen Time Charts */}
-        <div className="tendly-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <h3 className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>Screen time (last 7 days)</h3>
-
-          <div style={{ width: '100%', height: 260 }}>
+        <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Screen time">
+          <CardHead icon={ChartColumn} tone="sky" title="Screen time" subtitle="Hours a day, last 7 days" />
+          <div className="h-[230px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <XAxis dataKey="name" stroke="var(--color-text-muted)" fontSize={11} />
-                <YAxis stroke="var(--color-text-muted)" fontSize={11} />
-                <Tooltip />
-                <Legend iconSize={10} wrapperStyle={{ fontSize: 11 }} />
-                {SCREENTIME_CATEGORIES.map((cat, idx) => (
-                  <Bar
-                    key={cat}
-                    dataKey={cat}
-                    stackId="a"
-                    fill={PRESET_COLORS[idx % PRESET_COLORS.length]}
-                  />
-                ))}
+              <BarChart data={chartData} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}>
+                <CartesianGrid stroke="var(--line)" vertical={false} />
+                <XAxis dataKey="name" {...CHART_AXIS} />
+                <YAxis {...CHART_AXIS} />
+                <Tooltip {...CHART_TOOLTIP} formatter={(value, name) => [`${value} hours`, name]} />
+                {SCREENTIME_CATEGORIES.map((cat) => <Bar key={cat} dataKey={cat} stackId="a" fill={colorOf(cat)} stroke="var(--card)" strokeWidth={2} maxBarSize={28} radius={4} />)}
               </BarChart>
             </ResponsiveContainer>
           </div>
-
-          {/* Screen Time Logs table */}
-          <div>
-            <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: 'var(--color-text-primary)' }}>Logged Sessions</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
-              {screentimeLogs.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--color-text-muted)', textAlign: 'center', padding: '12px' }}>
-                  No screen time logged yet.
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]" style={{ color: 'var(--ink-2)' }}>
+            {SCREENTIME_CATEGORIES.map((cat) => <li key={cat} className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: colorOf(cat) }} />{cat}</li>)}
+          </ul>
+          <div className="flex flex-col overflow-y-auto max-h-[230px] px-2.5 -mx-2.5">
+            {screentimeLogs.length === 0 ? (
+              <p className="text-[14px] text-muted-foreground">Nothing logged yet.</p>
+            ) : (
+              [...screentimeLogs].reverse().map((log) => (
+                <div key={log.id} className="list-row">
+                  <span className="size-2.5 rounded-full shrink-0" style={{ background: colorOf(log.category) }} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-medium text-foreground truncate">{log.category}</span>
+                    <span className="block text-[12.5px] text-muted-foreground">{format(parseISO(log.date), 'EEE d MMM')}</span>
+                  </span>
+                  <span className="text-[14px] font-semibold text-foreground tabular-nums">{log.hours}h</span>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${log.category}, ${log.hours} hours on ${log.date}`}
+                    onClick={() => void deleteWithUndo({ collection: 'screentime_logs', item: log, name: `${log.category}, ${log.hours}h`, remove: deleteScreentimeLog, reload: loadDetoxData })}
+                    className="btn btn-ghost btn-icon"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
-              ) : (
-                [...screentimeLogs].reverse().map((log) => (
-                  <div key={log.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', fontSize: 12 }}>
-                    <div>
-                      <span style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{log.category}</span>
-                      <span style={{ margin: '0 6px', color: 'var(--color-text-muted)' }}>•</span>
-                      <span style={{ color: 'var(--color-text-muted)' }}>{log.date}</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{log.hours}h</span>
-                      <button
-                        aria-label={`Delete ${log.category}, ${log.hours} hours on ${log.date}`}
-                        onClick={() => void deleteWithUndo({ collection: 'screentime_logs', item: log, name: `${log.category}, ${log.hours}h`, remove: deleteScreentimeLog, reload: loadDetoxData })}
-                        className="btn btn-ghost btn-icon btn-sm"
-                        style={{ color: 'var(--color-text-muted)', width: 22, height: 22 }}
-                      >
-                        <Trash2 size={10} />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+              ))
+            )}
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* Add Bad Habit Modal */}
-      {isHabitModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsHabitModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>Add Bad Habit</h3>
-              <button onClick={() => setIsHabitModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 18 }}>×</button>
-            </div>
-            <form onSubmit={handleSaveBadHabit}>
-              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div>
-                  <label htmlFor="detox-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Bad Habit Name</label>
-                  <input id="detox-page-field-1"
-                    type="text"
-                    required
-                    placeholder="E.g., Biting Nails, Doom Scrolling..."
-                    value={bhName}
-                    onChange={(e) => setBhName(e.target.value)}
-                    className="input"
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 8 }}>Alert Color</label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    {PRESET_COLORS.map((col) => (
-                      <button
-                        key={col}
-                        type="button"
-                        onClick={() => setBhColor(col)}
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: '50%',
-                          border: bhColor === col ? '2px solid white' : 'none',
-                          background: col,
-                          cursor: 'pointer',
-                          boxShadow: bhColor === col ? '0 0 10px rgba(255, 255, 255, 0.4)' : 'none',
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" onClick={() => setIsHabitModalOpen(false)} className="btn btn-secondary">Cancel</button>
-                <button type="submit" className="btn btn-primary">Save Habit</button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isHabitModalOpen}
+        onClose={() => setIsHabitModalOpen(false)}
+        title="New tracker"
+        maxWidth={440}
+        footer={
+          <>
+            <button type="button" onClick={() => setIsHabitModalOpen(false)} className="btn btn-secondary">Cancel</button>
+            <button type="submit" form="tracker-form" className="btn btn-primary">Save</button>
+          </>
+        }
+      >
+        <form id="tracker-form" onSubmit={handleSaveBadHabit} className="flex flex-col gap-4">
+          <Field label="Habit to avoid" htmlFor="tracker-name">
+            <input id="tracker-name" type="text" required placeholder="Biting nails" value={bhName} onChange={(e) => setBhName(e.target.value)} className="input" />
+          </Field>
+          <div role="group" aria-label="Color" className="flex gap-2.5">
+            {PICK_COLORS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                onClick={() => setBhColor(c.value)}
+                aria-label={c.name}
+                aria-pressed={bhColor === c.value}
+                className="size-[30px] rounded-full cursor-pointer"
+                style={{ background: `var(--${c.tone}-tile)`, outline: bhColor === c.value ? '2px solid var(--foreground)' : 'none', outlineOffset: 2 }}
+              />
+            ))}
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
-      {/* Track Screen Time Modal */}
-      {isScreenModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsScreenModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>Log Screen Time (+3 XP)</h3>
-              <button onClick={() => setIsScreenModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 18 }}>×</button>
-            </div>
-            <form onSubmit={handleSaveScreentime}>
-              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                  <div>
-                    <label htmlFor="detox-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Hours Used</label>
-                    <input id="detox-page-field-2"
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      max="24"
-                      required
-                      placeholder="E.g., 1.5"
-                      value={stHours}
-                      onChange={(e) => setStHours(e.target.value)}
-                      className="input"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="detox-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Category</label>
-                    <select id="detox-page-field-3"
-                      value={stCategory}
-                      onChange={(e) => setStCategory(e.target.value)}
-                      className="input"
-                    >
-                      {SCREENTIME_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>{cat}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="detox-page-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Date</label>
-                  <input id="detox-page-field-4"
-                    type="date"
-                    required
-                    value={stDate}
-                    onChange={(e) => setStDate(e.target.value)}
-                    className="input"
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" onClick={() => setIsScreenModalOpen(false)} className="btn btn-secondary">Cancel</button>
-                <button type="submit" className="btn btn-primary">Log Usage</button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isScreenModalOpen}
+        onClose={() => setIsScreenModalOpen(false)}
+        title="Log screen time"
+        maxWidth={440}
+        footer={
+          <>
+            <button type="button" onClick={() => setIsScreenModalOpen(false)} className="btn btn-secondary">Cancel</button>
+            <button type="submit" form="screen-form" className="btn btn-primary">Save</button>
+          </>
+        }
+      >
+        <form id="screen-form" onSubmit={handleSaveScreentime} className="grid grid-cols-2 gap-3.5">
+          <Field label="Hours" htmlFor="screen-hours">
+            <input id="screen-hours" type="number" inputMode="decimal" step="0.1" min="0.1" max="24" required placeholder="1.5" value={stHours} onChange={(e) => setStHours(e.target.value)} className="input" />
+          </Field>
+          <Field label="Date" htmlFor="screen-date">
+            <input id="screen-date" type="date" required value={stDate} onChange={(e) => setStDate(e.target.value)} className="input" />
+          </Field>
+          <div className="col-span-2">
+            <Field label="Spent on" htmlFor="screen-category">
+              <select id="screen-category" value={stCategory} onChange={(e) => setStCategory(e.target.value)} className="input">
+                {SCREENTIME_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              </select>
+            </Field>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -81,15 +81,15 @@ export default function QuickTaskInput({
         </div>
       </div>
 
-      <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground min-h-[26px]">
+      <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground min-h-[26px]">
         {chips.length > 0 ? (
           <>
             {!literal &&
               chips.map(({ icon: Icon, label }) => (
                 <span
                   key={label}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium"
-                  style={{ background: 'var(--color-accent-soft)', color: 'var(--primary)' }}
+                  className="tone-pill"
+                  data-tone="blue"
                 >
                   <Icon size={11} /> {label}
                 </span>

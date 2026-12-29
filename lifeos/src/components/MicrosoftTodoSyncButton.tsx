@@ -43,7 +43,8 @@ export default function MicrosoftTodoSyncButton({ onSync, label = 'Sync Microsof
         <span
           role="status"
           style={{
-            fontSize: 11,
+            fontSize: 13,
+            fontWeight: 500,
             color: result.ok ? 'var(--color-text-secondary)' : 'var(--color-danger)',
             maxWidth: 220,
             overflow: 'hidden',

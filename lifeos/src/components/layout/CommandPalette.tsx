@@ -1,6 +1,5 @@
 // ============================================
-// LifeOS — Executive Command Palette (Ctrl+K)
-// Raycast / Linear inspired design
+// LifeOS — Search, open a page or add something from one box (Ctrl+K)
 // ============================================
 
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
@@ -17,10 +16,10 @@ import {
   FileText,
   Calendar,
   DollarSign,
-  ArrowRight,
   Plus,
   Mic,
   MicOff,
+  X,
 } from 'lucide-react';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useNotionReady } from '../../stores/notionConnectionStore';
@@ -32,9 +31,11 @@ import { useSpeechInput } from '../../hooks/useSpeechInput';
 import { CREATE_REQUEST } from '../../hooks/useCreateRequest';
 import { captureOptions, captureTitle, describeCapture, type Capture } from '../../services/quickCapture';
 import { saveCapture } from '../../services/saveCapture';
-import { navGroups, type NavItem } from './navConfig';
+import { navGroups, type NavItem, type Tone } from './navConfig';
 
 const CAPTURE_ICONS = { task: CheckSquare, event: Calendar, transaction: DollarSign, note: FileText };
+
+const CAPTURE_TONES: Record<Capture['kind'], Tone> = { task: 'blue', event: 'coral', transaction: 'green', note: 'sun' };
 
 const EXAMPLES = ['Call mom tomorrow 5pm', 'Spent 25 on lunch', 'Water plants every day', 'Note: gift ideas'];
 
@@ -45,8 +46,9 @@ interface CommandItem {
   id: string;
   title: string;
   subtitle?: string;
-  category: 'Add' | 'Actions' | 'Navigation' | 'Tasks' | 'Notes' | 'Projects';
+  category: 'Add' | 'Do' | 'Open' | 'Tasks' | 'Notes' | 'Projects';
   icon: NavItem['icon'];
+  tone: Tone;
   action: () => void;
   shortcut?: string;
 }
@@ -119,29 +121,30 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
   // Global actions and navigation items
   const baseCommands = useMemo<CommandItem[]>(() => {
     const pageDetails: Record<string, string> = {
-      '/': 'Executive overview & widgets',
-      '/tasks': `${tasks.filter((t) => t.status !== 'completed').length} pending tasks`,
-      '/habits': `${habits.filter((h) => !h.archived).length} active daily habits`,
-      '/focus': 'Pomodoro timer',
-      '/projects': `${projects.filter((p) => p.status === 'active').length} active projects`,
-      '/notes': `${notes.length} total notes`,
-      '/calendar': 'Events and day planner',
-      '/prayers': 'Times and tracking',
-      '/goals': 'Targets and progress',
-      '/journal': 'Daily entries and mood',
+      '/': 'Today at a glance',
+      '/tasks': `${tasks.filter((t) => t.status !== 'completed').length} open`,
+      '/habits': `${habits.filter((h) => !h.archived).length} habits`,
+      '/focus': 'Set a timer',
+      '/projects': `${projects.filter((p) => p.status === 'active').length} active`,
+      '/notes': `${notes.length} notes`,
+      '/calendar': 'Events and due dates',
+      '/prayers': 'Times, and what you prayed',
+      '/goals': 'What you are working towards',
+      '/journal': 'How your days went',
       '/review': 'Look back and plan the week ahead',
-      '/finance': 'Cashflow and expenses',
-      '/detox': 'Focus and screen hygiene',
-      '/analytics': 'Trends across everything',
-      '/settings': 'Preferences and data management',
+      '/finance': 'Money in and out',
+      '/detox': 'Screen time and habits to avoid',
+      '/analytics': 'Your numbers over time',
+      '/settings': 'Sync, reminders, apps and backups',
     };
     return [
       // Quick Actions
       {
         id: 'action-focus',
-        title: 'Start Deep Focus Session',
-        subtitle: 'Launch 25-minute Pomodoro timer',
-        category: 'Actions',
+        title: 'Start focusing',
+        subtitle: 'Open the timer',
+        category: 'Do',
+        tone: 'violet',
         icon: Timer,
         action: () => {
           navigate('/focus');
@@ -150,9 +153,10 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       },
       {
         id: 'action-new-task',
-        title: 'Create New Task',
-        subtitle: 'Open the full task form',
-        category: 'Actions',
+        title: 'New task',
+        subtitle: 'With a date, category and priority',
+        category: 'Do',
+        tone: 'blue',
         icon: Plus,
         action: () => {
           navigate('/tasks', CREATE_REQUEST);
@@ -161,9 +165,10 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       },
       {
         id: 'action-sync',
-        title: 'Sync Notion & Microsoft To Do',
-        subtitle: (notionReady || microsoftAccessToken) ? 'Pull latest updates now' : 'Configure integration keys',
-        category: 'Actions',
+        title: 'Sync Notion and Microsoft To Do',
+        subtitle: (notionReady || microsoftAccessToken) ? 'Bring in what is new' : 'Not connected yet',
+        category: 'Do',
+        tone: 'sky',
         icon: RefreshCw,
         action: () => {
           if (!notionReady && !microsoftAccessToken) {
@@ -177,9 +182,9 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       },
       {
         id: 'action-theme',
-        title: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,
-        subtitle: 'Toggle interface theme',
-        category: 'Actions',
+        title: theme === 'dark' ? 'Use the light theme' : 'Use the dark theme',
+        category: 'Do',
+        tone: 'sun',
         icon: theme === 'dark' ? Sun : Moon,
         action: () => {
           toggleTheme();
@@ -193,7 +198,8 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
           id: `nav-${item.path}`,
           title: item.label,
           subtitle: pageDetails[item.path],
-          category: 'Navigation',
+          category: 'Open',
+          tone: item.tone,
           icon: item.icon,
           action: () => {
             navigate(item.path);
@@ -216,8 +222,9 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       .map((t) => ({
         id: `task-${t.id}`,
         title: t.title,
-        subtitle: `Task · ${t.priority.toUpperCase()} · ${t.status}`,
+        subtitle: t.status === 'completed' ? 'Done' : `${t.priority[0].toUpperCase()}${t.priority.slice(1)} priority`,
         category: 'Tasks',
+        tone: 'blue',
         icon: CheckSquare,
         action: () => {
           navigate('/tasks');
@@ -231,10 +238,12 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       .map((n) => ({
         id: `note-${n.id}`,
         title: n.title,
-        subtitle: `Note · Updated ${new Date(n.updatedAt).toLocaleDateString()}`,
+        subtitle: `Changed ${new Date(n.updatedAt).toLocaleDateString()}`,
         category: 'Notes',
+        tone: 'sun',
         icon: FileText,
         action: () => {
+          useNoteStore.getState().setActiveNote(n.id);
           navigate('/notes');
           onClose();
         },
@@ -246,8 +255,9 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       .map((p) => ({
         id: `project-${p.id}`,
         title: p.title,
-        subtitle: `Project · ${p.progress}% completed`,
+        subtitle: `${p.progress}% done`,
         category: 'Projects',
+        tone: 'sky',
         icon: FolderKanban,
         action: () => {
           navigate('/projects');
@@ -273,6 +283,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
       title: captureTitle(item),
       subtitle: describeCapture(item),
       category: 'Add',
+      tone: CAPTURE_TONES[item.kind],
       icon: CAPTURE_ICONS[item.kind],
       action: () => void capture(item),
     }));
@@ -330,72 +341,52 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 md:p-20">
-          {/* Backdrop blur */}
+        <div className="fixed inset-0 z-[1200] flex items-start justify-center p-3 pt-[calc(12px+env(safe-area-inset-top,0px))] sm:p-6 md:pt-[12vh]">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-md"
+            className="fixed inset-0"
+            style={{ background: 'var(--color-overlay-backdrop)' }}
             onClick={onClose}
           />
 
-          {/* Modal Content */}
           <motion.div
             initial={{ opacity: 0, scale: 0.98, y: -12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -12 }}
             transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-xl overflow-hidden rounded-2xl border shadow-2xl shadow-black/60"
+            className="relative w-full max-w-[620px] overflow-hidden rounded-[26px]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Search and quick add"
-            style={{
-              background: 'var(--color-bg-secondary)',
-              borderColor: 'var(--color-border)',
-              color: 'var(--color-text-primary)',
-            }}
+            style={{ background: 'var(--card)', boxShadow: 'var(--shadow-pop)' }}
           >
-            {/* Input Bar */}
-            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border/40">
-              <Search size={18} className="text-muted-foreground shrink-0" />
+            <div className="flex items-center gap-3 h-[66px] pl-6 pr-4" style={{ borderBottom: '1px solid var(--line)' }}>
+              <Search size={20} className="text-muted-foreground shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => editQuery(e.target.value)}
-                placeholder={speech.listening ? 'Listening...' : 'Search, or add something new'}
+                placeholder={speech.listening ? 'Listening' : 'Search, or add something new'}
                 aria-label="Search, or add something new"
-                className="w-full bg-transparent text-sm sm:text-base text-foreground placeholder:text-muted-foreground/60 outline-none!"
+                className="flex-1 min-w-0 bg-transparent text-[17px] text-foreground placeholder:text-muted-foreground outline-none!"
               />
               {speech.supported && (
-                <button
-                  type="button"
-                  onClick={speech.toggle}
-                  aria-label={speech.listening ? 'Stop voice input' : 'Add by voice'}
-                  title={speech.listening ? 'Stop' : 'Say it instead'}
-                  className="btn btn-ghost btn-icon shrink-0"
-                  style={{ width: 32, height: 32, color: speech.listening ? 'var(--color-rose)' : undefined }}
-                >
-                  {speech.listening ? <MicOff size={16} className="animate-pulse" /> : <Mic size={16} />}
+                <button type="button" onClick={speech.toggle} aria-label={speech.listening ? 'Stop voice input' : 'Add by voice'} title={speech.listening ? 'Stop' : 'Say it instead'} className="btn btn-ghost btn-icon shrink-0" style={speech.listening ? { color: 'var(--coral-ink)' } : undefined}>
+                  {speech.listening ? <MicOff size={18} className="animate-pulse" /> : <Mic size={18} />}
                 </button>
               )}
-              <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[11px] font-mono rounded bg-foreground/5 text-muted-foreground border border-border/50">
-                ESC
-              </kbd>
+              <button type="button" onClick={onClose} aria-label="Close" className="btn btn-ghost btn-icon shrink-0"><X size={18} /></button>
             </div>
 
-            {(saveError || speech.error) && (
-              <p role="alert" className="px-4 pt-3 text-[12.5px]" style={{ color: 'var(--color-rose)' }}>
-                {saveError || speech.error}
-              </p>
-            )}
+            {(saveError || speech.error) && <p role="alert" className="px-6 pt-4 text-[13.5px]" style={{ color: 'var(--coral-ink)' }}>{saveError || speech.error}</p>}
 
             {!query.trim() && (
-              <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3">
-                <span className="text-[11.5px] text-muted-foreground mr-0.5">Try</span>
+              <div className="flex flex-wrap gap-2 px-6 pt-4">
                 {EXAMPLES.map((example) => (
                   <button
                     key={example}
@@ -404,7 +395,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
                       editQuery(example);
                       inputRef.current?.focus();
                     }}
-                    className="px-2.5 py-1 rounded-full text-[11.5px] text-foreground/80 border border-border/60 hover:bg-foreground/5 cursor-pointer transition-colors"
+                    className="btn btn-secondary btn-sm"
                   >
                     {example}
                   </button>
@@ -412,81 +403,38 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
               </div>
             )}
 
-            {/* Results List */}
-            <div ref={listRef} className="max-h-[380px] overflow-y-auto p-2 space-y-3">
+            <div ref={listRef} className="max-h-[min(440px,58dvh)] overflow-y-auto p-3 flex flex-col gap-3">
               {filteredCommands.length === 0 ? (
-                <div className="py-12 text-center text-sm text-muted-foreground">
-                  No matching commands or items found for "{query}"
-                </div>
+                <p className="py-12 text-center text-[14px] text-muted-foreground">Nothing found for "{query}".</p>
               ) : (
                 Object.entries(groupedCommands).map(([category, items]) => (
-                  <div key={category} className="space-y-1">
-                    <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                      {category}
-                    </div>
+                  <div key={category}>
+                    <p className="px-3 py-1.5 text-[13px] text-muted-foreground">{category}</p>
                     {items.map((cmd) => {
                       const itemIndex = filteredCommands.findIndex((c) => c.id === cmd.id);
-                      const isSelected = itemIndex === selectedIndex;
                       const Icon = cmd.icon;
-
                       return (
                         <div
                           key={cmd.id}
                           data-index={itemIndex}
+                          data-tone={cmd.tone}
                           onClick={() => cmd.action()}
                           onMouseEnter={() => setSelectedIndex(itemIndex)}
-                          className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-sm transition-colors ${
-                            isSelected
-                              ? 'bg-[var(--color-accent-soft)] text-foreground border border-border'
-                              : 'text-foreground/90 hover:bg-foreground/5 border border-transparent'
-                          }`}
+                          className="flex items-center gap-3 px-3 py-2 rounded-[16px] cursor-pointer"
+                          style={itemIndex === selectedIndex ? { background: 'var(--sunken)' } : undefined}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`p-1.5 rounded-lg shrink-0 ${
-                                isSelected ? 'bg-primary text-primary-foreground' : 'bg-foreground/5 text-muted-foreground'
-                              }`}
-                            >
-                              <Icon size={16} />
-                            </div>
-                            <div className="truncate">
-                              <div className="font-medium text-[13.5px] truncate">{cmd.title}</div>
-                              {cmd.subtitle && (
-                                <div className="text-[11.5px] text-muted-foreground truncate">{cmd.subtitle}</div>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            {cmd.shortcut && (
-                              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-foreground/10 text-muted-foreground border border-border/50">
-                                {cmd.shortcut}
-                              </kbd>
-                            )}
-                            {isSelected && <ArrowRight size={13} className="text-muted-foreground" />}
-                          </div>
+                          <span className="tone-icon"><Icon size={18} /></span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-[14.5px] font-medium text-foreground truncate">{cmd.title}</span>
+                            {cmd.subtitle && <span className="block text-[13px] text-muted-foreground truncate">{cmd.subtitle}</span>}
+                          </span>
+                          {cmd.shortcut && <kbd className="max-sm:hidden flex items-center justify-center size-7 rounded-[9px] text-[13px] font-sans text-muted-foreground" style={{ background: 'var(--track)' }} title={`Press ${cmd.shortcut} on any page`}>{cmd.shortcut}</kbd>}
                         </div>
                       );
                     })}
                   </div>
                 ))
               )}
-            </div>
-
-            {/* Footer Toolbar */}
-            <div className="flex items-center justify-between px-4 py-2 text-[11px] text-muted-foreground border-t border-border/40 bg-foreground/[0.02]">
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1">
-                  <kbd className="font-mono text-[10px] bg-foreground/5 px-1 py-0.5 rounded border border-border/40">↑</kbd>
-                  <kbd className="font-mono text-[10px] bg-foreground/5 px-1 py-0.5 rounded border border-border/40">↓</kbd>
-                  <span>navigate</span>
-                </span>
-                <span className="flex items-center gap-1">
-                  <kbd className="font-mono text-[10px] bg-foreground/5 px-1 py-0.5 rounded border border-border/40">↵</kbd>
-                  <span>select</span>
-                </span>
-              </div>
-              <span>LifeOS Command Center</span>
             </div>
           </motion.div>
         </div>

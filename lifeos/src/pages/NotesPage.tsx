@@ -3,12 +3,14 @@ import { useNoteStore } from '../stores/noteStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNotionReady } from '../stores/notionConnectionStore';
 import { createNotionPage } from '../services/notionService';
-import type { Note } from '../types';
 import { deleteWithUndo } from '../services/deleteWithUndo';
-import { Plus, Search, Pin, Archive, Trash2, Tag, BookOpen, Clock, ChevronLeft, FileText, Check } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Plus, Search, Pin, Archive, Trash2, Tag, ChevronLeft, Check } from 'lucide-react';
 import { format } from 'date-fns';
 import { useIsMobile } from '../hooks/useMediaQuery';
+import PageBanner from '../components/scene/PageBanner';
+import Field from '../components/ui/Field';
+import Modal from '../components/ui/Modal';
+import { toneFor } from '../utils/tones';
 
 export default function NotesPage() {
   const notes = useNoteStore((s) => s.notes);
@@ -141,378 +143,156 @@ export default function NotesPage() {
   const showList = !isMobile || !activeNote;
   const showEditor = !isMobile || !!activeNote;
 
+  const count = notes.filter((n) => !n.archived).length;
+
   return (
-    <div
-      className="animate-fade-in"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '300px 1fr',
-        gap: 20,
-        height: isMobile
-          ? 'calc(100dvh - var(--spacing-topnav) - var(--spacing-bottomnav) - env(safe-area-inset-bottom, 0px) - 32px)'
-          : 'calc(100dvh - 130px)',
-      }}
-    >
-      
-      {/* Left Panel: Note List */}
-      {showList && <div className="tendly-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 0 }}>
-        
-        {/* Search & Actions Header */}
-        <div style={{ padding: '16px', borderBottom: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="font-display" style={{ fontSize: 17, fontWeight: 600 }}>Notes</h2>
-            <button onClick={handleCreateNote} className="btn btn-primary btn-sm" style={{ padding: '6px 10px' }}>
-              <Plus size={14} /> New
-            </button>
-          </div>
-
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--color-text-muted)' }} />
-            <input
-              type="text"
-              aria-label="Search notes"
-              placeholder="Search notes…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="input"
-              style={{ paddingLeft: 30, paddingRight: 10, fontSize: 13, padding: '6px 12px 6px 30px' }}
-            />
-          </div>
-
-          {/* Archive toggle */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
-            <button
-              onClick={() => setShowArchived(!showArchived)}
-              className="btn btn-ghost btn-sm"
-              style={{ padding: '4px 6px', fontSize: 11, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}
-            >
-              <Archive size={12} /> {showArchived ? 'Back to notes' : 'Archived notes'}
-            </button>
-            {selectedTag && (
-              <button
-                onClick={() => setSelectedTag(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--color-accent)', cursor: 'pointer', fontWeight: 600 }}
-              >
-                Show all tags
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Tag filters bar */}
-        {allTags.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 16px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-bg-secondary)' }}>
-            {allTags.map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                className="badge"
-                style={{
-                  background: selectedTag === tag ? 'var(--color-accent)' : 'rgba(255,255,255,0.03)',
-                  color: selectedTag === tag ? 'white' : 'var(--color-text-muted)',
-                  border: '1px solid var(--color-border)',
-                  cursor: 'pointer',
-                  padding: isMobile ? '8px 12px' : '3px 9px',
-                  fontSize: 12,
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Scrollable list */}
-        <div style={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-          {filteredNotes.length === 0 ? (
-            <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--color-text-muted)', flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <FileText size={32} style={{ opacity: 0.3, margin: '0 auto 8px' }} />
-              <p style={{ fontSize: 12 }}>{search || selectedTag ? 'No notes match.' : showArchived ? 'Nothing is archived.' : 'No notes yet.'}</p>
-            </div>
-          ) : (
-            filteredNotes.map((note) => (
-              <motion.div
-                layout
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                key={note.id}
-                onClick={() => setActiveNote(note.id)}
-                style={{
-                  padding: '14px 16px',
-                  borderBottom: '1px solid var(--color-border)',
-                  background: activeNoteId === note.id ? 'var(--color-bg-tertiary)' : 'transparent',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                  transition: 'background 0.15s'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                  <h4 style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: 'var(--color-text-primary)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    flex: 1
-                  }}>
-                    {note.title || 'Untitled Note'}
-                  </h4>
-                  {note.pinned && (
-                    <Pin size={12} fill="var(--color-accent)" style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
-                  )}
-                </div>
-
-                <p style={{
-                  fontSize: 12,
-                  color: 'var(--color-text-muted)',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                  lineHeight: 1.4
-                }}>
-                  {note.content || 'Empty note...'}
-                </p>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', maxWidth: '70%' }}>
-                    {note.tags.slice(0, 2).map((t) => (
-                      <span key={t} style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
-                        #{t}
-                      </span>
-                    ))}
-                  </div>
-                  <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
-                    <Clock size={10} />
-                    {format(new Date(note.updatedAt), 'd MMM')}
-                  </span>
-                </div>
-              </motion.div>
-            ))
-          )}
-        </div>
-      </div>}
-
-      {/* Right Panel: Editor Area */}
-      {showEditor && <div className="tendly-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 0 }}>
-        {activeNote ? (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: isMobile ? '12px 16px' : '24px', gap: isMobile ? 10 : 16 }}>
-            {isMobile && (
-              <button type="button" onClick={() => { handleUpdate(); setActiveNote(null); }} className="btn btn-ghost self-start -ml-2">
-                <ChevronLeft size={18} /> All notes
-              </button>
-            )}
-            {/* Editor Toolbar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: 16 }}>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  onClick={() => {
-                    togglePin(activeNote.id);
-                  }}
-                  className="btn btn-secondary btn-sm"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, color: activeNote.pinned ? 'var(--color-accent)' : 'inherit' }}
-                >
-                  <Pin size={13} fill={activeNote.pinned ? 'currentColor' : 'transparent'} />
-                  {activeNote.pinned ? 'Pinned' : 'Pin'}
-                </button>
-                <button
-                  onClick={() => {
-                    toggleArchive(activeNote.id);
-                    setActiveNote(null);
-                  }}
-                  className="btn btn-secondary btn-sm"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Archive size={13} />
-                  {activeNote.archived ? 'Restore' : 'Archive'}
-                </button>
-                {notionReady && (
-                  <button
-                    onClick={() => {
-                      setNotionParentId(defaultNotionDatabaseId || '');
-                      setNotionParentType(defaultNotionParentType || 'database');
-                      setIsNotionModalOpen(true);
-                    }}
-                    className="btn btn-secondary btn-sm"
-                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                    title="Export Note to Notion"
-                  >
-                    <div style={{ width: 12, height: 12, fontWeight: 'bold', fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--color-border-light)', borderRadius: 2 }}>N</div>
-                    Export
-                  </button>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  onClick={handleUpdate}
-                  className="btn btn-primary btn-sm"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Check size={14} /> Save
-                </button>
-                <button
-                  aria-label="Delete note"
-                  onClick={() => void deleteWithUndo({ collection: 'notes', item: activeNote, name: activeNote.title, remove: deleteNote, reload: useNoteStore.getState().loadNotes })}
-                  className="btn btn-secondary btn-sm"
-                  style={{ color: 'var(--color-rose)' }}
-                  title="Delete note"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-
-            {/* Note Title Input */}
-            <input
-              type="text"
-              aria-label="Title"
-              placeholder="Title"
-              value={editTitle}
-              onChange={(e) => {
-                setEditTitle(e.target.value);
-              }}
-              onBlur={handleUpdate}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                fontSize: 22,
-                fontWeight: 800,
-                color: 'var(--color-text-primary)',
-                fontFamily: 'var(--font-sans)'
-              }}
-            />
-
-            {/* Note Tags Input */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-bg-secondary)', padding: '6px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-              <Tag size={13} style={{ color: 'var(--color-text-muted)' }} />
-              <input
-                type="text"
-                aria-label="Tags"
-                placeholder="Tags, separated by commas"
-                value={editTags}
-                onChange={(e) => {
-                  setEditTags(e.target.value);
-                }}
-                onBlur={handleUpdate}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  fontSize: 12,
-                  color: 'var(--color-text-primary)',
-                  flex: 1,
-                  fontFamily: 'var(--font-sans)'
-                }}
-              />
-            </div>
-
-            {/* Editor Body Content */}
-            <textarea
-              aria-label="Note"
-              placeholder="Write here…"
-              value={editContent}
-              onChange={(e) => {
-                setEditContent(e.target.value);
-              }}
-              onBlur={handleUpdate}
-              style={{
-                flexGrow: 1,
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                resize: 'none',
-                color: 'var(--color-text-primary)',
-                fontSize: 14,
-                lineHeight: 1.6,
-                fontFamily: 'var(--font-sans)'
-              }}
-            />
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--color-text-muted)', padding: 40, textAlign: 'center' }}>
-            <BookOpen size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
-            <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 6 }}>No note open</h3>
-            <p style={{ fontSize: 13, maxWidth: 320, margin: '0 auto 16px', lineHeight: 1.4 }}>
-              Pick one from the list, or write a new one.
-            </p>
-            <button onClick={handleCreateNote} className="btn btn-primary" style={{ gap: 6 }}>
-              <Plus size={16} /> New note
-            </button>
-          </div>
-        )}
-      </div>}
-
-      {/* Notion Export Modal */}
-      {isNotionModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsNotionModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 16, height: 16, fontWeight: 'bold', fontSize: 13, background: 'var(--color-text-primary)', color: 'var(--color-bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3 }}>N</div>
-                Save to Notion
-              </h3>
-              <button aria-label="Close" onClick={() => setIsNotionModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 18 }}>×</button>
-            </div>
-            <form onSubmit={handleExportToNotion}>
-              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                
-                <div>
-                  <label htmlFor="notes-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>Save it in</label>
-                  <select id="notes-page-field-1"
-                    value={notionParentType}
-                    onChange={(e) => setNotionParentType(e.target.value as any)}
-                    className="input"
-                  >
-                    <option value="database">Database</option>
-                    <option value="page">Parent Page</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="notes-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                    Notion {notionParentType === 'page' ? 'Page ID' : 'Database ID'}
-                  </label>
-                  <input id="notes-page-field-2"
-                    type="text"
-                    required
-                    placeholder={notionParentType === 'page' ? 'Enter Parent Page ID...' : 'Enter Database ID...'}
-                    value={notionParentId}
-                    onChange={(e) => setNotionParentId(e.target.value)}
-                    className="input"
-                  />
-                </div>
-
-                {notionExportStatus && (
-                  <div style={{
-                    background: notionExportStatus.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                    border: notionExportStatus.type === 'success' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
-                    borderRadius: 'var(--radius-md)',
-                    padding: '8px 12px',
-                    fontSize: 12,
-                    color: notionExportStatus.type === 'success' ? 'var(--color-success)' : 'var(--color-danger)',
-                  }}>
-                    {notionExportStatus.message}
-                  </div>
-                )}
-
-              </div>
-              <div className="modal-footer">
-                <button type="button" onClick={() => setIsNotionModalOpen(false)} className="btn btn-secondary" disabled={exportingNotion}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={exportingNotion}>
-                  {exportingNotion ? 'Exporting...' : 'Export'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      {showList && (
+        <PageBanner title="Notes" subtitle={count ? `${count} ${count === 1 ? 'note' : 'notes'}` : 'Write down what you want to keep.'}>
+          <button type="button" onClick={handleCreateNote} className="btn btn-primary"><Plus size={16} /> New note</button>
+        </PageBanner>
       )}
 
+      <div className="grid gap-5 md:grid-cols-[320px_minmax(0,1fr)] md:h-[max(540px,calc(100dvh-280px))]">
+        {showList && (
+          <section className="tendly-card p-3 flex flex-col gap-2.5 min-w-0 min-h-0" aria-label="All notes">
+            <div className="relative">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <input type="text" aria-label="Search notes" placeholder="Search notes" value={search} onChange={(e) => setSearch(e.target.value)} className="input" style={{ paddingLeft: 38 }} />
+            </div>
+
+            {allTags.length > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto shrink-0 pb-1" role="group" aria-label="Tags">
+                {allTags.map((tag) => (
+                  <button key={tag} type="button" aria-pressed={selectedTag === tag} onClick={() => setSelectedTag(selectedTag === tag ? null : tag)} className={`btn btn-sm shrink-0 ${selectedTag === tag ? 'btn-primary' : 'btn-secondary'}`}>{tag}</button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1">
+              {filteredNotes.length === 0 ? (
+                <p className="m-auto py-10 text-[14px] text-muted-foreground">{search || selectedTag ? 'No notes match.' : showArchived ? 'Nothing is archived.' : 'No notes yet.'}</p>
+              ) : (
+                filteredNotes.map((note) => (
+                  <button
+                    key={note.id}
+                    type="button"
+                    aria-current={activeNoteId === note.id || undefined}
+                    onClick={() => setActiveNote(note.id)}
+                    data-tone={note.tags[0] ? toneFor(note.tags[0]) : 'slate'}
+                    className="note-row"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="flex-1 min-w-0 truncate text-[14px] font-semibold text-foreground">{note.title || 'Untitled'}</span>
+                      {note.pinned && <Pin size={13} fill="currentColor" className="shrink-0" style={{ color: 'var(--sun)' }} aria-label="Pinned" />}
+                    </span>
+                    <span className="line-clamp-2 text-[13px] leading-snug" style={{ color: 'var(--ink-2)' }}>{note.content || 'Empty'}</span>
+                    <span className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+                      <span>{format(new Date(note.updatedAt), 'd MMM')}</span>
+                      {note.tags.slice(0, 2).map((t) => <span key={t} className="tone-pill truncate" data-tone={toneFor(t)}>{t}</span>)}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+            <button type="button" onClick={() => setShowArchived(!showArchived)} className="btn btn-ghost btn-sm self-start"><Archive size={14} /> {showArchived ? 'Back to notes' : 'Archived notes'}</button>
+          </section>
+        )}
+
+        {showEditor && (
+          <section className="tendly-card p-4 md:p-6 flex flex-col gap-4 min-w-0 min-h-0" aria-label="Note">
+            {activeNote ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isMobile && <button type="button" onClick={() => { handleUpdate(); setActiveNote(null); }} className="btn btn-ghost btn-sm -ml-2"><ChevronLeft size={18} /> All notes</button>}
+                  <button type="button" aria-pressed={activeNote.pinned} onClick={() => togglePin(activeNote.id)} className="btn btn-secondary btn-sm"><Pin size={14} fill={activeNote.pinned ? 'currentColor' : 'transparent'} /> {activeNote.pinned ? 'Pinned' : 'Pin'}</button>
+                  <button type="button" onClick={() => { toggleArchive(activeNote.id); setActiveNote(null); }} className="btn btn-secondary btn-sm"><Archive size={14} /> {activeNote.archived ? 'Restore' : 'Archive'}</button>
+                  {notionReady && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotionParentId(defaultNotionDatabaseId || '');
+                        setNotionParentType(defaultNotionParentType || 'database');
+                        setIsNotionModalOpen(true);
+                      }}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Save to Notion
+                    </button>
+                  )}
+                  <span className="flex gap-2 ml-auto">
+                    <button
+                      type="button"
+                      aria-label="Delete note"
+                      title="Delete note"
+                      onClick={() => void deleteWithUndo({ collection: 'notes', item: activeNote, name: activeNote.title, remove: deleteNote, reload: useNoteStore.getState().loadNotes })}
+                      className="btn btn-ghost btn-icon"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                    <button type="button" onClick={handleUpdate} className="btn btn-primary btn-sm"><Check size={14} /> Save</button>
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  aria-label="Title"
+                  placeholder="Title"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  onBlur={handleUpdate}
+                  className="font-serif-display w-full bg-transparent border-0 outline-none text-[34px]! leading-tight text-foreground placeholder:text-muted-foreground"
+                />
+                <label className="flex items-center gap-2.5 text-muted-foreground">
+                  <Tag size={15} className="shrink-0" />
+                  <input type="text" aria-label="Tags" placeholder="Tags, separated by commas" value={editTags} onChange={(e) => setEditTags(e.target.value)} onBlur={handleUpdate} className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[14px] text-foreground placeholder:text-muted-foreground" />
+                </label>
+                <textarea
+                  aria-label="Note"
+                  placeholder="Write here"
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  onBlur={handleUpdate}
+                  className="flex-1 min-h-[46dvh] md:min-h-0 w-full resize-none bg-transparent border-0 outline-none text-[16px] leading-[1.7] text-foreground placeholder:text-muted-foreground"
+                />
+              </>
+            ) : (
+              <div className="m-auto py-10 text-center">
+                <p className="card-title">No note open</p>
+                <p className="card-sub">Pick one from the list, or write a new one.</p>
+                <button type="button" onClick={handleCreateNote} className="btn btn-secondary mt-4"><Plus size={16} /> New note</button>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <Modal
+        isOpen={isNotionModalOpen}
+        onClose={() => setIsNotionModalOpen(false)}
+        title="Save to Notion"
+        maxWidth={440}
+        footer={
+          <>
+            <button type="button" onClick={() => setIsNotionModalOpen(false)} className="btn btn-secondary" disabled={exportingNotion}>Cancel</button>
+            <button type="submit" form="notion-form" className="btn btn-primary" disabled={exportingNotion}>{exportingNotion ? 'Saving' : 'Save'}</button>
+          </>
+        }
+      >
+        <form id="notion-form" onSubmit={handleExportToNotion} className="flex flex-col gap-4">
+          <Field label="Save it in" htmlFor="notion-parent-type">
+            <select id="notion-parent-type" value={notionParentType} onChange={(e) => setNotionParentType(e.target.value as 'database' | 'page')} className="input">
+              <option value="database">A database</option>
+              <option value="page">A page</option>
+            </select>
+          </Field>
+          <Field label={notionParentType === 'page' ? 'Page ID' : 'Database ID'} htmlFor="notion-parent-id">
+            <input id="notion-parent-id" type="text" required value={notionParentId} onChange={(e) => setNotionParentId(e.target.value)} className="input" />
+          </Field>
+          {notionExportStatus && (
+            <p role={notionExportStatus.type === 'error' ? 'alert' : 'status'} className="text-[13.5px]" style={{ color: notionExportStatus.type === 'success' ? 'var(--green-ink)' : 'var(--coral-ink)' }}>{notionExportStatus.message}</p>
+          )}
+        </form>
+      </Modal>
     </div>
   );
 }

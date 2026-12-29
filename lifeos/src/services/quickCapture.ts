@@ -444,7 +444,7 @@ function dayLabel(date: string, now: Date): string {
 
 export const captureTitle = (capture: Capture): string =>
   capture.kind === 'transaction'
-    ? `$${capture.amount.toFixed(2)}${capture.description ? ` · ${capture.description}` : ''}`
+    ? `$${capture.amount.toFixed(2)}${capture.description ? `, ${capture.description}` : ''}`
     : capture.title;
 
 /** Everything that will be saved besides the title, in one line. */
@@ -459,11 +459,11 @@ export function describeCapture(capture: Capture, now: Date = new Date()): strin
         capture.category,
       ]
         .filter(Boolean)
-        .join(' · ');
+        .join(', ');
     case 'event':
-      return `Event · ${dayLabel(capture.date, now)} · ${capture.startTime}${capture.endTime ? `–${capture.endTime}` : ''}`;
+      return `Event, ${dayLabel(capture.date, now)}, ${capture.startTime}${capture.endTime ? `–${capture.endTime}` : ''}`;
     case 'transaction':
-      return `${capture.type === 'income' ? 'Income' : 'Expense'} · ${capture.category} · ${dayLabel(capture.date, now)}`;
+      return `${capture.type === 'income' ? 'Income' : 'Expense'}, ${capture.category}, ${dayLabel(capture.date, now)}`;
     case 'note':
       return 'Note';
   }

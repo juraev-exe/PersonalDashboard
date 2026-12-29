@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { addDays, addWeeks, format, parseISO, startOfWeek } from 'date-fns';
 import { Plus, Check, ChevronLeft, ChevronRight, Activity, GlassWater, BookOpen, Moon, Terminal, Shield, Trophy } from 'lucide-react';
-import { Dumbbell, Bed, Brain, Utensils, AppleWhole, Carrot, Bicycle, Guitar, Leaf, Pen, Droplet } from '../components/icons/packIcons';
+import { Dumbbell, Bed, Brain, Utensils, Apple as AppleWhole, Carrot, Bike as Bicycle, Guitar, Leaf, Pen, Droplet } from 'lucide-react';
 import { useHabitStore } from '../stores/habitStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNotionReady } from '../stores/notionConnectionStore';
@@ -12,13 +12,15 @@ import { AUTO_SOURCES, describeRule } from '../services/habitAutomation';
 import { PomodoroCategory, type Habit, type HabitAutoSource } from '../types';
 import NotionSyncButton from '../components/NotionSyncButton';
 import Modal from '../components/ui/Modal';
+import PageBanner from '../components/scene/PageBanner';
+import { toneFor } from '../utils/tones';
 
 const ICONS = {
   Activity, GlassWater, BookOpen, Moon, Terminal, Shield, Trophy, Dumbbell, Bed, Brain,
   Utensils, AppleWhole, Carrot, Bicycle, Guitar, Leaf, Pen, Droplet,
 };
 /** Only the dashboard's older data still reads a color, so new habits all get the same one. */
-const DEFAULT_COLOR = '#486640';
+const DEFAULT_COLOR = '#6B4EF0';
 
 const dateKey = (d: Date) => format(d, 'yyyy-MM-dd');
 const listNames = (names: string[]) =>
@@ -29,7 +31,7 @@ function HabitIcon({ icon }: { icon: string }) {
     return <img src={`/images/icons/${icon}`} alt="" className="size-5 object-contain shrink-0" />;
   }
   const Icon = ICONS[icon as keyof typeof ICONS] ?? Activity;
-  return <Icon size={18} className="shrink-0 text-muted-foreground" />;
+  return <Icon size={18} className="shrink-0" />;
 }
 
 export default function HabitsPage() {
@@ -84,45 +86,39 @@ export default function HabitsPage() {
       rule && `ticks itself: ${describeRule(rule)}`,
     ]
       .filter(Boolean)
-      .join(' · ');
+      .join(', ');
   };
 
   return (
-    <div className="animate-fade-in flex flex-col gap-5 max-w-[920px]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-[28px] font-semibold tracking-tight text-foreground">Habits</h1>
-          <p className="text-[14px] text-muted-foreground mt-1">{summary}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {notionReady && notionHabits && <NotionSyncButton onSync={syncFromNotion} />}
-          <button type="button" onClick={() => setEditing('new')} className="btn btn-primary">
-            <Plus size={16} /> New habit
-          </button>
-        </div>
-      </div>
+    <div className="animate-fade-in flex flex-col gap-5">
+      <PageBanner title="Habits" subtitle={summary}>
+        {notionReady && notionHabits && <NotionSyncButton onSync={syncFromNotion} />}
+        <button type="button" onClick={() => setEditing('new')} className="btn btn-primary">
+          <Plus size={16} /> New habit
+        </button>
+      </PageBanner>
 
       {active.length === 0 ? (
         <div className="tendly-card p-8 text-center">
-          <p className="text-[15px] font-medium text-foreground">No habits yet</p>
-          <p className="text-[13px] text-muted-foreground mt-1">Start with one small thing you want to do every day.</p>
+          <p className="card-title">No habits yet</p>
+          <p className="card-sub">Start with one small thing you want to do every day.</p>
           <button type="button" onClick={() => setEditing('new')} className="btn btn-secondary mt-4">Add a habit</button>
         </div>
       ) : (
         <section className="tendly-card overflow-hidden" aria-label="Habits by day">
-          <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-border">
+          <div className="flex items-center gap-2 px-4 sm:px-5 pt-4 pb-2">
             <div className="flex-1 min-w-0 flex items-center gap-1 -ml-2">
               <button type="button" className="btn btn-ghost btn-icon" aria-label="Previous week" onClick={() => setWeeksBack(weeksBack + 1)}>
                 <ChevronLeft size={16} />
               </button>
-              <span className="text-[13px] font-medium text-foreground tabular-nums" aria-live="polite">{weekLabel}</span>
+              <span className="card-title tabular-nums" aria-live="polite">{weekLabel}</span>
               <button type="button" className="btn btn-ghost btn-icon" aria-label="Next week" disabled={weeksBack === 0} onClick={() => setWeeksBack(weeksBack - 1)}>
                 <ChevronRight size={16} />
               </button>
             </div>
-            <div className="hidden sm:grid grid-cols-7 gap-1.5 w-[300px] shrink-0" aria-hidden="true">
+            <div className="hidden sm:grid grid-cols-7 gap-1.5 w-[300px] lg:w-[48%] shrink-0" aria-hidden="true">
               {week.map((d) => (
-                <div key={dateKey(d)} className={`text-center text-[11px] leading-tight tabular-nums ${dateKey(d) === today ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                <div key={dateKey(d)} className={`text-center text-[12px] leading-tight tabular-nums ${dateKey(d) === today ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                   {format(d, 'EEE')}
                   <br />
                   {format(d, 'd')}
@@ -131,22 +127,22 @@ export default function HabitsPage() {
             </div>
           </div>
 
-          <ul>
+          <ul className="pb-3">
             {active.map((habit) => (
-              <li key={habit.id} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 px-4 sm:px-5 py-2.5 border-t border-border first:border-t-0">
+              <li key={habit.id} data-tone={toneFor(habit.name)} className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5">
                 <button
                   type="button"
                   onClick={() => setEditing(habit)}
                   aria-label={`Edit ${habit.name}`}
                   className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left cursor-pointer"
                 >
-                  <HabitIcon icon={habit.icon} />
+                  <span className="tone-icon"><HabitIcon icon={habit.icon} /></span>
                   <span className="min-w-0">
                     <span className="block text-[15px] font-medium text-foreground truncate">{habit.name}</span>
-                    <span className="block text-[12px] text-muted-foreground">{describe(habit)}</span>
+                    <span className="block text-[12.5px] text-muted-foreground">{describe(habit)}</span>
                   </span>
                 </button>
-                <div className="grid grid-cols-7 gap-1.5 sm:w-[300px] shrink-0">
+                <div className="grid grid-cols-7 gap-1.5 sm:w-[300px] lg:w-[48%] shrink-0">
                   {week.map((d) => {
                     const key = dateKey(d);
                     const isDone = done.has(`${habit.id}|${key}`);
@@ -313,7 +309,7 @@ function HabitForm({
               aria-pressed={icon === key}
               aria-label={key.replace(/([a-z])([A-Z])/g, '$1 $2')}
               onClick={() => setIcon(key)}
-              className={`h-11 rounded-lg border flex items-center justify-center cursor-pointer ${icon === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}
+              className={`h-11 rounded-xl flex items-center justify-center cursor-pointer ${icon === key ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}
             >
               <Icon size={18} />
             </button>

@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import WeeklyReviewPage from './WeeklyReviewPage';
 import { useNoteStore } from '../stores/noteStore';
 import { useTaskStore } from '../stores/taskStore';
@@ -21,7 +22,7 @@ beforeEach(() => {
 
 it('saves reflections into one note, however many boxes are filled', async () => {
   const user = userEvent.setup();
-  render(<WeeklyReviewPage />);
+  render(<WeeklyReviewPage />, { wrapper: MemoryRouter });
   await user.click(box('What went well'));
   await user.paste('Shipped');
   await user.click(box('Focus for next week'));
@@ -38,7 +39,7 @@ it('saves reflections into one note, however many boxes are filled', async () =>
 
 it('saves when the page closes with a box still focused', async () => {
   const user = userEvent.setup();
-  const { unmount } = render(<WeeklyReviewPage />);
+  const { unmount } = render(<WeeklyReviewPage />, { wrapper: MemoryRouter });
   await user.type(box('What went well'), 'Shipped');
   unmount();
   await waitFor(() => expect(useNoteStore.getState().notes).toHaveLength(1));
@@ -51,7 +52,7 @@ it('writes nothing for an untouched review, and keeps text when saving fails', a
   const original = useNoteStore.getState().addNote;
   useNoteStore.setState({ addNote });
   try {
-    render(<WeeklyReviewPage />);
+    render(<WeeklyReviewPage />, { wrapper: MemoryRouter });
     await user.click(box('What went well'));
     await user.tab();
     expect(addNote).not.toHaveBeenCalled();
@@ -70,7 +71,7 @@ it('shows what was planned the week before', () => {
   useNoteStore.setState({
     notes: [{ id: 'n', title: '', content: '## Focus for next week\nSleep by 11', tags: reviewTags(start), pinned: false, archived: false, createdAt: '', updatedAt: '' }],
   });
-  render(<WeeklyReviewPage />);
+  render(<WeeklyReviewPage />, { wrapper: MemoryRouter });
   expect(within(screen.getByRole('region', { name: 'Planned focus' })).getByText('Sleep by 11')).toBeInTheDocument();
 });
 
@@ -83,7 +84,7 @@ it('moves an unfinished task and can undo it', async () => {
       category: TaskCategory.STUDY, recurring: false, createdAt: '', dueDate: old,
     }],
   });
-  render(<WeeklyReviewPage />);
+  render(<WeeklyReviewPage />, { wrapper: MemoryRouter });
   const due = () => useTaskStore.getState().tasks[0].dueDate;
 
   await user.click(screen.getByRole('button', { name: 'Move Essay to today' }));

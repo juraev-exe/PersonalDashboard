@@ -24,8 +24,8 @@ export default defineConfig(({ mode }) => ({
         description: 'Personal productivity dashboard for tasks, habits, prayers, projects, and analytics.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#F6F4EE',
-        theme_color: '#F6F4EE',
+        background_color: '#F2F4FA',
+        theme_color: '#F2F4FA',
         icons: [
           { src: '/icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/pwa/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -51,7 +51,6 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      'lucide-react': fileURLToPath(new URL('./src/components/icons/packIcons.tsx', import.meta.url)),
     },
   },
   test: {

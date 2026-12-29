@@ -3,6 +3,8 @@ import { Trash2, type LucideProps } from 'lucide-react';
 import { useDayStore } from '../../stores/dayStore';
 import { useToastStore } from '../../stores/toastStore';
 import type { DayEntry } from '../../types';
+import type { Tone } from '../layout/navConfig';
+import CardHead from '../ui/CardHead';
 
 /** Removes an entry and offers to bring it back. */
 export function removeWithUndo(entry: DayEntry, name = entry.title) {
@@ -27,7 +29,7 @@ export function ProgressBar({ value, goal, label }: { value: number; goal: numbe
 /** The frame shared by the trackers: icon, amount so far, progress, then the ways to log. */
 export default function DayCard({
   title,
-  icon: Icon,
+  icon,
   tone,
   value,
   goal,
@@ -38,7 +40,7 @@ export default function DayCard({
 }: {
   title: string;
   icon: ComponentType<LucideProps>;
-  tone: 'sky' | 'sand' | 'mint' | 'blush';
+  tone: Tone;
   value: number;
   goal: number;
   format: (amount: number) => string;
@@ -47,28 +49,15 @@ export default function DayCard({
   children?: ReactNode;
 }) {
   return (
-    <section className="tendly-card p-5 sm:p-6 flex flex-col gap-4 min-w-0" aria-label={title}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span
-            className="size-10 rounded-full flex items-center justify-center shrink-0"
-            style={{ background: `var(--color-pastel-${tone})`, color: `var(--color-pastel-${tone}-ink)` }}
-          >
-            <Icon size={18} />
-          </span>
-          <h2 className="font-display text-[15px] font-semibold text-foreground">{title}</h2>
-        </div>
-        {action}
-      </div>
+    <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" data-tone={tone} aria-label={title}>
+      <CardHead icon={icon} title={title}>{action}</CardHead>
       <div>
-        <div className="flex flex-wrap items-baseline gap-x-1.5 mb-2.5">
-          <span className="font-display text-[26px] font-semibold tracking-tight leading-none text-foreground tabular-nums">
-            {format(value)}
-          </span>
-          <span className="text-[13px] text-muted-foreground tabular-nums">of {format(goal)}</span>
+        <div className="flex flex-wrap items-baseline gap-x-2 mb-3">
+          <span className="figure text-[38px] text-foreground">{format(value)}</span>
+          <span className="text-[13.5px] text-muted-foreground tabular-nums">of {format(goal)}</span>
         </div>
         <ProgressBar value={value} goal={goal} label={title} />
-        <p className="text-[12px] text-muted-foreground mt-2 tabular-nums">{note}</p>
+        <p className="text-[13px] text-muted-foreground mt-2.5 tabular-nums">{note}</p>
       </div>
       {children}
     </section>
@@ -80,7 +69,7 @@ export function EntryList({ entries, unit }: { entries: DayEntry[]; unit: string
   return (
     <ul className="flex flex-col">
       {entries.map((entry) => (
-        <li key={entry.id} className="flex items-center gap-3 py-1.5 border-t border-border/60 first:border-t-0 text-[13px]">
+        <li key={entry.id} className="flex items-center gap-3 py-1.5 text-[14px]">
           <span className="min-w-0 flex-1 truncate text-foreground" title={entry.title}>{entry.title}</span>
           <span className="shrink-0 text-muted-foreground tabular-nums">{entry.amount.toLocaleString()} {unit}</span>
           <button

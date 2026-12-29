@@ -1,0 +1,25 @@
+/* The month: thin lines between the weeks, no boxes. */
+.cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-names { padding-bottom: 8px; font-size: 13px; color: var(--ink-3); text-align: center; }
+.cal-week { border-top: 1px solid var(--line); }
+.cal-day { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; min-height: 108px; margin: 4px 1px; padding: 6px; border-radius: 14px; text-align: left; color: var(--foreground); cursor: pointer; transition: background-color 150ms ease; }
+.cal-day:hover { background: var(--sunken); }
+.cal-day.is-picked { background: var(--blue-soft); }
+.cal-day.is-other { color: var(--ink-3); opacity: 0.6; }
+.cal-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-day.is-today .cal-num { background: var(--primary); color: #fff; }
+.cal-event { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--foreground); }
+.cal-event::before { content: ''; flex: none; width: 4px; height: 14px; border-radius: 3px; background: var(--tone-tile); }
+.cal-event span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-more { font-size: 12px; color: var(--ink-3); }
+.cal-dots { display: flex; justify-content: center; gap: 3px; min-height: 6px; }
+.cal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+
+/* One event on the chosen day. */
+.cal-item { display: flex; gap: 12px; padding: 12px 6px 12px 12px; border-radius: 16px; background: var(--tone-soft); }
+.cal-item::before { content: ''; flex: none; width: 4px; border-radius: 3px; background: var(--tone-tile); }
+
+@media (max-width: 767px) {
+  .cal-day { min-height: 56px; margin: 2px 0; padding: 4px 0; align-items: center; border-radius: 12px; }
+  .cal-num { width: 32px; height: 32px; }
+}

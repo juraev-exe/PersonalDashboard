@@ -1,15 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Check, Copy, Edit3, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useGoogleDay } from '../../hooks/useGoogleDay';
 import { useToday } from '../../hooks/useToday';
+import { toggleItem } from '../../services/dayActions';
 import { buildSchedule, entriesOf, isNow, lastPlannedDay, type ScheduleItem } from '../../services/dayLog';
 import { useCalendarStore } from '../../stores/calendarStore';
 import { useDayStore } from '../../stores/dayStore';
 import { useTaskStore } from '../../stores/taskStore';
-import { useToastStore } from '../../stores/toastStore';
-import { TaskStatus } from '../../types';
 import { mergeGoogleEvents } from '../../utils/calendarEvents';
+import { toneFor } from '../../utils/tones';
+import CardHead from '../ui/CardHead';
 import { removeWithUndo } from './DayCard';
 
 const SOURCE_LABELS = { plan: '', event: 'Calendar', task: 'Task due' } as const;
@@ -88,21 +89,6 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
     titleRef.current?.focus();
   };
 
-  const toggle = async (item: ScheduleItem) => {
-    if (item.source === 'plan') {
-      useDayStore.getState().updateEntry(item.id, { done: !item.done });
-      return;
-    }
-    const { completeTask, updateTask } = useTaskStore.getState();
-    try {
-      if (item.done) await updateTask(item.id, { status: TaskStatus.TODO, completedAt: undefined });
-      else await completeTask(item.id);
-    } catch (err) {
-      console.error('Could not update a task from the plan:', err);
-      useToastStore.getState().show({ id: `task-${Date.now()}`, message: `"${item.title}" was not updated. Try again.` });
-    }
-  };
-
   const copyPlan = () => {
     if (!copyFrom) return;
     useDayStore.getState().addEntries(
@@ -117,15 +103,8 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
   };
 
   return (
-    <section className="tendly-card p-5 sm:p-6 flex flex-col gap-4 min-w-0" aria-label="Daily plan">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-[15px] font-semibold text-foreground">Daily plan</h2>
-        {action ?? (
-          checkable.length > 0 && (
-            <span className="text-[12.5px] text-muted-foreground tabular-nums">{doneCount} of {checkable.length} done</span>
-          )
-        )}
-      </div>
+    <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Daily plan">
+      <CardHead icon={CalendarClock} tone="blue" title="Daily plan" subtitle={checkable.length > 0 ? `${doneCount} of ${checkable.length} done` : undefined}>{action}</CardHead>
 
       {!limit && (
         <form onSubmit={submit} className="tendly-subtile p-3 flex flex-wrap items-end gap-2">
@@ -163,8 +142,9 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
               <li
                 key={item.key}
                 aria-current={current ? 'time' : undefined}
-                className="flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl"
-                style={current ? { background: 'var(--color-accent-soft)' } : undefined}
+                className="list-row"
+                data-tone={toneFor(item.title)}
+                style={current ? { background: 'var(--tone-soft)' } : undefined}
               >
                 <span className="w-[44px] shrink-0 text-[12px] leading-tight text-muted-foreground tabular-nums">
                   {item.start ? (
@@ -176,7 +156,7 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
                 </span>
                 {item.source === 'event' ? (
                   <span className="size-6 shrink-0 flex items-center justify-center" aria-hidden="true">
-                    <span className="size-2 rounded-full" style={{ background: 'var(--color-moss)' }} />
+                    <span className="tone-dot" />
                   </span>
                 ) : (
                   <button
@@ -184,29 +164,24 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
                     role="checkbox"
                     aria-checked={item.done}
                     aria-label={item.title}
-                    onClick={() => void toggle(item)}
-                    className="tap-area size-6 shrink-0 rounded-full flex items-center justify-center cursor-pointer"
-                    style={{
-                      border: `1.5px solid ${item.done ? 'var(--primary)' : 'var(--color-text-muted)'}`,
-                      background: item.done ? 'var(--primary)' : 'transparent',
-                      color: 'var(--primary-foreground)',
-                    }}
+                    onClick={() => void toggleItem(item)}
+                    className="tap-area shrink-0 cursor-pointer"
                   >
-                    {item.done && <Check size={12} strokeWidth={3} />}
+                    <span className={`task-tick${item.done ? ' is-done' : ''}`}>{item.done && <Check size={12} strokeWidth={3} />}</span>
                   </button>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-[13.5px] break-words ${item.done ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{item.title}</span>
+                  <span className={`block text-[14px] font-medium break-words ${item.done ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{item.title}</span>
                   {(current || SOURCE_LABELS[item.source]) && (
-                    <span className="block text-[11.5px] text-muted-foreground">
-                      {[current && 'Now', SOURCE_LABELS[item.source]].filter(Boolean).join(' · ')}
+                    <span className="block text-[12.5px] text-muted-foreground">
+                      {[current && 'Now', SOURCE_LABELS[item.source]].filter(Boolean).join(', ')}
                     </span>
                   )}
                 </span>
                 {!limit && item.source === 'plan' && (
                   <span className="flex shrink-0">
                     <button type="button" className="btn btn-ghost btn-icon" style={{ width: 32, height: 32 }} aria-label={`Edit ${item.title}`} onClick={() => edit(item)}>
-                      <Edit3 size={14} />
+                      <Pencil size={14} />
                     </button>
                     <button type="button" className="btn btn-ghost btn-icon" style={{ width: 32, height: 32 }} aria-label={`Remove ${item.title}`} onClick={() => remove(item)}>
                       <Trash2 size={14} />

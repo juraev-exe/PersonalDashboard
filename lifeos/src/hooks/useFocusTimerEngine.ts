@@ -161,7 +161,7 @@ export function useFocusTimerEngine() {
   }, [isRunning]);
   useEffect(() => {
     if (isRunning) {
-      document.title = `${formatClock(timeRemaining)} · ${mode === TimerMode.FOCUS ? 'Focus' : 'Break'}`;
+      document.title = `${formatClock(timeRemaining)}, ${mode === TimerMode.FOCUS ? 'Focus' : 'Break'}`;
     }
   }, [isRunning, mode, timeRemaining]);
 }

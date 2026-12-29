@@ -77,9 +77,7 @@ export default function Modal({
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.6)',
-              backdropFilter: 'blur(4px)',
-              WebkitBackdropFilter: 'blur(4px)',
+              background: 'var(--color-overlay-backdrop)',
             }}
           />
 
@@ -101,9 +99,8 @@ export default function Modal({
               display: 'flex',
               flexDirection: 'column',
               background: 'var(--color-bg-secondary)',
-              border: '1px solid var(--color-border)',
-              borderRadius: '16px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--color-border)',
+              borderRadius: 24,
+              boxShadow: 'var(--shadow-pop)',
               overflow: 'hidden',
             }}
           >
@@ -114,33 +111,21 @@ export default function Modal({
                   display: 'flex',
                   alignItems: 'flex-start',
                   justifyContent: 'space-between',
-                  padding: '20px 24px 16px',
-                  borderBottom: '1px solid var(--color-border)',
-                  background: 'var(--color-bg-secondary)',
+                  padding: '24px 26px 4px',
                 }}
               >
                 <div>
                   {typeof title === 'string' ? (
-                    <h2
-                      style={{
-                        fontSize: 17,
-                        fontWeight: 700,
-                        color: 'var(--color-text-primary)',
-                        letterSpacing: '-0.02em',
-                        margin: 0,
-                      }}
-                    >
-                      {title}
-                    </h2>
+                    <h2 className="card-title" style={{ fontSize: 27 }}>{title}</h2>
                   ) : (
                     title
                   )}
                   {subtitle && (
                     <p
                       style={{
-                        fontSize: 13,
-                        color: 'var(--color-text-muted)',
-                        marginTop: 4,
+                        fontSize: 13.5,
+                        color: 'var(--color-text-secondary)',
+                        marginTop: 6,
                         marginBottom: 0,
                       }}
                     >
@@ -171,7 +156,7 @@ export default function Modal({
             {/* Scrollable Content Body */}
             <div
               style={{
-                padding: '20px 24px',
+                padding: '18px 26px 24px',
                 overflowY: 'auto',
                 flex: 1,
               }}
@@ -187,9 +172,8 @@ export default function Modal({
                   alignItems: 'center',
                   justifyContent: 'flex-end',
                   gap: 10,
-                  padding: '16px 24px',
+                  padding: '14px 26px 20px',
                   borderTop: '1px solid var(--color-border)',
-                  background: 'var(--color-bg-secondary)',
                 }}
               >
                 {footer}

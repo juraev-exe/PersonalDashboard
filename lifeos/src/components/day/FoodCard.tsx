@@ -56,7 +56,7 @@ export default function FoodCard({ date, compact, action }: { date: string; comp
     <DayCard
       title="Calories"
       icon={Utensils}
-      tone="sand"
+      tone="sun"
       value={total}
       goal={goal}
       format={kcal}
@@ -64,7 +64,7 @@ export default function FoodCard({ date, compact, action }: { date: string; comp
       action={action}
     >
       {compact ? (
-        <p className="text-[13px] text-muted-foreground mt-auto truncate">
+        <p className="text-[13.5px] text-muted-foreground truncate">
           {eaten.length > 0 ? eaten.map((e) => e.title).join(', ') : 'Nothing logged yet.'}
         </p>
       ) : (

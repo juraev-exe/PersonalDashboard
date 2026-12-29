@@ -4,8 +4,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO, startOfISOWeek } from 'date-fns';
-import { Check, CheckSquare, ChevronLeft, ChevronRight, Clock, Moon, PenTool, Repeat } from 'lucide-react';
+import { Check, CheckSquare, ChevronLeft, ChevronRight, CircleCheck, ListTodo, Moon, PenLine, Repeat, Target, Timer } from 'lucide-react';
+import type { Tone } from '../components/layout/navConfig';
+import PageBanner from '../components/scene/PageBanner';
 import type { UndoToastState } from '../components/ui/BotanicalPrimitives';
+import CardHead from '../components/ui/CardHead';
+import StatTile from '../components/ui/StatTile';
 import { useToastStore } from '../stores/toastStore';
 import { useToday } from '../hooks/useToday';
 import { describeDue } from '../services/dailyBrief';
@@ -126,21 +130,24 @@ export default function WeeklyReviewPage() {
       };
     });
 
-  const stats = [
+  const stats: { icon: typeof Check; tone: Tone; label: string; value: string; detail: string }[] = [
     {
-      icon: Clock,
+      icon: Timer,
+      tone: 'coral',
       label: 'Focus time',
       value: hours(summary.focusMinutes),
       detail: compare(summary.focusMinutes, previous.focusMinutes, hours, basis),
     },
     {
       icon: CheckSquare,
+      tone: 'blue',
       label: 'Tasks done',
       value: String(summary.completedTasks.length),
       detail: compare(summary.completedTasks.length, previous.completedTasks.length, String, basis),
     },
     {
       icon: Repeat,
+      tone: 'green',
       label: 'Habits kept',
       value: summary.habitRate === null ? 'None' : `${summary.habitRate}%`,
       detail:
@@ -152,12 +159,14 @@ export default function WeeklyReviewPage() {
     },
     {
       icon: Moon,
+      tone: 'sky',
       label: 'Prayers',
       value: `${summary.prayers} of ${week.days.length * 5}`,
       detail: compare(summary.prayers, previous.prayers, String, basis),
     },
     {
-      icon: PenTool,
+      icon: PenLine,
+      tone: 'pink',
       label: 'Journal days',
       value: `${summary.journalDays} of ${week.days.length}`,
       detail: compare(summary.journalDays, previous.journalDays, String, basis),
@@ -165,81 +174,39 @@ export default function WeeklyReviewPage() {
   ];
 
   return (
-    <div className="animate-fade-in flex flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1
-            className="font-display"
-            style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}
-          >
-            Weekly review
-          </h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>
-            See how the week went, clear what is left, and set up the next one.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            className="btn btn-icon btn-secondary"
-            aria-label="Previous week"
-            onClick={() => setWeekStart((s) => shiftDays(s, -7))}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <div className="text-center min-w-[136px]" aria-live="polite">
-            <div className="text-[13.5px] font-medium text-foreground">
-              {week.isCurrent ? 'This week' : week.end === shiftDays(nextMonday, -8) ? 'Last week' : format(parseISO(week.start), 'yyyy')}
-            </div>
-            <div className="text-[12px] text-muted-foreground tabular-nums">
-              {shortDate(week.start)} to {shortDate(week.end)}
-            </div>
-          </div>
-          <button
-            className="btn btn-icon btn-secondary"
-            aria-label="Next week"
-            disabled={week.isCurrent}
-            onClick={() => setWeekStart((s) => shiftDays(s, 7))}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </header>
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      <PageBanner
+        title="Weekly review"
+        subtitle={`${week.isCurrent ? 'This week' : week.end === shiftDays(nextMonday, -8) ? 'Last week' : format(parseISO(week.start), 'yyyy')}, ${shortDate(week.start)} to ${shortDate(week.end)}`}
+      >
+        <button type="button" className="btn btn-icon btn-secondary" aria-label="Previous week" onClick={() => setWeekStart((s) => shiftDays(s, -7))}><ChevronLeft size={18} /></button>
+        <button type="button" className="btn btn-icon btn-secondary" aria-label="Next week" disabled={week.isCurrent} onClick={() => setWeekStart((s) => shiftDays(s, 7))}><ChevronRight size={18} /></button>
+      </PageBanner>
 
       {plannedFocus && (
-        <section className="tendly-card p-5" aria-label="Planned focus">
-          <span className="section-label">You planned to focus on</span>
-          <p className="mt-2 text-[14px] text-foreground whitespace-pre-wrap">{plannedFocus}</p>
+        <section className="tendly-card p-5 flex flex-col gap-3" aria-label="Planned focus">
+          <CardHead icon={Target} title="You planned to focus on" />
+          <p className="text-[15px] leading-relaxed text-foreground whitespace-pre-wrap">{plannedFocus}</p>
         </section>
       )}
 
-      <section aria-label="Week in numbers" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        {stats.map(({ icon: Icon, label, value, detail }) => (
-          <div key={label} className="tendly-card p-4">
-            <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
-              <Icon size={14} style={{ color: 'var(--primary)' }} /> {label}
-            </div>
-            <div className="font-display tabular-nums mt-2 text-[24px] font-semibold text-foreground">{value}</div>
-            <div className="mt-1 text-[12px] text-muted-foreground tabular-nums">{detail}</div>
-          </div>
-        ))}
+      <section aria-label="Week in numbers" className="grid grid-cols-2 lg:grid-cols-5 gap-3.5 max-lg:[&>*:first-child]:col-span-2">
+        {stats.map(({ icon, tone, label, value, detail }) => <StatTile key={label} icon={icon} tone={tone} label={label} value={value} note={detail} />)}
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <section className="tendly-card p-5 sm:p-6" aria-label="Still open">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-[15px] font-semibold text-foreground">
-              Still open{unfinished.length > 0 && ` (${unfinished.length})`}
-            </h2>
+          <CardHead icon={ListTodo} title="Still open" subtitle={unfinished.length > 0 ? `${unfinished.length} due by ${shortDate(week.end)}` : undefined}>
             {unfinished.length > 1 && (
               <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => reschedule(unfinished, nextMonday)}>
                 Move all to {format(parseISO(nextMonday), 'EEE d MMM')}
               </button>
             )}
-          </div>
+          </CardHead>
           {unfinished.length === 0 ? (
             <p className="mt-3 text-[13.5px] text-muted-foreground">Nothing due {week.isCurrent ? 'this' : 'that'} week is left open.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-border/60">
+            <ul className="mt-2 divide-y divide-[var(--line)]">
               {unfinished.map((task) => (
                 <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                   <div className="min-w-[140px] flex-1">
@@ -281,16 +248,14 @@ export default function WeeklyReviewPage() {
         </section>
 
         <section className="tendly-card p-5 sm:p-6" aria-label="Finished">
-          <h2 className="font-display text-[15px] font-semibold text-foreground">
-            Finished{summary.completedTasks.length > 0 && ` (${summary.completedTasks.length})`}
-          </h2>
+          <CardHead icon={CircleCheck} tone="green" title="Finished" subtitle={summary.completedTasks.length > 0 ? `${summary.completedTasks.length} ${summary.completedTasks.length === 1 ? 'task' : 'tasks'}` : undefined} />
           {summary.completedTasks.length === 0 ? (
             <p className="mt-3 text-[13.5px] text-muted-foreground">No tasks finished {week.isCurrent ? 'yet this' : 'that'} week.</p>
           ) : (
-            <ul className="mt-2 flex flex-col gap-2 max-h-[320px] overflow-y-auto">
+            <ul className="mt-4 flex flex-col gap-2.5 max-h-[320px] overflow-y-auto">
               {summary.completedTasks.map((task) => (
                 <li key={task.id} className="flex items-start gap-2.5 text-[13.5px] text-foreground">
-                  <Check size={14} className="mt-[3px] shrink-0" style={{ color: 'var(--primary)' }} />
+                  <Check size={14} className="mt-[3px] shrink-0" style={{ color: 'var(--green)' }} />
                   <span className="break-words min-w-0">{task.title}</span>
                 </li>
               ))}
@@ -353,9 +318,8 @@ function Reflections({ weekStart, weekEnd }: { weekStart: string; weekEnd: strin
 
   return (
     <section className="tendly-card p-5 sm:p-6 flex flex-col gap-5" aria-label="Reflections">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-[15px] font-semibold text-foreground">Reflections</h2>
-        <div className="text-[12px] text-muted-foreground tabular-nums" aria-live="polite">
+      <CardHead icon={PenLine} tone="pink" title="Reflections">
+        <div className="text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
           {state === 'error' ? (
             <span className="inline-flex items-center gap-2" style={{ color: 'var(--color-danger)' }}>
               Not saved.
@@ -364,14 +328,14 @@ function Reflections({ weekStart, weekEnd }: { weekStart: string; weekEnd: strin
               </button>
             </span>
           ) : state === 'saving' ? (
-            'Saving...'
+            'Saving'
           ) : note ? (
             `Saved to Notes ${format(parseISO(note.updatedAt), 'd MMM, HH:mm')}`
           ) : (
             'Saves to Notes as you go'
           )}
         </div>
-      </div>
+      </CardHead>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {REVIEW_PROMPTS.map(({ key, heading }) => (
           <label key={key} className="flex flex-col gap-2 text-[13px] font-medium text-foreground">

@@ -14,6 +14,7 @@ export const DEFAULT_DAY_GOALS: DayGoals = {
   calories: 2000,
   sleepMinutes: 480,
   exerciseMinutes: 30,
+  steps: 8000,
 };
 
 export const GOAL_LIMITS: Record<keyof DayGoals, { min: number; max: number }> = {
@@ -21,18 +22,22 @@ export const GOAL_LIMITS: Record<keyof DayGoals, { min: number; max: number }> =
   calories: { min: 1200, max: 6000 },
   sleepMinutes: { min: 240, max: 720 },
   exerciseMinutes: { min: 5, max: 300 },
+  steps: { min: 1000, max: 50000 },
 };
 
 export const entriesOf = (entries: DayEntry[], kind: DayEntryKind, date: string): DayEntry[] =>
   entries.filter((e) => e.kind === kind && e.date === date && !e.deleted);
 
 /** The night that ended on this day. Two devices may each have logged it, so only the latest version counts. */
-export const nightOf = (entries: DayEntry[], date: string): DayEntry | undefined =>
-  entriesOf(entries, 'sleep', date).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))[0];
+export const nightOf = (entries: DayEntry[], date: string): DayEntry | undefined => latestOf(entries, 'sleep', date);
+
+const latestOf = (entries: DayEntry[], kind: DayEntryKind, date: string): DayEntry | undefined =>
+  entriesOf(entries, kind, date).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))[0];
 
 export const sumOf = (entries: DayEntry[], kind: DayEntryKind, date: string): number =>
-  kind === 'sleep'
-    ? nightOf(entries, date)?.amount ?? 0
+  // One night and one step count per day. Everything else adds up.
+  kind === 'sleep' || kind === 'steps'
+    ? latestOf(entries, kind, date)?.amount ?? 0
     : entriesOf(entries, kind, date).reduce((sum, e) => sum + e.amount, 0);
 
 /** "7h 30m", "45m" */
@@ -94,6 +99,8 @@ export interface ScheduleItem {
   source: 'plan' | 'event' | 'task';
   /** Id of the plan entry, event or task. */
   id: string;
+  /** The task behind it, for tasks and for plan items made from one. */
+  taskId?: string;
   title: string;
   start: string;
   end: string;
@@ -112,15 +119,20 @@ function hoursOn(date: string, event: CalendarEvent): { start: string; end: stri
 
 /** The day in clock order: plan items, calendar events and tasks due. Untimed ones come last. */
 export function buildSchedule(date: string, entries: DayEntry[], events: CalendarEvent[], tasks: Task[]): ScheduleItem[] {
+  const planned = entriesOf(entries, 'plan', date);
+  const taskOf = new Map(tasks.map((t) => [t.id, t]));
+  const placed = new Set(planned.map((e) => e.taskId));
   const items: ScheduleItem[] = [
-    ...entriesOf(entries, 'plan', date).map((e) => ({
+    ...planned.map((e) => ({
       key: `plan-${e.id}`,
       source: 'plan' as const,
       id: e.id,
-      title: e.title,
+      taskId: e.taskId,
+      // Renaming or finishing the task shows here too.
+      title: taskOf.get(e.taskId ?? '')?.title ?? e.title,
       start: e.startTime ?? '',
       end: e.endTime ?? '',
-      done: e.done,
+      done: taskOf.has(e.taskId ?? '') ? taskOf.get(e.taskId!)!.status === TaskStatus.COMPLETED : e.done,
     })),
     ...events
       .filter((e) => e.date <= date && date <= (e.endDate ?? e.date))
@@ -133,11 +145,12 @@ export function buildSchedule(date: string, entries: DayEntry[], events: Calenda
         done: false,
       })),
     ...tasks
-      .filter((t) => t.dueDate?.slice(0, 10) === date)
+      .filter((t) => t.dueDate?.slice(0, 10) === date && !placed.has(t.id))
       .map((t) => ({
         key: `task-${t.id}`,
         source: 'task' as const,
         id: t.id,
+        taskId: t.id,
         title: t.title,
         start: '',
         end: '',
@@ -156,6 +169,6 @@ export const isNow = (item: ScheduleItem, time: string): boolean =>
 export function lastPlannedDay(entries: DayEntry[], date: string): string | null {
   const weekAgo = format(subDays(parseISO(date), 7), 'yyyy-MM-dd');
   return entries
-    .filter((e) => e.kind === 'plan' && !e.deleted && e.date < date && e.date >= weekAgo)
+    .filter((e) => e.kind === 'plan' && !e.taskId && !e.deleted && e.date < date && e.date >= weekAgo)
     .reduce<string | null>((latest, e) => (!latest || e.date > latest ? e.date : latest), null);
 }

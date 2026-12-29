@@ -333,3 +333,19 @@ export const InfinityIcon = (props: LucideProps) => (
 );
 export const Infinity = InfinityIcon;
 
+
+export const Footprints = (props: LucideProps) => (
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+    <path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 0 1-4 0Z"></path>
+    <path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 0 0 4 0Z"></path>
+    <path d="M16 17h4"></path>
+    <path d="M4 13h4"></path>
+  </svg>
+);
+
+export const ArrowUp = (props: LucideProps) => (
+  <svg aria-hidden="true" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke={props.color || "currentColor"} strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...(props.style as any) }} className={props.className}>
+    <path d="M12 19V5"></path>
+    <path d="m5 12 7-7 7 7"></path>
+  </svg>
+);

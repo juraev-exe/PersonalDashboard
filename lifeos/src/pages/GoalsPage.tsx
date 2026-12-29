@@ -6,10 +6,13 @@ import React, { useState, useEffect } from 'react';
 import { useGoalStore } from '../stores/goalStore';
 import type { Goal } from '../types';
 import { deleteWithUndo } from '../services/deleteWithUndo';
-import { Target, Plus, Trophy, Clock, Trash2, Edit3, CheckCircle, ChevronRight, TrendingUp } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Pencil, Plus, Target, Trash2, Trophy } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { format } from 'date-fns';
+import PageBanner from '../components/scene/PageBanner';
+import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
+import { toneFor } from '../utils/tones';
 
 export default function GoalsPage() {
   const goals = useGoalStore((s) => s.goals);
@@ -79,197 +82,94 @@ export default function GoalsPage() {
     setIsModalOpen(false);
   };
 
+  const reached = goals.filter((g) => g.status === 'completed').length;
+
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Life goals</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>What you're working towards.</p>
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      <PageBanner title="Goals" subtitle={goals.length ? `${goals.length - reached} in progress, ${reached} reached` : "What you're working towards."}>
+        <button type="button" onClick={handleOpenAdd} className="btn btn-primary"><Plus size={16} /> New goal</button>
+      </PageBanner>
+
+      {goals.length === 0 ? (
+        <div className="tendly-card px-5 py-12 text-center">
+          <p className="card-title">No goals yet</p>
+          <p className="card-sub">Pick something you can count, like pages, kilometres or money saved.</p>
+          <button type="button" onClick={handleOpenAdd} className="btn btn-secondary mt-4">Add a goal</button>
         </div>
-        <button onClick={handleOpenAdd} className="btn btn-primary">
-          <Plus size={14} /> Add goal
-        </button>
-      </div>
-
-      {/* Goals Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 20 }}>
-        {goals.map((goal) => {
-          const progress = Math.min(Math.round((goal.currentValue / goal.targetValue) * 100), 100);
-          const isCompleted = goal.status === 'completed';
-
-          return (
-            <motion.div
-              layout
-              key={goal.id}
-              className="tendly-card"
-              style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <div style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 'var(--radius-md)',
-                    background: isCompleted ? 'var(--color-accent-soft)' : 'var(--color-bg-tertiary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: isCompleted ? 'var(--primary)' : 'var(--color-text-secondary)',
-                  }}>
-                    {isCompleted ? <Trophy size={20} /> : <Target size={20} />}
+      ) : (
+        <div className="grid gap-5 max-md:gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {goals.map((goal) => {
+            const progress = Math.min(Math.round((goal.currentValue / goal.targetValue) * 100), 100);
+            const done = goal.status === 'completed';
+            return (
+              <motion.article layout key={goal.id} className="tendly-card p-5 flex flex-col gap-4 min-w-0" data-tone={done ? 'green' : toneFor(goal.category)}>
+                <div className="flex items-start gap-3">
+                  <span className="tone-tile">{done ? <Trophy size={20} /> : <Target size={20} />}</span>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="card-title break-words">{goal.title}</h2>
+                    <p className="card-sub">{goal.category}{goal.deadline ? `, by ${format(new Date(goal.deadline), 'd MMM yyyy')}` : ''}</p>
                   </div>
-                  <div>
-                    <h3 className="font-display" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{goal.title}</h3>
-                    <span className="badge" style={{ fontSize: 11 }}>{goal.category}</span>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <button onClick={() => handleOpenEdit(goal)} aria-label={`Edit ${goal.title}`} className="btn btn-icon btn-ghost btn-sm"><Edit3 size={14} /></button>
-                  <button aria-label={`Delete ${goal.title}`} onClick={() => void deleteWithUndo({ collection: 'goals', item: goal, name: goal.title, remove: deleteGoal, reload: loadGoals })} className="btn btn-icon btn-ghost btn-sm" style={{ color: 'var(--color-danger)' }}><Trash2 size={14} /></button>
-                </div>
-              </div>
-
-              <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', minHeight: 40 }}>{goal.description}</p>
-
-              <div style={{ marginTop: 'auto' }}>
-                <div className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
-                  <span style={{ color: 'var(--color-text-muted)' }}>Progress</span>
-                  <span style={{ fontWeight: 600 }}>{goal.currentValue} / {goal.targetValue} {goal.unit}</span>
-                </div>
-                <div className="progress-bar" style={{ height: 6 }}>
-                  <div
-                    className="progress-bar-fill"
-                    style={{
-                      width: `${progress}%`,
-                      background: 'var(--color-moss)',
-                    }}
-                  />
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-                  <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <Clock size={12} /> {goal.deadline ? `Due ${format(new Date(goal.deadline), 'd MMM yyyy')}` : 'No deadline'}
-                  </span>
-                  <span className="font-display tabular-nums" style={{ fontSize: 18, fontWeight: 600, color: isCompleted ? 'var(--color-moss)' : 'var(--color-text-primary)' }}>
-                    {progress}%
+                  <span className="flex shrink-0 -mr-2 -mt-1">
+                    <button type="button" onClick={() => handleOpenEdit(goal)} aria-label={`Edit ${goal.title}`} className="btn btn-icon btn-ghost"><Pencil size={14} /></button>
+                    <button type="button" aria-label={`Delete ${goal.title}`} onClick={() => void deleteWithUndo({ collection: 'goals', item: goal, name: goal.title, remove: deleteGoal, reload: loadGoals })} className="btn btn-icon btn-ghost"><Trash2 size={14} /></button>
                   </span>
                 </div>
-              </div>
-            </motion.div>
-          );
-        })}
+                {goal.description && <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>{goal.description}</p>}
+                <div className="mt-auto">
+                  <div className="flex items-baseline justify-between gap-3 mb-2.5">
+                    <span className="figure text-[38px] text-foreground">{progress}%</span>
+                    <span className="text-[13px] text-muted-foreground tabular-nums">{goal.currentValue.toLocaleString()} of {goal.targetValue.toLocaleString()} {goal.unit}</span>
+                  </div>
+                  <div className="progress-bar" style={{ height: 9 }}><div className="progress-bar-fill" style={{ width: `${progress}%` }} /></div>
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+      )}
 
-        {goals.length === 0 && (
-          <div style={{ gridColumn: '1 / -1', padding: '60px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-            <Target size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
-            <p>No goals set yet. Start by defining your first objective!</p>
-          </div>
-        )}
-      </div>
-
-      {/* Add/Edit Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingGoal ? 'Edit Goal' : 'Create New Goal'}
-        subtitle="Set clear targets and track measurable milestones."
+        title={editingGoal ? 'Edit goal' : 'New goal'}
         maxWidth={460}
         footer={
           <>
-            <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">
-              Cancel
-            </button>
-            <button type="submit" form="goal-form" className="btn btn-primary">
-              {editingGoal ? 'Save Changes' : 'Create Goal'}
-            </button>
+            <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Cancel</button>
+            <button type="submit" form="goal-form" className="btn btn-primary">Save</button>
           </>
         }
       >
-        <form id="goal-form" onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div>
-            <label htmlFor="goals-page-field-1" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-              Goal Title
-            </label>
-            <input id="goals-page-field-1"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="input"
-              placeholder="e.g. Master React & TS"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="goals-page-field-2" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-              Description
-            </label>
-            <textarea id="goals-page-field-2"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="input"
-              placeholder="Describe your vision..."
-              rows={3}
-            />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div>
-              <label htmlFor="goals-page-field-3" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Target Value
-              </label>
-              <input id="goals-page-field-3"
-                type="number"
-                value={targetValue}
-                onChange={(e) => setTargetValue(Number(e.target.value))}
-                className="input"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="goals-page-field-4" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Current Value
-              </label>
-              <input id="goals-page-field-4"
-                type="number"
-                value={currentValue}
-                onChange={(e) => setCurrentValue(Number(e.target.value))}
-                className="input"
-                required
-              />
-            </div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div>
-              <label htmlFor="goals-page-field-5" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Unit
-              </label>
-              <input id="goals-page-field-5"
-                type="text"
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                className="input"
-                placeholder="%, hrs, pages..."
-              />
-            </div>
-            <div>
-              <label htmlFor="goals-page-field-6" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Category
-              </label>
-              <select id="goals-page-field-6" value={category} onChange={(e) => setCategory(e.target.value)} className="input">
+        <form id="goal-form" onSubmit={handleSave} className="flex flex-col gap-4">
+          <Field label="Goal" htmlFor="goal-title">
+            <input id="goal-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Read 24 books" required />
+          </Field>
+          <Field label="Description" htmlFor="goal-description">
+            <textarea id="goal-description" value={description} onChange={(e) => setDescription(e.target.value)} className="input" placeholder="Optional" rows={2} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3.5">
+            <Field label="So far" htmlFor="goal-current">
+              <input id="goal-current" type="number" value={currentValue} onChange={(e) => setCurrentValue(Number(e.target.value))} className="input" required />
+            </Field>
+            <Field label="Target" htmlFor="goal-target">
+              <input id="goal-target" type="number" value={targetValue} onChange={(e) => setTargetValue(Number(e.target.value))} className="input" required />
+            </Field>
+            <Field label="Counted in" htmlFor="goal-unit">
+              <input id="goal-unit" type="text" value={unit} onChange={(e) => setUnit(e.target.value)} className="input" placeholder="books, km, %" />
+            </Field>
+            <Field label="Category" htmlFor="goal-category">
+              <select id="goal-category" value={category} onChange={(e) => setCategory(e.target.value)} className="input">
                 <option>Personal</option>
                 <option>Study</option>
                 <option>Health</option>
                 <option>Career</option>
                 <option>Finance</option>
               </select>
-            </div>
+            </Field>
           </div>
-          <div>
-            <label htmlFor="goals-page-field-7" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-              Deadline (Optional)
-            </label>
-            <input id="goals-page-field-7" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input" />
-          </div>
+          <Field label="Deadline (optional)" htmlFor="goal-deadline">
+            <input id="goal-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input" />
+          </Field>
         </form>
       </Modal>
     </div>

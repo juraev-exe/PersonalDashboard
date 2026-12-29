@@ -164,8 +164,8 @@ describe('choices', () => {
 
   it('describes what will be saved', () => {
     const describe = (text: string) => describeCapture(parse(text), NOW);
-    expect(describe('Gym friday 5-6pm')).toBe('Event · Fri 25 Dec · 17:00–18:00');
-    expect(describe('Fix bug !high #study every day')).toBe('Task · Today · Repeats daily · High priority · Study');
-    expect(describe('spent 25 on lunch')).toBe('Expense · Food · Today');
+    expect(describe('Gym friday 5-6pm')).toBe('Event, Fri 25 Dec, 17:00–18:00');
+    expect(describe('Fix bug !high #study every day')).toBe('Task, Today, Repeats daily, High priority, Study');
+    expect(describe('spent 25 on lunch')).toBe('Expense, Food, Today');
   });
 });

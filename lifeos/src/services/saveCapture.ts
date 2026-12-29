@@ -46,7 +46,7 @@ export async function saveCapture(capture: Capture): Promise<void> {
   const { show } = useToastStore.getState();
   show({
     id: `capture-${Date.now()}`,
-    message: `Added "${captureTitle(capture)}" · ${describeCapture(capture)}${note ? `.${note}` : ''}`,
+    message: `Added "${captureTitle(capture)}", ${describeCapture(capture)}${note ? `.${note}` : ''}`,
     warning: !!note,
     onUndo: () => {
       undo().catch((error) => {

@@ -1,15 +1,18 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, type ReactNode } from 'react';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNotionConnectionStore } from '../stores/notionConnectionStore';
 import { pomodoroPresets } from '../data/seed';
 import { exportAllData, importAllData, clearAllData } from '../services/storage';
-import { Settings, Sun, Moon, Bell, Volume2, Download, Upload, Trash2, ShieldAlert, Plug, GitBranch, Code, CalendarDays, FileSpreadsheet, CheckCircle, RefreshCw, Pin, LayoutDashboard, Zap } from 'lucide-react';
-
+import { Bell, CalendarDays, ChevronDown, Download, FileSpreadsheet, MapPin, Moon, Palette, Plug, RefreshCw, Sun, Timer, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import type { Tone } from '../components/layout/navConfig';
+import PageBanner from '../components/scene/PageBanner';
+import CardHead from '../components/ui/CardHead';
+import Field from '../components/ui/Field';
 import AutomationSettings from '../components/AutomationSettings';
 import SampleDataCleanup from '../components/SampleDataCleanup';
 import DeviceSync from '../components/DeviceSync';
 import { supabase } from '../services/supabase';
-import { isAndroidApp, isInstalledApp, isWindowsApp } from '../services/platform';
+import { isAndroidApp, isInstalledApp } from '../services/platform';
 import { saveFile } from '../services/saveFile';
 import { useToastStore } from '../stores/toastStore';
 import { useDeviceSyncStore } from '../stores/deviceSyncStore';
@@ -26,17 +29,11 @@ import { useTaskStore } from '../stores/taskStore';
 import { useHabitStore } from '../stores/habitStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 
-import { motion, useReducedMotion } from 'framer-motion';
-
 const say = (message: string, warning = false) =>
   useToastStore.getState().show({ id: `settings-${Date.now()}`, message, warning });
 const counted = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;
 
-const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
-const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
-
 export default function SettingsPage() {
-  const shouldReduceMotion = useReducedMotion();
   const theme = useSettingsStore((s) => s.theme);
   const selectedPreset = useSettingsStore((s) => s.pomodoroPreset);
   const autoStartBreaks = useSettingsStore((s) => s.autoStartBreaks);
@@ -198,546 +195,193 @@ export default function SettingsPage() {
     }
   };
 
+  const store = useSettingsStore();
+  const setText = (key: Parameters<typeof setIntegrationKey>[0]) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setIntegrationKey(key, e.target.value);
+  const notifyNote =
+    notifPermission === 'unsupported'
+      ? 'This browser cannot show reminders.'
+      : notifPermission === 'denied'
+        ? isAndroidApp
+          ? 'Blocked. Allow notifications for LifeOS in your phone settings.'
+          : 'Blocked. Allow notifications for this site in your browser settings.'
+        : notifPermission === 'granted'
+          ? isAndroidApp
+            ? 'Events remind you 10 minutes ahead, even when LifeOS is closed.'
+            : 'Events remind you 10 minutes ahead. Reminders only appear while LifeOS is open.'
+          : 'You will be asked for permission when you turn this on.';
+
   return (
-    <motion.div
-      variants={container}
-      initial={shouldReduceMotion ? false : 'hidden'}
-      animate="show"
-      className="motion-reduce:transition-none"
-      style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 800 }}
-    >
-      {/* Header bar */}
-      <motion.div variants={item}>
-        <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, marginBottom: 4, letterSpacing: '-0.03em', color: 'var(--color-text-primary)' }}>Settings</h1>
-        <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Sync, reminders, connected apps and backups.</p>
-      </motion.div>
+    <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
+      <PageBanner title="Settings" subtitle="Sync, reminders, connected apps and backups." />
 
-      {/* Main Form */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <RefreshCw size={16} /> Sync your devices
-          </h2>
-          <DeviceSync />
-        </motion.div>
+      <div className="grid gap-5 items-start max-md:gap-3.5 xl:grid-cols-2">
+        <div className="flex flex-col gap-5 min-w-0 max-md:gap-3.5">
+          <Section icon={RefreshCw} tone="blue" title="Sync your devices"><DeviceSync /></Section>
 
-        {/* Section 1: Appearance */}
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <Sun size={16} /> Appearance
-          </h2>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8 }}>
-              Theme
-            </label>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setTheme('dark')}
-                className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: '1 1 160px', gap: 8 }}
-              >
-                <Moon size={14} /> Dark
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme('light')}
-                className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: '1 1 160px', gap: 8 }}
-              >
-                <Sun size={14} /> Light
-              </button>
+          <Section icon={Palette} tone="pink" title="Appearance">
+            <Choice label="Theme" options={[{ on: theme === 'light', set: () => setTheme('light'), text: 'Light', icon: Sun }, { on: theme === 'dark', set: () => setTheme('dark'), text: 'Dark', icon: Moon }]} />
+            <div className="max-md:hidden">
+              <Choice label="Menu" options={[{ on: !sidebarAutoHide, set: () => setSidebarAutoHide(false), text: 'Always visible' }, { on: !!sidebarAutoHide, set: () => setSidebarAutoHide(true), text: 'Hide until hovered' }]} />
             </div>
-          </div>
+          </Section>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8 }}>
-              Sidebar
-            </label>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setSidebarAutoHide(false)}
-                className={`btn ${!sidebarAutoHide ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: '1 1 180px', gap: 8 }}
-              >
-                <Pin size={14} /> Always visible
-              </button>
-              <button
-                type="button"
-                onClick={() => setSidebarAutoHide(true)}
-                className={`btn ${sidebarAutoHide ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: '1 1 180px', gap: 8 }}
-              >
-                <LayoutDashboard size={14} /> Hide until hovered
-              </button>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Section 2: Integrations */}
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <Plug size={16} /> Connected apps
-          </h2>
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20 }}>
-            Keys you enter here stay on this device and are never synced.
-          </p>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* GitHub & Codeforces Activity Profiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-              <div>
-                <label htmlFor="settings-page-field-3" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                  <GitBranch size={14} /> GitHub username
-                </label>
-                <input id="settings-page-field-3"
-                  type="text"
-                  placeholder="juraev-exe"
-                  value={githubUsername}
-                  onChange={(e) => setIntegrationKey('githubUsername', e.target.value)}
-                  className="input"
-                />
-              </div>
-              <div>
-                <label htmlFor="settings-page-field-4" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                  <Code size={14} /> Codeforces username
-                </label>
-                <input id="settings-page-field-4"
-                  type="text"
-                  placeholder="AbubakrJ"
-                  value={codeforcesHandle}
-                  onChange={(e) => setIntegrationKey('codeforcesHandle', e.target.value)}
-                  className="input"
-                />
-              </div>
-            </div>
-
-            {/* GitHub */}
+          <Section icon={Timer} tone="violet" title="Focus timer">
             <div>
-              <label htmlFor="settings-page-field-5" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                <GitBranch size={14} /> GitHub access token (optional)
-              </label>
-              <input id="settings-page-field-5"
-                type="password"
-                placeholder="ghp_..."
-                value={githubToken}
-                onChange={(e) => setIntegrationKey('githubToken', e.target.value)}
-                className="input"
-              />
-            </div>
-            
-            {/* WakaTime */}
-            <div>
-              <label htmlFor="settings-page-field-6" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                <Code size={14} /> WakaTime API key
-              </label>
-              <input id="settings-page-field-6"
-                type="password"
-                placeholder="waka_..."
-                value={wakatimeApiKey}
-                onChange={(e) => setIntegrationKey('wakatimeApiKey', e.target.value)}
-                className="input"
-              />
-            </div>
-            
-            {/* Notion */}
-            <div>
-              <label htmlFor="settings-page-field-7" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                <div style={{ width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: 12 }}>N</div> 
-                Notion integration token
-              </label>
-              <input id="settings-page-field-7"
-                type="password"
-                placeholder="secret_..."
-                value={notionApiKey}
-                onChange={(e) => setIntegrationKey('notionApiKey', e.target.value)}
-                className="input"
-              />
-              {notionServerKey && !notionApiKey && (
-                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 6 }}>
-                  Connected with the key kept on the server. Leave this empty to keep using it.
-                </p>
-              )}
-              
-              <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 12, marginTop: 12 }}>
-                <div>
-                  <label htmlFor="settings-page-field-8" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>Save notes to</label>
-                  <select id="settings-page-field-8"
-                    value={useSettingsStore((s) => s.notionParentType) || 'database'}
-                    onChange={(e) => setIntegrationKey('notionParentType', e.target.value)}
-                    className="input"
-                  >
-                    <option value="database">Database</option>
-                    <option value="page">Page</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="settings-page-field-9" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>
-                    Default {useSettingsStore((s) => s.notionParentType) === 'page' ? 'Page ID' : 'Database ID'}
-                  </label>
-                  <input id="settings-page-field-9"
-                    type="text"
-                    placeholder={useSettingsStore((s) => s.notionParentType) === 'page' ? 'e.g. 4b29...' : 'e.g. 8f10...'}
-                    value={useSettingsStore((s) => s.notionDatabaseId) || ''}
-                    onChange={(e) => setIntegrationKey('notionDatabaseId', e.target.value)}
-                    className="input"
-                  />
-                </div>
-              </div>
-
-              {/* Databases pulled into Tasks / Habits by the sync buttons on those pages */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
-                <div>
-                  <label htmlFor="settings-page-field-10" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>
-                    Tasks database ID
-                  </label>
-                  <input id="settings-page-field-10"
-                    type="text"
-                    placeholder="Database synced into Tasks"
-                    value={useSettingsStore((s) => s.notionTasksDatabaseId) || ''}
-                    onChange={(e) => setIntegrationKey('notionTasksDatabaseId', e.target.value)}
-                    className="input"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="settings-page-field-11" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>
-                    Habits database ID
-                  </label>
-                  <input id="settings-page-field-11"
-                    type="text"
-                    placeholder="Database synced into Habits"
-                    value={useSettingsStore((s) => s.notionHabitsDatabaseId) || ''}
-                    onChange={(e) => setIntegrationKey('notionHabitsDatabaseId', e.target.value)}
-                    className="input"
-                  />
-                </div>
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8, lineHeight: 1.5 }}>
-                Share each database with your Notion integration, then use “Sync Notion” on the
-                Tasks and Habits pages. Rows are matched on their Notion page id, so syncing twice
-                updates instead of duplicating.
-              </p>
-              <div style={{ marginTop: 10 }}>
-                <button
-                  type="button"
-                  onClick={handleTestNotion}
-                  disabled={testingNotion || (!notionApiKey && !notionServerKey)}
-                  className="btn btn-secondary btn-sm"
-                  style={{ gap: 6 }}
-                >
-                  <CheckCircle size={13} />
-                  {testingNotion ? 'Connecting…' : 'Connect and sync Notion'}
-                </button>
-              </div>
-            </div>
-
-            {/* Microsoft To Do */}
-            <div>
-              <label htmlFor="settings-page-field-12" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Microsoft To Do access token
-              </label>
-              <input id="settings-page-field-12"
-                type="password"
-                placeholder="Paste your Microsoft Graph access token"
-                value={useSettingsStore((s) => s.microsoftAccessToken) || ''}
-                onChange={(e) => setIntegrationKey('microsoftAccessToken', e.target.value)}
-                className="input"
-              />
-              <div style={{ marginTop: 12 }}>
-                <label htmlFor="settings-page-field-13" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>
-                  To Do List ID (optional, defaults to first list)
-                </label>
-                <input id="settings-page-field-13"
-                  type="text"
-                  placeholder="e.g. AAMkAD..."
-                  value={useSettingsStore((s) => s.microsoftTodoListId) || ''}
-                  onChange={(e) => setIntegrationKey('microsoftTodoListId', e.target.value)}
-                  className="input"
-                />
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8, lineHeight: 1.5 }}>
-                Generate a token from the Microsoft Graph Explorer or an Azure App Registration.
-                Use “Sync Microsoft To Do” on the Tasks page to pull tasks.
-              </p>
-              <div style={{ marginTop: 10 }}>
-                <button
-                  type="button"
-                  onClick={handleTestMicrosoft}
-                  disabled={testingMicrosoft || !useSettingsStore.getState().microsoftAccessToken}
-                  className="btn btn-secondary btn-sm"
-                  style={{ gap: 6 }}
-                >
-                  <CheckCircle size={13} />
-                  {testingMicrosoft ? 'Connecting…' : 'Connect and sync Microsoft To Do'}
-                </button>
-              </div>
-            </div>
-
-            {/* Spotify */}
-            <div>
-              <label htmlFor="settings-page-field-14" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
-                Spotify playlist link or ID
-              </label>
-              <input id="settings-page-field-14"
-                type="text"
-                placeholder="https://open.spotify.com/playlist/... or playlist ID"
-                value={spotifyPlaylistUrl}
-                onChange={(e) => setIntegrationKey('spotifyPlaylistUrl', e.target.value)}
-                className="input"
-              />
-              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4 }}>
-                Plays on the dashboard and next to the focus timer.
-              </p>
-            </div>
-
-            {/* Google Services */}
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
-                <CalendarDays size={14} /> Google Calendar &amp; Sheets
-              </label>
-
-              {googleCalendarToken ? (
-                // ── Connected state ──────────────────────────────────────────
-                <div style={{
-                  padding: '14px 16px',
-                  background: 'rgba(63, 185, 80, 0.06)',
-                  border: '1px solid rgba(63, 185, 80, 0.25)',
-                  borderRadius: 'var(--radius-md)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 12,
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <CheckCircle size={16} style={{ color: 'var(--color-chart-emerald)', flexShrink: 0 }} />
-                      <div>
-                        <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', margin: 0 }}>Google is connected</p>
-                        {googleUserEmail && (
-                          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 0 }}>{googleUserEmail}</p>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      onClick={handleDisconnectGoogle}
-                      className="btn btn-danger btn-sm"
-                      style={{ whiteSpace: 'nowrap' }}
-                    >
-                      Disconnect
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={handleExportToGoogleSheets}
-                    className="btn btn-secondary btn-sm"
-                    disabled={exportingSheets}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}
-                  >
-                    <FileSpreadsheet size={14} />
-                    {exportingSheets ? 'Saving…' : 'Save to Google Sheets'}
-                  </button>
-                </div>
-              ) : (
-                // ── Disconnected state ───────────────────────────────────────
-                <div style={{
-                  padding: '14px 16px',
-                  background: 'var(--color-bg-tertiary)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}>
-                  <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 0 }}>
-                    {isInstalledApp
-                      ? 'Google only lets LifeOS connect on the website. Open it in your browser to see your calendar there.'
-                      : 'Shows your Google Calendar here and can save your data to Sheets. Google will ask you to allow both.'}
-                  </p>
-                  {!isInstalledApp && <button
-                    onClick={handleConnectGoogle}
-                    className="btn btn-secondary"
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}
-                  >
-                    <CalendarDays size={14} />
-                    Connect Google
-                  </button>}
-                </div>
-              )}
-            </div>
-
-          </div>
-        </motion.div>
-
-        {/* Automation */}
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <Zap size={16} /> Automation
-          </h2>
-          <AutomationSettings />
-        </motion.div>
-
-        {/* Section 3: Pomodoro defaults */}
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <Settings size={16} /> Focus timer
-          </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-                Lengths
-              </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-                {pomodoroPresets.map((preset) => {
-                  const isSelected = selectedPreset.label === preset.label;
-                  return (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setPreset(preset)}
-                      className={`btn ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
-                      style={{
-                        padding: '12px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 4
-                      }}
-                    >
-                      <span style={{ fontWeight: 600, fontSize: 13 }}>{preset.label}</span>
-                      <span style={{ fontSize: 11, opacity: 0.8 }}>
-                        Focus {preset.focusMinutes}m / Break {preset.breakMinutes}m
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginTop: 8 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={autoStartBreaks}
-                  onChange={(e) => setAutoStartBreaks(e.target.checked)}
-                  style={{ width: 20, height: 20, flexShrink: 0, cursor: 'pointer' }}
-                />
-                Start breaks automatically
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={autoStartFocus}
-                  onChange={(e) => setAutoStartFocus(e.target.checked)}
-                  style={{ width: 20, height: 20, flexShrink: 0, cursor: 'pointer' }}
-                />
-                Start focus sessions automatically
-              </label>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Section 4: Audio & Notifications */}
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <Volume2 size={16} /> Sounds and reminders
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={soundEnabled}
-                onChange={(e) => setSoundEnabled(e.target.checked)}
-                style={{ width: 20, height: 20, flexShrink: 0, cursor: 'pointer' }}
-              />
-              Play a sound when the timer ends
-            </label>
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={notificationsEnabled}
-                  onChange={handleNotificationsToggle}
-                  style={{ width: 20, height: 20, flexShrink: 0, cursor: 'pointer' }}
-                />
-                Reminders
-              </label>
-              <p style={{ fontSize: 11, color: notifPermission === 'denied' ? 'var(--color-danger)' : 'var(--color-text-muted)', marginTop: 6, lineHeight: 1.5 }}>
-                {notifPermission === 'unsupported'
-                  ? 'This browser cannot show reminders.'
-                  : notifPermission === 'denied'
-                    ? isAndroidApp
-                      ? 'Blocked. Allow notifications for LifeOS in your phone settings.'
-                      : 'Blocked. Allow notifications for this site in your browser settings.'
-                    : notifPermission === 'granted'
-                      ? isAndroidApp
-                        ? 'Events remind you 10 minutes ahead, even when LifeOS is closed.'
-                        : 'Events remind you 10 minutes ahead. Reminders only appear while LifeOS is open.'
-                      : 'You will be asked for permission when you enable this.'}
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12, paddingLeft: 24, opacity: notificationsEnabled ? 1 : 0.5 }}>
-                {([
-                  ['prayerReminders', prayerReminders, 'When a prayer time begins'],
-                  ['eveningReview', eveningReview, 'At 20:00, what is still open today'],
-                ] as const).map(([key, checked, label]) => (
-                  <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={!notificationsEnabled}
-                      onChange={(e) => updateSettings({ [key]: e.target.checked })}
-                      style={{ width: 20, height: 20, flexShrink: 0, cursor: 'pointer' }}
-                    />
-                    {label}
-                  </label>
+              <p className="field-label">Focus and break, in minutes</p>
+              <div className="segmented" role="group" aria-label="Focus and break, in minutes">
+                {pomodoroPresets.map((preset) => (
+                  <button key={preset.label} type="button" className="flex-1" aria-pressed={selectedPreset.label === preset.label} onClick={() => setPreset(preset)}>{preset.focusMinutes} and {preset.breakMinutes}</button>
                 ))}
               </div>
             </div>
-          </div>
-        </motion.div>
+            <Check label="Start breaks automatically" checked={autoStartBreaks} onChange={(e) => setAutoStartBreaks(e.target.checked)} />
+            <Check label="Start focus sessions automatically" checked={autoStartFocus} onChange={(e) => setAutoStartFocus(e.target.checked)} />
+          </Section>
 
-        {/* Section 5: Data management */}
-        <motion.div variants={item} className="tendly-card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-primary)' }}>
-            <Download size={16} /> Backup
-          </h2>
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20 }}>
-            Save everything to a file, or bring it back from one. The file also holds the keys you entered, so keep it private.
-          </p>
+          <Section icon={Bell} tone="sun" title="Sounds and reminders">
+            <Check label="Play a sound when the timer ends" checked={soundEnabled} onChange={(e) => setSoundEnabled(e.target.checked)} />
+            <div>
+              <Check label="Reminders" checked={notificationsEnabled} onChange={handleNotificationsToggle} />
+              <p className="text-[13px] mt-1 pl-[30px]" style={{ color: notifPermission === 'denied' ? 'var(--coral-ink)' : 'var(--ink-3)' }}>{notifyNote}</p>
+            </div>
+            <div className="flex flex-col gap-3 pl-[30px]" style={{ opacity: notificationsEnabled ? 1 : 0.5 }}>
+              <Check label="When a prayer time begins" checked={prayerReminders} disabled={!notificationsEnabled} onChange={(e) => updateSettings({ prayerReminders: e.target.checked })} />
+              <Check label="At 20:00, what is still open today" checked={eveningReview} disabled={!notificationsEnabled} onChange={(e) => updateSettings({ eveningReview: e.target.checked })} />
+            </div>
+          </Section>
+        </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-            <button onClick={handleExport} className="btn btn-secondary" style={{ gap: 8 }}>
-              <Download size={14} /> Save a backup
-            </button>
-            
-            <input
-              type="file"
-              accept=".json"
-              ref={fileInputRef}
-              onChange={handleImport}
-              style={{ display: 'none' }}
-            />
-            <button onClick={() => fileInputRef.current?.click()} className="btn btn-secondary" style={{ gap: 8 }}>
-              <Upload size={14} /> Restore a backup
-            </button>
-          </div>
+        <div className="flex flex-col gap-5 min-w-0 max-md:gap-3.5">
+          <Section icon={MapPin} tone="sky" title="Place and prayer times"><AutomationSettings /></Section>
 
-          <SampleDataCleanup />
+          <Section icon={Plug} tone="violet" title="Connected apps" subtitle="Keys you enter here stay on this device and are never synced">
+            <div className="flex flex-col">
+              <AppRow name="Google Calendar and Sheets" state={googleCalendarToken ? googleUserEmail || 'Connected' : ''}>
+                {googleCalendarToken ? (
+                  <div className="flex flex-wrap gap-2.5">
+                    <button type="button" onClick={handleExportToGoogleSheets} className="btn btn-secondary btn-sm" disabled={exportingSheets}><FileSpreadsheet size={14} /> {exportingSheets ? 'Saving' : 'Save to Google Sheets'}</button>
+                    <button type="button" onClick={handleDisconnectGoogle} className="btn btn-ghost btn-sm">Disconnect</button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
+                      {isInstalledApp
+                        ? 'Google only lets LifeOS connect on the website. Open it in your browser to see your calendar there.'
+                        : 'Shows your Google Calendar here and can save your data to Sheets. Google will ask you to allow both.'}
+                    </p>
+                    {!isInstalledApp && <button type="button" onClick={handleConnectGoogle} className="btn btn-secondary btn-sm self-start"><CalendarDays size={14} /> Connect Google</button>}
+                  </>
+                )}
+              </AppRow>
 
-          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 20 }}>
-            <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-danger)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-              <ShieldAlert size={14} /> Delete my data
-            </h3>
-            <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 12 }}>
-              Removes everything LifeOS saved on this device, including your settings.
-            </p>
-            <button onClick={handleReset} className="btn btn-danger btn-sm" style={{ gap: 6 }}>
-              <Trash2 size={13} /> Delete all my data
-            </button>
-          </div>
-        </motion.div>
+              <AppRow name="Notion" state={notionApiKey || notionServerKey ? 'Connected' : ''}>
+                <Field label="Integration token" htmlFor="settings-notion-key">
+                  <input id="settings-notion-key" type="password" autoComplete="off" value={notionApiKey} onChange={setText('notionApiKey')} className="input" />
+                  {notionServerKey && !notionApiKey && <p className="field-note">Connected with the key kept on the server. Leave this empty to keep using it.</p>}
+                </Field>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <Field label="Tasks database ID" htmlFor="settings-notion-tasks"><input id="settings-notion-tasks" type="text" value={store.notionTasksDatabaseId || ''} onChange={setText('notionTasksDatabaseId')} className="input" /></Field>
+                  <Field label="Habits database ID" htmlFor="settings-notion-habits"><input id="settings-notion-habits" type="text" value={store.notionHabitsDatabaseId || ''} onChange={setText('notionHabitsDatabaseId')} className="input" /></Field>
+                  <Field label="Save notes in" htmlFor="settings-notion-parent">
+                    <select id="settings-notion-parent" value={store.notionParentType || 'database'} onChange={setText('notionParentType')} className="input">
+                      <option value="database">A database</option>
+                      <option value="page">A page</option>
+                    </select>
+                  </Field>
+                  <Field label={store.notionParentType === 'page' ? 'Page ID for notes' : 'Database ID for notes'} htmlFor="settings-notion-notes"><input id="settings-notion-notes" type="text" value={store.notionDatabaseId || ''} onChange={setText('notionDatabaseId')} className="input" /></Field>
+                </div>
+                <p className="field-note mt-0!">Share each database with your Notion integration first. Syncing twice updates the same rows and never doubles them.</p>
+                <button type="button" onClick={handleTestNotion} disabled={testingNotion || (!notionApiKey && !notionServerKey)} className="btn btn-secondary btn-sm self-start">{testingNotion ? 'Connecting' : 'Connect and sync Notion'}</button>
+              </AppRow>
 
+              <AppRow name="Microsoft To Do" state={store.microsoftAccessToken ? 'Connected' : ''}>
+                <Field label="Access token" htmlFor="settings-ms-token">
+                  <input id="settings-ms-token" type="password" autoComplete="off" value={store.microsoftAccessToken || ''} onChange={setText('microsoftAccessToken')} className="input" />
+                  <p className="field-note">You can get one from Microsoft Graph Explorer or an Azure app registration.</p>
+                </Field>
+                <Field label="List ID (optional)" htmlFor="settings-ms-list">
+                  <input id="settings-ms-list" type="text" placeholder="Empty means your first list" value={store.microsoftTodoListId || ''} onChange={setText('microsoftTodoListId')} className="input" />
+                </Field>
+                <button type="button" onClick={handleTestMicrosoft} disabled={testingMicrosoft || !store.microsoftAccessToken} className="btn btn-secondary btn-sm self-start">{testingMicrosoft ? 'Connecting' : 'Connect and sync Microsoft To Do'}</button>
+              </AppRow>
+
+              <AppRow name="GitHub, Codeforces and WakaTime" state={[githubUsername && 'GitHub', codeforcesHandle && 'Codeforces', wakatimeApiKey && 'WakaTime'].filter(Boolean).join(', ')}>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <Field label="GitHub username" htmlFor="settings-github"><input id="settings-github" type="text" autoComplete="off" value={githubUsername} onChange={setText('githubUsername')} className="input" /></Field>
+                  <Field label="Codeforces username" htmlFor="settings-codeforces"><input id="settings-codeforces" type="text" autoComplete="off" value={codeforcesHandle} onChange={setText('codeforcesHandle')} className="input" /></Field>
+                  <Field label="GitHub token (optional)" htmlFor="settings-github-token"><input id="settings-github-token" type="password" autoComplete="off" value={githubToken} onChange={setText('githubToken')} className="input" /></Field>
+                  <Field label="WakaTime key" htmlFor="settings-wakatime"><input id="settings-wakatime" type="password" autoComplete="off" value={wakatimeApiKey} onChange={setText('wakatimeApiKey')} className="input" /></Field>
+                </div>
+              </AppRow>
+
+              <AppRow name="Spotify" state={spotifyPlaylistUrl ? 'Playlist added' : ''}>
+                <Field label="Playlist link or ID" htmlFor="settings-spotify">
+                  <input id="settings-spotify" type="text" placeholder="https://open.spotify.com/playlist/" value={spotifyPlaylistUrl} onChange={setText('spotifyPlaylistUrl')} className="input" />
+                  <p className="field-note">Plays on the home page and next to the focus timer.</p>
+                </Field>
+              </AppRow>
+            </div>
+          </Section>
+
+          <Section icon={Download} tone="green" title="Backup" subtitle="The file also holds the keys you entered, so keep it private">
+            <div className="flex flex-wrap gap-2.5">
+              <button type="button" onClick={handleExport} className="btn btn-secondary"><Download size={15} /> Save a backup</button>
+              <input type="file" accept=".json" ref={fileInputRef} onChange={handleImport} aria-label="Backup file" hidden />
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-secondary"><Upload size={15} /> Restore a backup</button>
+            </div>
+            <SampleDataCleanup />
+          </Section>
+
+          <Section icon={Trash2} tone="coral" title="Delete my data" subtitle="Removes everything LifeOS saved on this device, with your settings">
+            <button type="button" onClick={handleReset} className="btn btn-danger self-start">Delete all my data</button>
+          </Section>
+        </div>
       </div>
-    </motion.div>
+    </div>
+  );
+}
+
+function Section({ icon, tone, title, subtitle, children }: { icon: LucideIcon; tone: Tone; title: string; subtitle?: string; children: ReactNode }) {
+  return (
+    <section className="tendly-card p-5 md:p-6 flex flex-col gap-5 min-w-0" aria-label={title}>
+      <CardHead icon={icon} tone={tone} title={title} subtitle={subtitle} />
+      {children}
+    </section>
+  );
+}
+
+function Choice({ label, options }: { label: string; options: { on: boolean; set: () => void; text: string; icon?: LucideIcon }[] }) {
+  return (
+    <div>
+      <p className="field-label">{label}</p>
+      <div className="segmented" role="group" aria-label={label}>
+        {options.map(({ on, set, text, icon: Icon }) => <button key={text} type="button" className="flex-1" aria-pressed={on} onClick={set}>{Icon && <Icon size={15} />} {text}</button>)}
+      </div>
+    </div>
+  );
+}
+
+function Check({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex items-center gap-2.5 text-[14px] text-foreground cursor-pointer">
+      <input type="checkbox" className="size-5! shrink-0 cursor-pointer" style={{ accentColor: 'var(--primary)' }} {...input} />
+      {label}
+    </label>
+  );
+}
+
+/** One app, closed until it is needed, so its fields do not fill the page. */
+function AppRow({ name, state, children }: { name: string; state: string; children: ReactNode }) {
+  return (
+    <details className="app-row">
+      <summary>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[14.5px] font-medium text-foreground">{name}</span>
+          <span className="block truncate text-[13px]" style={{ color: state ? 'var(--green-ink)' : 'var(--ink-3)' }}>{state || 'Not connected'}</span>
+        </span>
+        <ChevronDown size={18} className="shrink-0 text-muted-foreground" />
+      </summary>
+      <div className="flex flex-col gap-4 pt-1 pb-5">{children}</div>
+    </details>
   );
 }

@@ -1,0 +1,95 @@
+/* ============================================
+   The illustrated top of a page. The colours are the section's.
+   Only transform and opacity move, so it stays cheap to draw.
+   ============================================ */
+.banner { position: relative; isolation: isolate; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; min-height: 208px; padding: 26px 30px; border-radius: 28px; overflow: hidden; color: #fff; --banner-ink: #fff; background: var(--s1); }
+.banner[data-tone='blue'] { --s1: #2639B8; --s2: #4A66EA; --s3: #B4C6FF; --h1: #A9BBFA; --h2: #7C95F2; --h3: #4E68DE; --h4: #2B3FAE; --t1: #1F3192; --t2: #FFB070; --t3: #F2F5FF; }
+.banner[data-tone='violet'] { --s1: #33227F; --s2: #6648D8; --s3: #DDBBF3; --h1: #D0B2F3; --h2: #A184E8; --h3: #6E50CD; --h4: #3F2B90; --t1: #2E1F70; --t2: #F387B5; --t3: #FFC86F; }
+.banner[data-tone='green'] { --s1: #0B5552; --s2: #2B8F78; --s3: #CBE3A4; --h1: #F5D478; --h2: #ABD57E; --h3: #54B587; --h4: #127A5B; --t1: #0A6049; --t2: #F28E5E; --t3: #F6BD48; }
+.banner[data-tone='coral'] { --s1: #A22C55; --s2: #DE5C72; --s3: #FFC7A1; --h1: #FFBD96; --h2: #F69389; --h3: #DB6079; --h4: #9B3460; --t1: #7C2650; --t2: #FFD27A; --t3: #2F9E87; }
+.banner[data-tone='sun'] { --s1: #91420F; --s2: #CC7422; --s3: #FFDA94; --h1: #FFE3A8; --h2: #F7C567; --h3: #DD9539; --h4: #8F5420; --t1: #66642B; --t2: #CF5A34; --t3: #3E7D5A; }
+.banner[data-tone='sky'] { --s1: #0E548F; --s2: #2F86CB; --s3: #C6E9FA; --h1: #EDF6D2; --h2: #ACD99B; --h3: #5FB38E; --h4: #26786F; --t1: #1A655A; --t2: #F4A55F; --t3: #FFFFFF; }
+.banner[data-tone='pink'] { --s1: #432678; --s2: #A94690; --s3: #FFC09D; --h1: #FFC6A0; --h2: #F18C9C; --h3: #B95594; --h4: #5E2F7F; --t1: #3E2468; --t2: #33A7A2; --t3: #F7C25E; }
+.banner[data-tone='slate'] { --s1: #28315A; --s2: #4F5D8F; --s3: #C6CFEA; --h1: #B3BEDE; --h2: #8997C2; --h3: #5D6C9C; --h4: #343F6B; --t1: #2A3459; --t2: #8FB8AB; --t3: #E3BC76; }
+
+.banner-title { font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif; font-size: clamp(38px, 4.6vw, 58px); font-weight: 400; line-height: 1; letter-spacing: -0.015em; text-shadow: 0 1px 14px rgba(8, 12, 40, 0.28); }
+.banner-subtitle { max-width: 56ch; margin-top: 10px; font-size: 14.5px; font-weight: 500; line-height: 1.45; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.5), 0 0 16px rgba(8, 12, 40, 0.4); }
+.banner-subtitle a { text-decoration: underline; text-underline-offset: 3px; }
+.banner-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: none; max-width: 60%; }
+
+/* Buttons on the picture: white for the main one, dark glass for the rest. */
+.banner .btn { min-height: 42px; }
+.banner .btn-icon { width: 42px; height: 42px; }
+.banner .btn-primary { background: #fff; color: #0e1530; }
+.banner .btn-primary:hover:not(:disabled) { background: #e9edfb; }
+.banner :is(.btn-secondary, .btn-ghost, .btn-danger) { background: rgba(12, 17, 48, 0.5); border-color: transparent; color: #fff; }
+.banner :is(.btn-secondary, .btn-ghost, .btn-danger):hover:not(:disabled) { background: rgba(12, 17, 48, 0.68); color: #fff; }
+.banner .btn:disabled { opacity: 0.6; }
+.banner :is(.pill-tabs, .segmented) { background: rgba(12, 17, 48, 0.5); }
+.banner :is(.pill-tabs, .segmented) > button { color: #fff; }
+.banner :is(.pill-tabs, .segmented) > button[aria-selected='true'], .banner .segmented > button[aria-pressed='true'] { color: #0e1530; }
+.banner .pill-tabs-on, .banner .segmented > button[aria-pressed='true'] { background: #fff; }
+.banner :focus-visible { outline-color: #fff; }
+
+.banner-scene { position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--s1), var(--s2) 45%, var(--s3) 82%); }
+.banner-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 12, 40, 0.3), rgba(8, 12, 40, 0.1) 45%, transparent 65%); }
+.banner-scene svg { display: block; width: 100%; height: 100%; }
+.banner-hill-1 { fill: var(--h1); } .banner-hill-2 { fill: var(--h2); } .banner-hill-3 { fill: var(--h3); } .banner-hill-4 { fill: var(--h4); }
+.banner-tree-1 { fill: var(--t1); } .banner-tree-2 { fill: var(--t2); } .banner-tree-3 { fill: var(--t3); }
+.banner-trunk { fill: #4b2f2a; }
+.banner-sun { fill: #ffd77a; }
+.banner-glow { fill: #ffe7ad; opacity: 0.32; }
+.banner-cloud { fill: #fff; opacity: 0.5; animation: banner-drift 100s linear infinite alternate; }
+.banner-scene .lit { fill: #ffe3a1; }
+
+/* Evening: the same place with the light gone. */
+.banner-scene[data-night] { background: linear-gradient(color-mix(in srgb, var(--s1) 45%, #070b22), color-mix(in srgb, var(--s2) 55%, #0a0f2b) 55%, color-mix(in srgb, var(--s3) 45%, #151a3d)); }
+.banner-scene[data-night] .banner-hill-1 { fill: color-mix(in srgb, var(--h1) 46%, #10153a); }
+.banner-scene[data-night] .banner-hill-2 { fill: color-mix(in srgb, var(--h2) 46%, #10153a); }
+.banner-scene[data-night] .banner-hill-3 { fill: color-mix(in srgb, var(--h3) 50%, #10153a); }
+.banner-scene[data-night] .banner-hill-4 { fill: color-mix(in srgb, var(--h4) 50%, #0c1030); }
+.banner-scene[data-night] [class^='banner-tree'] { filter: brightness(0.62); }
+.banner-scene[data-night] .banner-sun { fill: #f4efd9; }
+.banner-scene[data-night] .banner-glow { opacity: 0.14; }
+.banner-scene[data-night] .banner-cloud { opacity: 0.16; }
+.banner-scene[data-night] .lit { fill: #ffd06a; }
+[data-theme='dark'] .banner-scene:not([data-night])::after { background: linear-gradient(90deg, rgba(8, 12, 40, 0.46), rgba(8, 12, 40, 0.26)); }
+
+.banner-flag { transform-box: fill-box; transform-origin: 0 50%; animation: banner-flag 3.4s ease-in-out infinite alternate; }
+.banner-sails { transform-origin: 0 -56px; animation: banner-turn 16s linear infinite; }
+.banner-wheel { animation: banner-turn 18s linear infinite; }
+.banner-beam { opacity: 0; transform-origin: 0 -74px; }
+.banner-scene[data-night] .banner-beam { opacity: 0.28; animation: banner-beam 9s ease-in-out infinite alternate; }
+.banner-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: banner-fire 0.9s ease-in-out infinite alternate; }
+.banner-smoke { animation: banner-smoke 5s ease-in-out infinite; }
+.banner-hook { transform-origin: -20px -79px; animation: banner-hook 5s ease-in-out infinite alternate; }
+.banner-bob { animation: banner-bob 4s ease-in-out infinite alternate; }
+.banner-leaf { animation: banner-leaf 7s ease-in infinite; }
+
+@keyframes banner-drift { from { transform: translateX(var(--from)); } to { transform: translateX(calc(var(--from) + 190px)); } }
+@keyframes banner-flag { from { transform: skewY(-3deg) scaleX(0.96); } to { transform: skewY(4deg) scaleX(1.03); } }
+@keyframes banner-turn { to { transform: rotate(360deg); } }
+@keyframes banner-beam { from { transform: scaleX(0.7) skewY(-5deg); } to { transform: scaleX(1.1) skewY(5deg); } }
+@keyframes banner-fire { from { transform: scale(1, 0.9); } to { transform: scale(0.92, 1.1); } }
+@keyframes banner-smoke { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-9px); } }
+@keyframes banner-hook { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes banner-bob { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(2.5px) rotate(1.5deg); } }
+@keyframes banner-leaf { 0% { transform: translate(0, -16px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(24px, 34px) rotate(160deg); opacity: 0; } }
+
+.banner-scene[data-paused] * { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-scene * { animation: none !important; }
+  .banner-cloud { transform: translateX(var(--from)); }
+}
+
+@media (max-width: 767px) {
+  .banner { flex-direction: column; gap: 16px; min-height: 184px; padding: 20px; border-radius: 26px; }
+  .banner-title { font-size: 42px; }
+  /* A phone sees a third of the picture: the part with the landmark, with the sun above it. */
+  .banner-scene svg { position: absolute; right: -248px; width: 1040px; }
+  .banner-light { transform: translate(946px, 62px); }
+  .banner-cloud:nth-of-type(3) { display: none; }
+  .banner-subtitle { font-size: 14px; }
+  .banner-actions { justify-content: flex-start; max-width: 100%; margin-top: auto; }
+}

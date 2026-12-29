@@ -24,8 +24,7 @@
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "lucide-react": ["./src/components/icons/packIcons.tsx"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"]

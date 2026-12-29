@@ -1,6 +1,5 @@
 // ============================================
-// LifeOS — Botanical UI & Motion Primitives
-// Built with Emil Kowalski & Apple Fluid Motion principles
+// LifeOS — Shared UI pieces that move
 // ============================================
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -73,9 +72,7 @@ export function AnimatedNumber({
   );
 }
 
-/**
- * Shared-element sliding pill tabs matching the reference video's `Plan` tab switcher.
- */
+/** One choice out of a few. The raised pill slides to the one you pick. */
 export interface PillTabItem<T extends string = string> {
   id: T;
   label: string;
@@ -86,7 +83,7 @@ export function PillTabs<T extends string>({
   tabs,
   activeId,
   onChange,
-  layoutId = 'botanical-pill-tabs',
+  layoutId = 'pill-tabs',
 }: {
   tabs: PillTabItem<T>[];
   activeId: T;
@@ -98,7 +95,7 @@ export function PillTabs<T extends string>({
   return (
     <div
       role="tablist"
-      className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] items-center gap-1 p-1 rounded-full border border-border bg-card shadow-[var(--shadow-card)]"
+      className="pill-tabs"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeId;
@@ -108,11 +105,6 @@ export function PillTabs<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`relative z-10 inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-4 max-md:px-3.5 max-md:min-h-[40px] py-1.5 rounded-full text-[13px] font-medium cursor-pointer select-none transition-colors duration-150 active:scale-[0.97] ${
-              isActive
-                ? 'text-[var(--primary-foreground)]'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
           >
             {isActive && (
               <motion.span
@@ -122,20 +114,12 @@ export function PillTabs<T extends string>({
                     ? { duration: 0.12 }
                     : { type: 'spring', bounce: 0, duration: 0.34 }
                 }
-                className="absolute inset-0 -z-10 rounded-full bg-primary shadow-sm"
+                className="pill-tabs-on"
               />
             )}
             <span>{tab.label}</span>
             {typeof tab.count === 'number' && tab.count > 0 && (
-              <span
-                className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-semibold tabular-nums transition-colors duration-150 ${
-                  isActive
-                    ? 'bg-[var(--primary-foreground)]/15 text-[var(--primary-foreground)]'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {tab.count}
-              </span>
+              <span className="pill-tabs-count">{tab.count}</span>
             )}
           </button>
         );
@@ -144,10 +128,7 @@ export function PillTabs<T extends string>({
   );
 }
 
-/**
- * Floating bottom pill toast with optional Undo action (exact mirror of the video's toast).
- * Slides in and out symmetrically along the bottom axis.
- */
+/** The message at the bottom of the screen, with an Undo when there is something to undo. */
 export interface UndoToastState {
   id: string;
   message: string;
@@ -216,8 +197,8 @@ export function FloatingUndoToast({
             <span
               className="size-7 rounded-full flex items-center justify-center shrink-0"
               style={{
-                background: 'var(--color-toast-icon-bg)',
-                color: 'var(--color-toast-icon-fg)',
+                background: toast.warning ? 'var(--sun-block)' : 'var(--green-block)',
+                color: toast.warning ? 'var(--on-sun)' : '#fff',
               }}
             >
               {toast.warning ? <AlertTriangle size={14} strokeWidth={2.5} /> : <Check size={14} strokeWidth={2.5} />}

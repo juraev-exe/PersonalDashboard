@@ -131,13 +131,13 @@ export function buildCalendar(days: ContributionDay[]) {
 export function cfRankStyle(rank: string): { label: string; color: string; bg: string } {
   const r = (rank || 'unrated').toLowerCase();
   const label = r.replace(/\b\w/g, (c) => c.toUpperCase());
-  if (r.includes('grandmaster')) return { label, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)' };
+  if (r.includes('grandmaster')) return { label, color: 'var(--coral-ink)', bg: 'var(--coral-soft)' };
   // Before 'master', because "candidate master" contains it.
-  if (r.includes('candidate')) return { label, color: '#a855f7', bg: 'rgba(168, 85, 247, 0.12)' };
-  if (r.includes('master')) return { label, color: '#f97316', bg: 'rgba(249, 115, 22, 0.12)' };
-  if (r.includes('expert')) return { label, color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)' };
-  if (r.includes('specialist')) return { label, color: '#0891b2', bg: 'rgba(8, 145, 178, 0.12)' };
-  if (r.includes('pupil')) return { label, color: 'var(--color-moss)', bg: 'var(--color-accent-soft)' };
+  if (r.includes('candidate')) return { label, color: 'var(--violet-ink)', bg: 'var(--violet-soft)' };
+  if (r.includes('master')) return { label, color: 'var(--sun-ink)', bg: 'var(--sun-soft)' };
+  if (r.includes('expert')) return { label, color: 'var(--blue-ink)', bg: 'var(--blue-soft)' };
+  if (r.includes('specialist')) return { label, color: 'var(--sky-ink)', bg: 'var(--sky-soft)' };
+  if (r.includes('pupil')) return { label, color: 'var(--green-ink)', bg: 'var(--green-soft)' };
   return { label, color: 'var(--color-text-muted)', bg: 'var(--color-bg-tertiary)' };
 }
 

@@ -6,15 +6,6 @@ import { PRAYER_METHODS } from '../services/prayerTimes';
 import { searchPlaces } from '../services/weather';
 import type { PrayerMethod, UserLocation } from '../types';
 
-const labelStyle = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 500,
-  color: 'var(--color-text-secondary)',
-  marginBottom: 6,
-} as const;
-const hintStyle = { fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 6, lineHeight: 1.5 } as const;
-
 /** Place, prayer calculation and focus goal: what the automatic parts of the app rely on. */
 export default function AutomationSettings() {
   const updateSettings = useSettingsStore((s) => s.updateSettings);
@@ -79,7 +70,7 @@ export default function AutomationSettings() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div>
-        <label htmlFor="place-search" style={labelStyle}>
+        <label htmlFor="place-search" className="field-label">
           Your place: <strong style={{ color: 'var(--color-text-primary)' }}>{location.name}</strong>
         </label>
         <form onSubmit={search} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -105,7 +96,7 @@ export default function AutomationSettings() {
                 key={`${place.latitude},${place.longitude}`}
                 type="button"
                 onClick={() => choose(place)}
-                className="text-left rounded-lg px-3 py-2 text-[13px] text-foreground cursor-pointer hover:bg-[var(--color-bg-hover)]"
+                className="text-left rounded-lg px-3 py-2 text-[13px] text-foreground cursor-pointer hover:bg-[var(--hover)]"
               >
                 {place.name}
               </button>
@@ -113,11 +104,11 @@ export default function AutomationSettings() {
           </div>
         )}
         {message && (
-          <p role="status" style={{ ...hintStyle, color: 'var(--color-amber-ink)' }}>
+          <p role="status" className="field-note" style={{ color: 'var(--sun-ink)' }}>
             {message}
           </p>
         )}
-        <p style={hintStyle}>
+        <p className="field-note">
           Used for weather and prayer times. Prayer times are calculated on this device. Weather is requested for a
           point rounded to about a kilometre.
         </p>
@@ -125,7 +116,7 @@ export default function AutomationSettings() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
         <div>
-          <label htmlFor="prayer-method" style={labelStyle}>Prayer time method</label>
+          <label htmlFor="prayer-method" className="field-label">Prayer time method</label>
           <select
             id="prayer-method"
             className="input"
@@ -138,7 +129,7 @@ export default function AutomationSettings() {
           </select>
         </div>
         <div>
-          <label htmlFor="asr-method" style={labelStyle}>Asr begins</label>
+          <label htmlFor="asr-method" className="field-label">Asr begins</label>
           <select
             id="asr-method"
             className="input"
@@ -150,7 +141,7 @@ export default function AutomationSettings() {
           </select>
         </div>
         <div>
-          <label htmlFor="focus-goal" style={labelStyle}>Weekly focus goal, in hours</label>
+          <label htmlFor="focus-goal" className="field-label">Weekly focus goal, in hours</label>
           <input
             id="focus-goal"
             type="number"

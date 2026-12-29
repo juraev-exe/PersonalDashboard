@@ -30,12 +30,14 @@ export const SYNCED = {
   journal_entries: 'list',
   calendar_events: 'list',
   transactions: 'list',
+  upkeep: 'list',
   bad_habits: 'list',
   bad_habit_logs: 'list',
   screentime_logs: 'list',
   pomodoro_sessions: 'list',
   achievements: 'list',
   daily_checkin_v1: 'map',
+  top_three_v1: 'map',
   settings: 'map',
   dashboard_scratchpad_v1: 'text',
   xp: 'number',
@@ -47,7 +49,7 @@ export const SYNCED_SETTINGS = [
   'pomodoroPreset', 'autoStartBreaks', 'autoStartFocus', 'soundEnabled', 'githubUsername', 'codeforcesHandle',
   'notionDatabaseId', 'notionParentType', 'notionTasksDatabaseId', 'notionHabitsDatabaseId', 'spotifyPlaylistUrl',
   'location', 'prayerMethod', 'asrMethod', 'prayerReminders', 'eveningReview', 'weeklyFocusGoalHours', 'dayGoals',
-  'habitAutomations',
+  'habitAutomations', 'dailyBudget', 'currentBook', 'displayName',
 ] as const;
 
 export interface RemoteRow {

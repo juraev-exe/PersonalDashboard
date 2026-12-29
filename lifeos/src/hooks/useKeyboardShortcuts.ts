@@ -18,12 +18,12 @@ export const useKeyboardShortcuts = () => {
         return;
       }
 
-      // Leave browser shortcuts such as Ctrl+P and Ctrl+S alone. Ctrl+K is handled by TopNav.
+      // Leave browser shortcuts such as Ctrl+P and Ctrl+S alone. Ctrl+K is handled by MainLayout.
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-      // 'P' for Pomodoro
+      // 'P' for the Pomodoro timer
       if (e.key.toLowerCase() === 'p') {
-        navigate('/pomodoro');
+        navigate('/focus');
       }
 
       // 'T' for Tasks

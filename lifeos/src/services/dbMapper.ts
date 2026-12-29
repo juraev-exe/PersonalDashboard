@@ -282,6 +282,7 @@ export function mapDayEntryFromDB(row: any): DayEntry {
     title: row.title,
     startTime: row.start_time || undefined,
     endTime: row.end_time || undefined,
+    taskId: row.task_id || undefined,
     done: row.done,
     // Written the same way as on the device, because versions are compared as text.
     createdAt: new Date(row.created_at).toISOString(),
@@ -301,6 +302,7 @@ export function mapDayEntryToDB(entry: DayEntry, userId: string): any {
     title: entry.title,
     start_time: entry.startTime || null,
     end_time: entry.endTime || null,
+    task_id: entry.taskId || null,
     done: entry.done,
     created_at: entry.createdAt,
     updated_at: entry.updatedAt,
