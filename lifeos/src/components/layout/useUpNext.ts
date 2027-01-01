@@ -33,7 +33,7 @@ export function useUpNext(): UpNextItem[] {
         title: t.title,
         sub: t.due === today ? 'Due today' : `Was due ${day(t.due)}`,
         path: '/tasks',
-        tone: t.due === today ? 'blue' : 'coral',
+        tone: t.due === today ? 'brand' : 'coral',
       }));
     const soon = mergeGoogleEvents(events, googleEvents)
       .filter((e) => e.date >= today)

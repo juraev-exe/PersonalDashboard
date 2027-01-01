@@ -27,7 +27,7 @@ function MetricTile({
   return (
     <div className="tendly-subtile px-4 py-3 flex flex-col gap-1">
       <span className="text-[12.5px] text-muted-foreground">{label}</span>
-      <div className="figure text-[28px] text-foreground flex items-baseline gap-2">
+      <div className="figure text-[23px] text-foreground flex items-baseline gap-2">
         <span>{value}</span>
         {suffix}
       </div>

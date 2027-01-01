@@ -55,7 +55,7 @@ export default function DayCard({
       <CardHead icon={icon} title={title}>{action}</CardHead>
       <div>
         <div className="flex flex-wrap items-baseline gap-x-2 mb-3">
-          <span className="figure text-[38px] text-foreground"><Rolling text={format(value)} /></span>
+          <span className="figure text-[30px] text-foreground"><Rolling text={format(value)} /></span>
           <span className="text-[13.5px] text-muted-foreground tabular-nums">of {format(goal)}</span>
         </div>
         <ProgressBar value={value} goal={goal} label={title} />

@@ -152,7 +152,7 @@ export default function ProjectsPage() {
                 )}
                 <div className="mt-auto">
                   <div className="flex items-baseline justify-between gap-3 mb-2.5">
-                    <span className="figure text-[32px] text-foreground"><Rolling text={`${project.progress}%`} /></span>
+                    <span className="figure text-[26px] text-foreground"><Rolling text={`${project.progress}%`} /></span>
                     <span className="text-[13px] text-muted-foreground">{project.deadline ? `Due ${format(new Date(project.deadline), 'd MMM yyyy')}` : 'No deadline'}</span>
                   </div>
                   <div className="progress-bar"><div className="progress-bar-fill" style={{ width: `${project.progress}%` }} /></div>

@@ -1,12 +1,14 @@
 // What the phone's bottom bar shows. Kept on this phone only: another device has its own bar.
 
 import { buzz, canVibrate } from '../../services/haptics';
+import { BAR_CLEAR } from '../../services/look';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { BAR_LIMIT, navGroups, type NavItem } from './navConfig';
 
 export default function BarOptions({ tabs }: { tabs: NavItem[] }) {
   const iconsOnly = useSettingsStore((s) => s.barIconsOnly ?? false);
   const vibration = useSettingsStore((s) => s.vibration ?? true);
+  const clear = useSettingsStore((s) => s.barClear ?? BAR_CLEAR);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const paths = tabs.map((t) => t.path);
   const full = paths.length >= BAR_LIMIT;
@@ -43,6 +45,10 @@ export default function BarOptions({ tabs }: { tabs: NavItem[] }) {
           })}
         </div>
       </div>
+      <label className="flex flex-col gap-2.5 px-2.5 text-[14px] font-medium">
+        <span className="flex justify-between gap-3">Transparency <span className="tabular-nums text-muted-foreground">{clear}%</span></span>
+        <input type="range" min={0} max={100} step={5} value={clear} className="w-full cursor-pointer" style={{ accentColor: 'var(--primary)' }} onChange={(e) => updateSettings({ barClear: Number(e.target.value) })} />
+      </label>
       <div className="flex flex-col px-2.5">
         <label className="flex items-center justify-between gap-3 text-[14px] font-medium">
           Names under the icons

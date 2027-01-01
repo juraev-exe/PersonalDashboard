@@ -44,7 +44,7 @@ function dueLabel(task: Task): { text: string; late: boolean } | null {
 
 const GROUPS: { name: string; tone: Tone; icon: typeof Plus }[] = [
   { name: 'Overdue', tone: 'coral', icon: CircleAlert },
-  { name: 'Today', tone: 'blue', icon: CalendarClock },
+  { name: 'Today', tone: 'brand', icon: CalendarClock },
   { name: 'Coming up', tone: 'sky', icon: CalendarDays },
   { name: 'No date', tone: 'slate', icon: CircleDashed },
   { name: 'Done', tone: 'green', icon: CircleCheck },
@@ -410,7 +410,7 @@ export default function TasksPage() {
         ) : (
           <motion.div key="kanban" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="grid gap-5 md:grid-cols-3 items-start">
             {[
-              { status: TaskStatus.TODO, title: 'To do', tasks: todoTasks, tone: 'blue' },
+              { status: TaskStatus.TODO, title: 'To do', tasks: todoTasks, tone: 'brand' },
               { status: TaskStatus.IN_PROGRESS, title: 'In progress', tasks: inProgressTasks, tone: 'sun' },
               { status: TaskStatus.COMPLETED, title: 'Done', tasks: completedTasks, tone: 'green' },
             ].map((col) => (

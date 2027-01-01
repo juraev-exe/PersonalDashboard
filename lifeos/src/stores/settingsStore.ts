@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import type { AppSettings, PomodoroPreset } from '../types';
 import { getValue, setValue } from '../services/storage';
+import { applyLook, cleanLook, LOOK_KEYS } from '../services/look';
 import { pomodoroPresets } from '../data/seed';
 
 interface SettingsState extends AppSettings {
@@ -62,6 +63,7 @@ const loadSettings = (): AppSettings => {
   return {
     ...defaultSettings,
     ...loaded,
+    ...cleanLook(loaded),
     // `??`, not `||`: a cleared handle turns that panel off and must stay cleared.
     githubUsername: loaded.githubUsername ?? defaultSettings.githubUsername,
     codeforcesHandle: loaded.codeforcesHandle ?? defaultSettings.codeforcesHandle,
@@ -70,21 +72,12 @@ const loadSettings = (): AppSettings => {
   };
 };
 
-const applyThemeToDom = (theme: 'dark' | 'light') => {
-  document.documentElement.setAttribute('data-theme', theme);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#0B0F1E' : '#F2F4FA');
-  }
-};
-
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   ...loadSettings(),
 
   setTheme: (theme) => set((s) => {
     const next = { ...s, theme };
     setValue('settings', next);
-    applyThemeToDom(theme);
     return { theme };
   }),
 
@@ -95,7 +88,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set((s) => {
         const next = { ...s, theme: nextTheme };
         setValue('settings', next);
-        applyThemeToDom(nextTheme);
         return { theme: nextTheme };
       });
     };
@@ -201,3 +193,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     return { googleCalendarToken: '', googleUserEmail: '' };
   }),
 }));
+
+// Whatever changes the look, here or in Settings, shows at once.
+applyLook(useSettingsStore.getState());
+useSettingsStore.subscribe((s, before) => {
+  if (LOOK_KEYS.some((key) => s[key] !== before[key])) applyLook(s);
+});

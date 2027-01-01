@@ -89,7 +89,7 @@ export default function QuickTaskInput({
                 <span
                   key={label}
                   className="tone-pill"
-                  data-tone="blue"
+                  data-tone="brand"
                 >
                   <Icon size={11} /> {label}
                 </span>

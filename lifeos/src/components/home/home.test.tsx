@@ -121,11 +121,11 @@ describe('cards', () => {
     await user.click(card('Reading').getByRole('button', { name: 'Add pages' }));
     await user.type(screen.getByLabelText('How many since last time'), '20');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(card('Reading').getByText('Page 120')).toBeInTheDocument();
+    expect(card('Reading').getByText('120')).toBeInTheDocument();
     await user.click(card('Reading').getByRole('button', { name: 'Edit the book' }));
     await user.type(screen.getByLabelText('Title'), ' Messiah');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(card('Reading').getByText('Page 120')).toBeInTheDocument();
+    expect(card('Reading').getByText('120')).toBeInTheDocument();
   });
 
   it('starts from the beginning when the same book is read again', async () => {
@@ -137,7 +137,7 @@ describe('cards', () => {
     await user.type(screen.getByLabelText('Title'), 'Dune');
     await user.type(screen.getByLabelText('Pages'), '300');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(card('Reading').getByText('Page 0')).toBeInTheDocument();
+    expect(card('Reading').getByText('0')).toBeInTheDocument();
   });
 
   it('adds the expense when a bill is paid, and moves it to next month', async () => {

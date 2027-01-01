@@ -39,14 +39,10 @@ export function useInitData() {
   const loadGamification = useGamificationStore((s) => s.loadGamification);
   const loadTransactions = useFinanceStore((s) => s.loadTransactions);
   const loadDetoxData = useDetoxStore((s) => s.loadDetoxData);
-  const theme = useSettingsStore((s) => s.theme);
 
   useEffect(() => {
     if (!authInitialized || initialized.current) return;
     initialized.current = true;
-
-    // Apply theme
-    document.documentElement.setAttribute('data-theme', theme);
 
     // First launch: starter habits and the achievement list, never invented
     // history. Signed-in accounts get no starter habits, because loadHabits
@@ -78,7 +74,7 @@ export function useInitData() {
     loadTransactions();
     loadDetoxData();
     useUpkeepStore.getState().load();
-  }, [authInitialized, loadSessions, loadTasks, loadHabits, loadPrayers, loadProjects, loadNotes, loadEntries, loadGoals, loadEvents, loadGamification, loadTransactions, loadDetoxData, theme]);
+  }, [authInitialized, loadSessions, loadTasks, loadHabits, loadPrayers, loadProjects, loadNotes, loadEntries, loadGoals, loadEvents, loadGamification, loadTransactions, loadDetoxData]);
 
   // Each account has its own My Day, so it loads again when someone else signs in.
   useEffect(() => {

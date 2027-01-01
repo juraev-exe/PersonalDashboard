@@ -8,6 +8,7 @@
 import { addDays, addMonths, addWeeks, format, isValid, parseISO, startOfMonth, startOfWeek } from 'date-fns';
 import { TaskCategory, TaskPriority } from '../types';
 import { guessFinanceCategory } from '../data/financeCategories';
+import { money } from './money';
 
 export interface TaskCapture {
   kind: 'task';
@@ -444,7 +445,7 @@ function dayLabel(date: string, now: Date): string {
 
 export const captureTitle = (capture: Capture): string =>
   capture.kind === 'transaction'
-    ? `$${capture.amount.toFixed(2)}${capture.description ? `, ${capture.description}` : ''}`
+    ? `${money(capture.amount, 'exact')}${capture.description ? `, ${capture.description}` : ''}`
     : capture.title;
 
 /** Everything that will be saved besides the title, in one line. */

@@ -140,7 +140,7 @@ export default function WeeklyReviewPage() {
     },
     {
       icon: CheckSquare,
-      tone: 'blue',
+      tone: 'brand',
       label: 'Tasks done',
       value: String(summary.completedTasks.length),
       detail: compare(summary.completedTasks.length, previous.completedTasks.length, String, basis),

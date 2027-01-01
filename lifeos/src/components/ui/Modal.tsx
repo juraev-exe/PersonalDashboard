@@ -134,7 +134,7 @@ export default function Modal({
               >
                 <div>
                   {typeof title === 'string' ? (
-                    <h2 className="card-title" style={{ fontSize: 27 }}>{title}</h2>
+                    <h2 className="card-title" style={{ fontSize: 22 }}>{title}</h2>
                   ) : (
                     title
                   )}

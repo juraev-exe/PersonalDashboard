@@ -5,6 +5,7 @@ import { useProjectStore } from '../stores/projectStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { getUpcomingEvents, mapGoogleEvent } from '../services/googleCalendarService';
 import { clockTime, withoutLocalCopies } from '../utils/calendarEvents';
+import { dayNames, useFirstDay } from '../utils/firstDay';
 import { deleteWithUndo } from '../services/deleteWithUndo';
 import EventDialog from '../components/calendar/EventDialog';
 import CalendarFileActions from '../components/calendar/CalendarFileActions';
@@ -109,14 +110,15 @@ export default function CalendarPage() {
   }, [customEvents, tasks, projects, googleEvents]);
 
   // Calendar days generation
+  const firstDay = useFirstDay();
   const calendarDays = useMemo(() => {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(monthStart);
-    const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
-    const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
+    const startDate = startOfWeek(monthStart, { weekStartsOn: firstDay });
+    const endDate = endOfWeek(monthEnd, { weekStartsOn: firstDay });
 
     return eachDayOfInterval({ start: startDate, end: endDate });
-  }, [currentMonth]);
+  }, [currentMonth, firstDay]);
 
   const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
   const handleNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
@@ -166,7 +168,7 @@ export default function CalendarPage() {
 
           <div>
             <div className="cal-names">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}
+              {dayNames(firstDay).map((d) => <span key={d}>{d}</span>)}
             </div>
             {weeks.map((week) => (
               <div key={week[0].toISOString()} className="cal-week">

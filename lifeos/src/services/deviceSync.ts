@@ -50,6 +50,7 @@ export const SYNCED_SETTINGS = [
   'notionDatabaseId', 'notionParentType', 'notionTasksDatabaseId', 'notionHabitsDatabaseId', 'spotifyPlaylistUrl',
   'location', 'prayerMethod', 'asrMethod', 'prayerReminders', 'eveningReview', 'weeklyFocusGoalHours', 'dayGoals',
   'habitAutomations', 'dailyBudget', 'currentBook', 'displayName',
+  'currency', 'hideCents', 'firstDay',
 ] as const;
 
 export interface RemoteRow {

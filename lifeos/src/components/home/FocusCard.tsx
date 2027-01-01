@@ -35,7 +35,7 @@ export default function FocusCard() {
             <circle cx="80" cy="80" r={R} fill="none" stroke="var(--tone)" strokeWidth="11" strokeLinecap="round" opacity={active ? 1 : 0} strokeDasharray={AROUND} strokeDashoffset={AROUND * (1 - (totalTime ? timeRemaining / totalTime : 1))} style={{ transition: 'stroke-dashoffset 1s linear' }} />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center px-7 text-center">
-            <span role="timer" className="figure tabular-nums text-[42px] text-foreground">{clock}</span>
+            <span role="timer" className="figure tabular-nums text-[34px] text-foreground">{clock}</span>
             <span className="max-w-full truncate text-[12px] text-muted-foreground mt-1" title={currentNotes}>{active ? currentNotes || (isPaused ? 'Paused' : 'Running') : 'Ready'}</span>
           </div>
         </div>

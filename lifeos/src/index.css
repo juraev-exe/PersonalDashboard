@@ -31,14 +31,14 @@
   --color-bg-tertiary: var(--sunken);
   --color-bg-card: var(--card);
   --color-bg-hover: var(--hover);
-  --color-bg-active: var(--blue-soft);
+  --color-bg-active: var(--brand-soft);
   --color-border-light: var(--line-2);
   --color-text-primary: var(--foreground);
   --color-text-secondary: var(--ink-2);
   --color-text-muted: var(--ink-3);
   --color-accent: var(--accent);
   --color-accent-hover: var(--primary-hover);
-  --color-accent-soft: var(--blue-soft);
+  --color-accent-soft: var(--brand-soft);
   --color-accent-glow: var(--focus-glow);
   --color-accent-ink: var(--accent-foreground);
   --color-track: var(--track);
@@ -108,11 +108,13 @@
   --radius-xl: 18px;
   --radius-full: 9999px;
 
-  --font-display: 'Geist Variable', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Geist Variable', system-ui, -apple-system, sans-serif;
+  /* Other fonts are picked in Settings and declared in look.css. */
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: 'JetBrains Mono Variable', monospace;
-  /* Titles and big numbers. Declared below. */
-  --font-title: 'LifeOS Title', 'Geist Variable', system-ui, sans-serif;
+  /* Titles and big numbers */
+  --font-title: var(--font-sans);
+  --title-spacing: -0.03em;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -137,8 +139,11 @@
   --accent: #3451E8;
   --accent-foreground: #FFFFFF;
   --focus-glow: rgba(52, 81, 232, 0.16);
+  --seg-on: var(--card);
   --on-sun: #3A2500;
 
+  /* The app's own colour, picked in Settings. Blue stays blue: someone can give it to a project. */
+  --brand: #3451E8; --brand-soft: #E8ECFF; --brand-ink: #2A41C4; --brand-tile: linear-gradient(150deg, #5B78FF, #3451E8); --brand-block: linear-gradient(150deg, #4560F0, #2F45D6);
   --blue: #3451E8; --blue-soft: #E8ECFF; --blue-ink: #2A41C4; --blue-tile: linear-gradient(150deg, #5B78FF, #3451E8); --blue-block: linear-gradient(150deg, #4560F0, #2F45D6);
   --violet: #7C5CFF; --violet-soft: #EFEAFF; --violet-ink: #5B3FD6; --violet-tile: linear-gradient(150deg, #A08AFF, #7050F2); --violet-block: linear-gradient(150deg, #7657F3, #5C3FD4);
   --green: #0E9F6E; --green-soft: #DFF6EB; --green-ink: #08704D; --green-tile: linear-gradient(150deg, #35CD97, #0C9465); --green-block: linear-gradient(150deg, #0C8059, #076345);
@@ -151,7 +156,7 @@
   /* Parts of a whole, in an order that colour-blind eyes can tell apart. */
   --chart-1: #3451E8; --chart-2: #E09600; --chart-3: #1D8FE1; --chart-4: #E5486A; --chart-5: #7C5CFF; --chart-6: #0E9F6E;
 
-  --tone: var(--blue); --tone-soft: var(--blue-soft); --tone-ink: var(--blue-ink); --tone-tile: var(--blue-tile); --tone-block: var(--blue-block);
+  --tone: var(--brand); --tone-soft: var(--brand-soft); --tone-ink: var(--brand-ink); --tone-tile: var(--brand-tile); --tone-block: var(--brand-block);
 
   /* Tooltips and the undo message */
   --color-toast-bg: #0E1530;
@@ -177,12 +182,14 @@
   --ink-2: #B4BCD8;
   --ink-3: #939CBC;
   --primary: #4560F0;
-  --primary-hover: #5A73FA;
+  --primary-hover: #3B55E2;
   --primary-foreground: #FFFFFF;
   --accent: #9DADFF;
   --accent-foreground: #0B0F1E;
   --focus-glow: rgba(130, 150, 255, 0.24);
+  --seg-on: #303b60;
 
+  --brand: #8296FF; --brand-soft: #222C58; --brand-ink: #A9B7FF;
   --blue: #8296FF; --blue-soft: #222C58; --blue-ink: #A9B7FF;
   --violet: #A48DFF; --violet-soft: #2A2453; --violet-ink: #C0B0FF;
   --green: #2CC38E; --green-soft: #14352F; --green-ink: #6BDDB2;
@@ -209,6 +216,7 @@
 /* What an element is about. Set on the page, a card or a single row. */
 /* Each page has its own shades for squares like the ones in the habit history. */
 .app-pane { --color-heat-1: color-mix(in srgb, var(--tone) 24%, var(--card)); --color-heat-2: color-mix(in srgb, var(--tone) 48%, var(--card)); --color-heat-3: color-mix(in srgb, var(--tone) 74%, var(--card)); --color-heat-4: var(--tone); }
+[data-tone='brand'] { --tone: var(--brand); --tone-soft: var(--brand-soft); --tone-ink: var(--brand-ink); --tone-tile: var(--brand-tile); --tone-block: var(--brand-block); }
 [data-tone='blue'] { --tone: var(--blue); --tone-soft: var(--blue-soft); --tone-ink: var(--blue-ink); --tone-tile: var(--blue-tile); --tone-block: var(--blue-block); }
 [data-tone='violet'] { --tone: var(--violet); --tone-soft: var(--violet-soft); --tone-ink: var(--violet-ink); --tone-tile: var(--violet-tile); --tone-block: var(--violet-block); }
 [data-tone='green'] { --tone: var(--green); --tone-soft: var(--green-soft); --tone-ink: var(--green-ink); --tone-tile: var(--green-tile); --tone-block: var(--green-block); }
@@ -279,44 +287,26 @@ p {
   font-family: var(--font-display);
 }
 
-/* Gabarito, drawn a little smaller: it is wide, and every size in the app is set for a narrow title. */
-@font-face {
-  font-family: 'LifeOS Title';
-  font-display: swap;
-  font-weight: 400 900;
-  size-adjust: 86%;
-  src: url('@fontsource-variable/gabarito/files/gabarito-latin-ext-wght-normal.woff2') format('woff2');
-  unicode-range: U+100-130, U+132-151, U+154-17F, U+1CD-1CE, U+218-21B, U+237, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
-}
-@font-face {
-  font-family: 'LifeOS Title';
-  font-display: swap;
-  font-weight: 400 900;
-  size-adjust: 86%;
-  src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2');
-  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2039-203A, U+20AC, U+2122, U+2212;
-}
-
-/* Titles and the numbers that matter. */
+/* Titles and the numbers that matter. Medium weight, as in WhereDidItGo. */
 .font-title {
   font-family: var(--font-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: var(--title-spacing);
 }
 
 .card-title {
   font-family: var(--font-title);
-  font-size: 23px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
+  font-size: 18px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
   color: var(--foreground);
 }
 
 .figure {
   font-family: var(--font-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: var(--title-spacing);
   line-height: 1.05;
   font-variant-numeric: lining-nums;
 }
@@ -415,11 +405,18 @@ h2.stat-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-h
 .stat-act:hover { transform: scale(1.06); }
 .stat-act:active { transform: scale(0.95); }
 .stat-act::after { content: ''; position: absolute; inset: -5px; }
-.stat-value { position: relative; margin-top: 14px; font-size: 33px; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The line is high enough for the tail of a "g", which the cut at the end of the line would take off. */
+.stat-value { position: relative; margin-top: 11px; font-size: 27px; line-height: 1.3; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-value small { margin-left: 5px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
 .stat-note { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 5px; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .stat-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; cursor: pointer; }
 .stat-link:hover { color: var(--foreground); text-decoration-color: currentColor; }
+/* Two tiles next to each other on the smallest phones have no room for a picture. */
+@media (max-width: 345px) {
+  .stat-top:has(.stat-act) .stat-icon { display: none; }
+  .stat-value { font-size: 23px; }
+  .stat-value small { margin-left: 3px; font-size: 11px; }
+}
 .stat .progress-bar { position: relative; margin-top: auto; background: color-mix(in srgb, var(--card) 78%, var(--tone-soft)); }
 
 .field-note { margin-top: 7px; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
@@ -730,8 +727,7 @@ select.input {
   transition: background-color 150ms ease, color 150ms ease;
 }
 .segmented > button:hover { color: var(--foreground); }
-.segmented > button:is([aria-pressed='true'], [aria-selected='true'], .is-on) { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px rgba(14, 21, 48, 0.14); }
-[data-theme='dark'] .segmented > button:is([aria-pressed='true'], [aria-selected='true'], .is-on) { background: #303b60; }
+.segmented > button:is([aria-pressed='true'], [aria-selected='true'], .is-on) { background: var(--seg-on); color: var(--foreground); box-shadow: 0 1px 3px rgba(14, 21, 48, 0.14); }
 
 /* Tabs with a pill that slides to the choice. */
 .pill-tabs { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 4px; border-radius: 999px; background: var(--track); overflow-x: auto; scrollbar-width: none; }
@@ -739,7 +735,7 @@ select.input {
 .pill-tabs > button { position: relative; z-index: 0; display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 34px; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 550; white-space: nowrap; color: var(--ink-2); cursor: pointer; transition: color 150ms ease; }
 .pill-tabs > button:is(:hover, [aria-selected='true']) { color: var(--foreground); }
 .pill-tabs-on { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--card); box-shadow: 0 1px 3px rgba(14, 21, 48, 0.14); }
-[data-theme='dark'] .pill-tabs-on { background: #303b60; }
+[data-theme='dark'] .pill-tabs-on { background: var(--seg-on); }
 .pill-tabs-count { min-width: 20px; padding: 2px 6px; border-radius: 999px; background: var(--tone-soft); color: var(--tone-ink); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Filters and choices that wrap. */
@@ -879,7 +875,9 @@ select.input {
 .roll { position: relative; display: inline-block; white-space: pre; }
 .roll-text { opacity: 0; }
 .roll-show { position: absolute; left: 0; top: 0; user-select: none; -webkit-user-select: none; pointer-events: none; }
-.roll-show > span { position: relative; display: inline-block; clip-path: inset(0 -0.04em); }
+.roll-show > span { position: relative; display: inline-block; }
+/* Only digits move. A cut around letters would take off the tail of a "g". */
+.roll-show > .is-digit { clip-path: inset(0 -0.04em); }
 .roll-show > span::before { content: attr(data-c); }
 .roll-show > .is-digit::before { visibility: hidden; }
 .roll-show > .is-digit::after { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; position: absolute; left: 50%; top: 0; white-space: pre; text-align: center; transform: translate(-50%, calc(var(--digit) * -10%)); transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1); }

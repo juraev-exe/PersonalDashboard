@@ -19,9 +19,9 @@ import Modal from '../components/ui/Modal';
 import ShareDonut from '../components/ui/ShareDonut';
 import StatTile from '../components/ui/StatTile';
 import SwipeRow from '../components/ui/SwipeRow';
+import { money } from '../services/money';
 
-const money = (value: number) => value.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
-const wholeMoney = (value: number) => value.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const wholeMoney = (value: number) => money(value, 'none');
 
 export default function FinancePage() {
   const transactions = useFinanceStore((s) => s.transactions);
@@ -121,7 +121,7 @@ export default function FinancePage() {
       </PageBanner>
 
       <div className="grid gap-3.5 md:grid-cols-3">
-        <StatTile icon={Wallet} tone="blue" label="Balance" value={money(balance)} note="Everything in, minus everything out" />
+        <StatTile icon={Wallet} tone="brand" label="Balance" value={money(balance)} note="Everything in, minus everything out" />
         <StatTile icon={ArrowDownLeft} tone="green" label="Came in" value={money(totalIncome)} />
         <StatTile icon={ArrowUpRight} tone="coral" label="Went out" value={money(totalExpense)} />
       </div>

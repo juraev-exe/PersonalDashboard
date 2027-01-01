@@ -292,7 +292,7 @@ export default function DayTimeline() {
     <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Your day" data-no-swipe>
       <CardHead
         icon={CalendarClock}
-        tone="blue"
+        tone="brand"
         title="Your day"
         subtitle={planned ? `${formatMinutes(planned)} planned. Drag a block to move it.` : 'Nothing has a time yet. Drag a task in, or let the app place them.'}
       >

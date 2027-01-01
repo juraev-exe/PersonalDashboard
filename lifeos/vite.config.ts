@@ -34,8 +34,20 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        globIgnores: ['**/images/icons/**', '**/*-greek*', '**/*-vietnamese*', '**/*-cyrillic-ext*'],
+        // Inter is the usual font. The others are kept once they have been used, see below.
+        globIgnores: [
+          '**/images/icons/**', '**/*-greek*', '**/*-vietnamese*', '**/*-cyrillic-ext*',
+          ...['outfit', 'plus-jakarta-sans', 'poppins', 'manrope', 'space-grotesk', 'fraunces'].map((font) => `**/${font}-*.woff2`),
+        ],
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.woff2$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fonts',
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
           {
             urlPattern: /\/images\/icons\/.*\.png$/i,
             handler: 'CacheFirst',

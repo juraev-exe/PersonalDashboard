@@ -164,7 +164,7 @@ export default function AnalyticsPage() {
 
       <div className="grid gap-3.5 grid-cols-2 lg:grid-cols-4">
         <StatTile icon={Timer} tone="coral" label="Focus time" value={<>{totalFocusHours}<small>hours</small></>} note="Since you started" />
-        <StatTile icon={CheckSquare} tone="blue" label="Tasks done" value={totalTasksCompleted.toLocaleString()} note="Since you started" />
+        <StatTile icon={CheckSquare} tone="brand" label="Tasks done" value={totalTasksCompleted.toLocaleString()} note="Since you started" />
         <StatTile icon={Repeat} tone="green" label="Habits ticked" value={habitLogs.filter((l) => l.completed).length.toLocaleString()} note="Since you started" />
         <StatTile icon={Moon} tone="violet" label="Prayers" value={`${prayerCompletionRate}%`} note="Of the five today" />
       </div>
@@ -186,7 +186,7 @@ export default function AnalyticsPage() {
         </section>
 
         <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Tasks done">
-          <CardHead icon={CheckSquare} tone="blue" title="Tasks" subtitle="Done each day" />
+          <CardHead icon={CheckSquare} tone="brand" title="Tasks" subtitle="Done each day" />
           <div className="h-[240px]">
             <ResponsiveContainer>
               <BarChart data={taskData} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}>
@@ -194,7 +194,7 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="label" {...CHART_AXIS} minTickGap={16} />
                 <YAxis {...CHART_AXIS} allowDecimals={false} />
                 <Tooltip {...CHART_TOOLTIP} formatter={(value) => [value, 'Tasks done']} />
-                <Bar dataKey="completed" fill="var(--blue)" maxBarSize={24} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="completed" fill="var(--brand)" maxBarSize={24} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -232,7 +232,7 @@ export default function AnalyticsPage() {
       </div>
 
       <section className="tendly-card p-5 flex flex-col gap-4" aria-label="Active days">
-        <CardHead icon={CalendarRange} tone="blue" title="Active days" subtitle="Focus sessions and finished tasks, one square a day" />
+        <CardHead icon={CalendarRange} tone="brand" title="Active days" subtitle="Focus sessions and finished tasks, one square a day" />
         <div className="grid grid-flow-col grid-rows-7 auto-cols-fr gap-1 max-md:gap-[3px] max-md:[&>*:nth-child(-n+182)]:hidden">
           {heatmapData.map((d) => (
             <span key={d.date} title={`${format(new Date(`${d.date}T00:00`), 'd MMMM')}: ${d.count}`} className="aspect-square rounded-[22%]" style={{ background: getHeatColor(d.count) }} />

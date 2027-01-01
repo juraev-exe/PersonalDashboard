@@ -4,6 +4,7 @@ import CardHead from '../ui/CardHead';
 import Modal from '../ui/Modal';
 import { useToday } from '../../hooks/useToday';
 import { finishUpkeep } from '../../services/dayActions';
+import { money } from '../../services/money';
 import { describeUpkeep, needsAttention, UPKEEP_KINDS } from '../../services/upkeep';
 import { useToastStore } from '../../stores/toastStore';
 import { useUpkeepStore } from '../../stores/upkeepStore';
@@ -124,7 +125,7 @@ export default function UpkeepCard() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-medium text-foreground truncate" title={item.title}>{item.title}{item.kind === 'birthday' ? "'s birthday" : ''}</span>
                 <span className="block text-[12px] tabular-nums" style={{ color: late ? 'var(--coral-ink)' : 'var(--ink-3)' }}>
-                  {describeUpkeep(item, today)}{item.amount ? `, $${item.amount.toLocaleString()}` : ''}
+                  {describeUpkeep(item, today)}{item.amount ? `, ${money(item.amount, 'short')}` : ''}
                 </span>
               </span>
               {all && (
