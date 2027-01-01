@@ -80,6 +80,23 @@ export function getPrayerStatus(
   };
 }
 
+/** The Hijri date, which turns over at Maghrib. Empty where the browser has no Islamic calendar. */
+export function hijriDate(now: Date, slots: PrayerSlot[]): string {
+  const maghrib = slots.find((s) => s.prayer === PrayerName.MAGHRIB);
+  const format = new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (!format.resolvedOptions().calendar.startsWith('islamic')) return '';
+  return format.format(maghrib && now >= maghrib.start ? addDays(now, 1) : now).replace(/ AH$/, '');
+}
+
+/** "1 h 44 min 09 s", for a clock that counts down. */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const seconds = String(total % 60).padStart(2, '0');
+  return `${hours ? `${hours} h ` : ''}${minutes} min ${seconds} s`;
+}
+
 /** "2h 05m", "12m", or "under a minute". */
 export function formatDuration(ms: number): string {
   const minutes = Math.floor(ms / 60_000);

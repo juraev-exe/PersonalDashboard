@@ -14,7 +14,7 @@ export function getPrayerPreferences(
 }
 
 /** Today's prayers plus the current and next one, kept up to date by the clock. */
-export function usePrayerTimes() {
+export function usePrayerTimes(every = 15_000) {
   const location = useSettingsStore((s) => s.location);
   const prayerMethod = useSettingsStore((s) => s.prayerMethod);
   const asrMethod = useSettingsStore((s) => s.asrMethod);
@@ -22,13 +22,13 @@ export function usePrayerTimes() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const update = () => setNow(new Date());
-    const timer = setInterval(update, 15_000);
+    const timer = setInterval(update, every);
     document.addEventListener('visibilitychange', update);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', update);
     };
-  }, []);
+  }, [every]);
 
   return useMemo(() => {
     const prefs = getPrayerPreferences({ location, prayerMethod, asrMethod });

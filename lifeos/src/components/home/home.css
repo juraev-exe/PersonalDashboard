@@ -75,6 +75,7 @@
 @keyframes home-pop { from { opacity: 0; transform: scale(0.96); } }
 .sky-picker { left: 0; right: auto; width: 316px; max-width: calc(100vw - 32px); transform-origin: 0 0; }
 .late-picker { width: 272px; gap: 10px; }
+.sky-slider { width: 100%; min-height: 28px; accent-color: var(--primary); cursor: pointer; }
 .pick { min-height: 34px; padding: 0 13px; border-radius: 999px; background: var(--track); font-size: 12.5px; font-weight: 550; color: var(--foreground); cursor: pointer; transition: background-color 150ms ease; }
 .pick:hover { background: var(--hover); }
 .pick[aria-pressed='true'] { background: var(--primary); color: #fff; }
@@ -168,8 +169,11 @@
   .hero { min-height: 0; gap: 18px; padding: 18px 16px 16px; border-radius: 26px; }
   .hero-top { flex-direction: column; align-items: stretch; gap: 14px; }
   .home-greeting { margin-top: 18px; font-size: 44px; }
-  .day-ring { align-self: center; width: 276px; height: 276px; }
-  .day-ring-center { inset: 66px; }
+  .day-ring { align-self: center; width: 248px; height: 248px; }
+  .day-ring-center { inset: 58px; }
+  /* The land keeps one size at the bottom, and the room above the buttons shows the mosque under the ring. */
+  .hero-scene .scene-layer { top: auto; height: 640px; }
+  .hero-ask { margin-top: 112px; }
   .hero-ask-row { flex-wrap: wrap; }
   .hero-ask-row .ask-bar { flex: 1 1 100%; height: 56px; padding-left: 18px; }
   .hero-close { width: 100%; height: 48px; justify-content: center; }
