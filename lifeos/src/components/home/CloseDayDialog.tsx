@@ -98,7 +98,7 @@ export default function CloseDayDialog({ day, onClose }: { day: Day; onClose: ()
 
       {step === 'review' ? (
         <div ref={card} tabIndex={-1} className="close-day-card outline-none" key="review">
-          <h2 className="font-serif-display text-[34px] leading-none">Winding down</h2>
+          <h2 className="font-title text-[34px] leading-none">Winding down</h2>
           <p className="text-[13.5px] text-muted-foreground mt-2">{format(day.now, 'EEEE, d MMMM')}</p>
 
           <div className="mt-5">
@@ -143,7 +143,7 @@ export default function CloseDayDialog({ day, onClose }: { day: Day; onClose: ()
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-serif-display text-[38px] leading-none" style={{ color: 'inherit' }}>Rest well</h2>
+              <h2 className="font-title text-[38px] leading-none" style={{ color: 'inherit' }}>Rest well</h2>
               <p className="postcard-quiet text-[13px] mt-2">{format(day.now, 'EEEE, d MMMM yyyy')}</p>
             </div>
             <div className="postcard-stamp" aria-hidden="true"><LivingScene part="night" progress={0.5} /></div>
@@ -153,7 +153,7 @@ export default function CloseDayDialog({ day, onClose }: { day: Day; onClose: ()
               {stats.map((s) => (
                 <div key={s.label}>
                   <dt className="text-[12px]">{s.label}</dt>
-                  <dd className="font-serif-display text-[23px] leading-tight tabular-nums">{s.value}</dd>
+                  <dd className="font-title text-[23px] leading-tight tabular-nums">{s.value}</dd>
                 </div>
               ))}
             </dl>
@@ -163,7 +163,7 @@ export default function CloseDayDialog({ day, onClose }: { day: Day; onClose: ()
           {thanks.length > 0 && (
             <div className="mt-6 pt-4" style={{ borderTop: '1px solid #dfe3f0' }}>
               <p className="postcard-quiet text-[12px]">Grateful for</p>
-              <ul className="font-serif-display text-[20px] leading-snug mt-1">{thanks.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>
+              <ul className="font-title text-[20px] leading-snug mt-1">{thanks.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>
             </div>
           )}
           <button type="button" className="btn mt-7 w-full" onClick={onClose}>Good night</button>

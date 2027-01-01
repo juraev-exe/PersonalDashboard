@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise, WandSparkles } from 'lucide-react';
+import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import DayPlanCard from '../day/DayPlanCard';
 import { toneAt, type Tone } from '../layout/navConfig';
@@ -155,8 +155,8 @@ function PlanButtons({ day }: { day: Day }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <LateButton />
-      <button type="button" className="btn btn-magic btn-sm" onClick={() => tell(planMyDay())} disabled={day.todo.length === 0}>
-        <WandSparkles size={14} /> Plan my day
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => tell(planMyDay())} disabled={day.todo.length === 0}>
+        <CalendarClock size={14} /> Plan my day
       </button>
     </div>
   );

@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LucideProvider } from 'lucide-react';
 import MainLayout from './components/layout/MainLayout';
 import OfflineIndicator from './components/layout/OfflineIndicator';
+import PageTitle from './components/layout/PageTitle';
 import ErrorBoundary from './components/ErrorBoundary';
 import { useInitData } from './hooks/useInitData';
 import { useReminders } from './hooks/useReminders';
@@ -16,7 +16,6 @@ import { refreshAndroidPermission } from './services/notifications';
 import { isAndroidApp } from './services/platform';
 import '@fontsource-variable/geist/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
-import '@fontsource/instrument-serif/index.css';
 import './index.css';
 
 // Before the stores load and before anything syncs.
@@ -26,15 +25,6 @@ if (isAndroidApp) {
   void import('./services/androidApp').then(({ setUpAndroidApp }) => setUpAndroidApp());
   void refreshAndroidPermission();
 }
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 1,
-    },
-  },
-});
 
 function App() {
   const watchConnection = useAuthStore((s) => s.watchConnection);
@@ -55,6 +45,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <PageTitle />
       <OfflineIndicator />
       <MainLayout />
     </BrowserRouter>
@@ -65,9 +56,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
       <LucideProvider strokeWidth={1.8}>
-      <QueryClientProvider client={queryClient}>
         <App />
-      </QueryClientProvider>
       </LucideProvider>
     </ErrorBoundary>
   </React.StrictMode>

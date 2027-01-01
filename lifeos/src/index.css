@@ -111,6 +111,8 @@
   --font-display: 'Geist Variable', system-ui, -apple-system, sans-serif;
   --font-sans: 'Geist Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono Variable', monospace;
+  /* Titles and big numbers. Declared below. */
+  --font-title: 'LifeOS Title', 'Geist Variable', system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -277,26 +279,44 @@ p {
   font-family: var(--font-display);
 }
 
+/* Gabarito, drawn a little smaller: it is wide, and every size in the app is set for a narrow title. */
+@font-face {
+  font-family: 'LifeOS Title';
+  font-display: swap;
+  font-weight: 400 900;
+  size-adjust: 86%;
+  src: url('@fontsource-variable/gabarito/files/gabarito-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+1CD-1CE, U+218-21B, U+237, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+@font-face {
+  font-family: 'LifeOS Title';
+  font-display: swap;
+  font-weight: 400 900;
+  size-adjust: 86%;
+  src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
 /* Titles and the numbers that matter. */
-.font-serif-display {
-  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-  font-weight: 400;
-  letter-spacing: -0.012em;
+.font-title {
+  font-family: var(--font-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .card-title {
-  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-family: var(--font-title);
   font-size: 23px;
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--foreground);
 }
 
 .figure {
-  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-  font-weight: 400;
-  letter-spacing: -0.015em;
+  font-family: var(--font-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   font-variant-numeric: lining-nums;
 }
@@ -378,9 +398,10 @@ kbd,
 .card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .card-sub { margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .card-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-/* On a phone two or more buttons go under the title instead of squeezing it. */
+/* On a phone two or more buttons go under the title instead of squeezing it, and so does one that leaves it no room. */
 @media (max-width: 480px) {
   .card-head { flex-wrap: wrap; }
+  .card-head > .flex-1 { flex-basis: 96px; }
   .card-head-actions:has(> :nth-child(2)) { width: 100%; }
 }
 
@@ -587,14 +608,8 @@ button.btn:active {
   background: var(--primary);
   color: var(--primary-foreground);
 }
-/* For the one thing the app does for you, like planning the day. */
-.btn-magic {
-  background: linear-gradient(120deg, #3451e8, #7048ea 62%, #a63fd6);
-  color: #fff;
-}
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-  .btn-magic:hover:not(:disabled) { background: linear-gradient(120deg, #2a42cf, #6239d8 62%, #9433c2); }
 }
 
 .btn-secondary {

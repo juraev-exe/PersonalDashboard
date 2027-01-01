@@ -240,7 +240,7 @@ export default function NotesPage() {
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
                   onBlur={handleUpdate}
-                  className="font-serif-display w-full bg-transparent border-0 outline-none text-[34px]! leading-tight text-foreground placeholder:text-muted-foreground"
+                  className="font-title w-full bg-transparent border-0 outline-none text-[34px]! leading-tight text-foreground placeholder:text-muted-foreground"
                 />
                 <label className="flex items-center gap-2.5 text-muted-foreground">
                   <Tag size={15} className="shrink-0" />

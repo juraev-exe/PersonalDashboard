@@ -89,8 +89,8 @@ export default function PageBanner({ title, subtitle, children }: { title: React
   const section = sectionAt(useLocation().pathname);
   const hour = new Date().getHours();
   return (
-    <header className="banner" data-tone={section?.tone}>
-      <Scene path={section?.path ?? '/settings'} night={hour < 6 || hour >= 20} />
+    <header className="banner" data-tone={section?.tone ?? 'blue'}>
+      <Scene path={section?.path ?? 'lost'} night={hour < 6 || hour >= 20} />
       <div className="min-w-0">
         <h1 className="banner-title">{title}</h1>
         {subtitle && <div className="banner-subtitle">{subtitle}</div>}

@@ -1188,7 +1188,7 @@ export default function DashboardPage() {
                   <section className="tendly-card p-5 flex flex-col gap-4 min-w-0">
                     <CardHead icon={WeatherIcon} tone="sky" title={weather ? `${weather.temp}°, ${weather.text.toLowerCase()}` : 'Weather'} subtitle={weather ? `${placeName}, ${weather.low}° to ${weather.high}° today` : 'No reading yet'} />
                     <blockquote className="tendly-subtile p-4 mt-auto">
-                      <p className="font-serif-display text-[20px] leading-snug text-foreground">{dailyQuote.text}</p>
+                      <p className="font-title text-[20px] leading-snug text-foreground">{dailyQuote.text}</p>
                       <footer className="text-[13px] text-muted-foreground mt-2">{dailyQuote.author}</footer>
                     </blockquote>
                   </section>

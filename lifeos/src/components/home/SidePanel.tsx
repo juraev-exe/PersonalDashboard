@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlarmClock, NotebookPen, PanelRightClose, Star, WandSparkles } from 'lucide-react';
+import { AlarmClock, CalendarClock, NotebookPen, PanelRightClose, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useDay } from '../../hooks/useDay';
 import { clockOf, whatsOn } from '../../services/dayPlanner';
@@ -18,7 +18,7 @@ function Assistant() {
   const { current, next } = whatsOn(day.blocks, day.minute);
   const count = day.todo.length;
   const actions: { say: string; sub: string; icon: typeof Star; tone: Tone }[] = [
-    { say: 'Plan my day', sub: count ? `${count} ${count === 1 ? 'task needs' : 'tasks need'} a time` : 'Every task has a time', icon: WandSparkles, tone: 'violet' },
+    { say: 'Plan my day', sub: count ? `${count} ${count === 1 ? 'task needs' : 'tasks need'} a time` : 'Every task has a time', icon: CalendarClock, tone: 'violet' },
     { say: 'What should I do first?', sub: day.todo[0]?.title ?? 'Nothing is waiting', icon: Star, tone: 'green' },
     { say: "I'm running late", sub: 'Moves the rest of your plan', icon: AlarmClock, tone: 'coral' },
   ];
@@ -27,7 +27,7 @@ function Assistant() {
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center gap-6 px-1 py-4">
         <div>
           <span className={`orb${ask.busy ? ' is-busy' : ''}`} aria-hidden="true" />
-          <h2 className="font-serif-display text-[34px] leading-[1.05] text-foreground mt-7">What's next?</h2>
+          <h2 className="font-title text-[34px] leading-[1.05] text-foreground mt-7">What's next?</h2>
           <p className="text-[14px] text-muted-foreground mt-2">
             {current ? `"${current.item.title}" is on until ${clockOf(current.end)}.` : next ? `Next is "${next.item.title}" at ${clockOf(next.start)}.` : 'Nothing is planned from here on.'}
           </p>

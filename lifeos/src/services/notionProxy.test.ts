@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import handler from '../../api/notion';
+import microsoft from '../../api/microsoft';
 import { createNotionKeyMiddleware } from '../../notionDevServer';
 
 const KEY = 'server-key';
@@ -87,7 +88,34 @@ describe('Notion proxy on Vercel', () => {
   it('is the same file in both deploy folders', () => {
     const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
     expect(read('api/notion.ts')).toBe(read('../api/notion.ts'));
+    expect(read('api/microsoft.ts')).toBe(read('../api/microsoft.ts'));
   });
+
+  it.each([['Notion', handler, '/api/notion/pages'], ['Microsoft', microsoft, '/api/microsoft/me']])(
+    'stops a flood of %s requests from one address for a minute',
+    async (_name, proxy, url) => {
+      const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      const ask = async (address: string) => {
+        const out = { status: 0, wait: '' };
+        const res: any = {
+          setHeader: (name: string, value: string) => { if (name === 'Retry-After') out.wait = value; },
+          status: (code: number) => ((out.status = code), res),
+          json: () => res,
+        };
+        await proxy({ url, method: 'GET', headers: { authorization: 'Bearer personal', 'x-real-ip': address } } as any, res);
+        return out;
+      };
+      for (let i = 0; i < 300; i++) expect((await ask('10.0.0.1')).status).toBe(200);
+      const sent = fetchMock.mock.calls.length;
+      expect(await ask('10.0.0.1')).toEqual({ status: 429, wait: '60' });
+      expect(fetchMock.mock.calls).toHaveLength(sent);
+      expect((await ask('10.0.0.2')).status).toBe(200);
+
+      now.mockReturnValue(1_060_000);
+      expect((await ask('10.0.0.1')).status).toBe(200);
+      now.mockRestore();
+    }
+  );
 });
 
 describe('Notion key on the local server', () => {

@@ -116,14 +116,9 @@ export function completePhase(): void {
   }
 }
 
-const formatClock = (seconds: number) =>
-  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-
 export function useFocusTimerEngine() {
   const isRunning = usePomodoroStore((s) => s.isRunning);
   const loaded = usePomodoroStore((s) => s.loaded);
-  const mode = usePomodoroStore((s) => s.mode);
-  const timeRemaining = usePomodoroStore((s) => s.timeRemaining);
 
   useEffect(() => {
     // Wait for saved sessions, or the load would overwrite the one being logged.
@@ -150,18 +145,4 @@ export function useFocusTimerEngine() {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
-
-  // Show the countdown in the tab title.
-  useEffect(() => {
-    if (!isRunning) return;
-    const original = document.title;
-    return () => {
-      document.title = original;
-    };
-  }, [isRunning]);
-  useEffect(() => {
-    if (isRunning) {
-      document.title = `${formatClock(timeRemaining)}, ${mode === TimerMode.FOCUS ? 'Focus' : 'Break'}`;
-    }
-  }, [isRunning, mode, timeRemaining]);
 }

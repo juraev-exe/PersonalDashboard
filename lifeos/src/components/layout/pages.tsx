@@ -44,6 +44,8 @@ function later(path: string, load: Load): ReactNode {
 
 const pages: Record<string, ReactNode> = {
   '/': <DashboardPage />,
+  // The start file itself, in case a browser or an installed app opens it by name.
+  '/index.html': <Navigate to="/" replace />,
   '/pomodoro': <Navigate to="/focus" replace />,
   '/focus': later('/focus', () => import('../../pages/FocusPage')),
   '/tasks': later('/tasks', () => import('../../pages/TasksPage')),
@@ -63,7 +65,11 @@ const pages: Record<string, ReactNode> = {
   '/widget-demo': later('/widget-demo', () => import('../ui/demo')),
 };
 
-export const pageAt = (path: string): ReactNode => pages[path.replace(/(.)\/+$/, '$1')] ?? pages['/'];
+const notFound = later('not-found', () => import('../../pages/NotFoundPage'));
+
+const named = (path: string): ReactNode | undefined => pages[path.replace(/(.)\/+$/, '$1')];
+export const hasPage = (path: string): boolean => named(path) !== undefined;
+export const pageAt = (path: string): ReactNode => named(path) ?? notFound;
 
 /** Fetches a page before it is needed, so there is something to show under the finger. */
 export const preloadPage = (path: string): void => {

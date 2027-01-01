@@ -11,7 +11,7 @@ import Field from '../components/ui/Field';
 import AutomationSettings from '../components/AutomationSettings';
 import SampleDataCleanup from '../components/SampleDataCleanup';
 import DeviceSync from '../components/DeviceSync';
-import { supabase } from '../services/supabase';
+import { isSupabaseConfigured } from '../services/supabase';
 import { isAndroidApp, isInstalledApp } from '../services/platform';
 import { saveFile } from '../services/saveFile';
 import { useToastStore } from '../stores/toastStore';
@@ -114,7 +114,7 @@ export default function SettingsPage() {
   };
 
   const handleConnectGoogle = async () => {
-    if (!supabase) {
+    if (!isSupabaseConfigured) {
       say('This copy of LifeOS has no server for signing in to Google.', true);
       return;
     }

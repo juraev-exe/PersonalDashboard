@@ -59,7 +59,20 @@ export default defineConfig(({ mode }) => ({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
-  build: { outDir: mode === 'app' ? 'dist-app' : 'dist' },
+  build: {
+    outDir: mode === 'app' ? 'dist-app' : 'dist',
+    rolldownOptions: {
+      output: {
+        // These rarely change, so an update of LifeOS doesn't download them again.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/ },
+            { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5180,
     proxy: {

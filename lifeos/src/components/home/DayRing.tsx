@@ -50,7 +50,7 @@ export default function DayRing({ day }: { day: Day }) {
       </svg>
       <div className="day-ring-center">
         <span className="text-[12px] font-semibold" style={{ color: 'var(--blue-ink)' }}>{current ? 'Now' : 'Free time'}</span>
-        <span className="font-serif-display text-[25px] leading-[1.05] text-foreground line-clamp-2" title={current?.item.title}>
+        <span className="font-title text-[25px] leading-[1.05] text-foreground line-clamp-2" title={current?.item.title}>
           {current ? current.item.title : next ? formatMinutes(until) : 'All yours'}
         </span>
         <span className="text-[12px] leading-snug text-muted-foreground tabular-nums line-clamp-2">

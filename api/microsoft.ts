@@ -1,5 +1,30 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
+/** Microsoft To Do proxy. This file exists twice, in /api and /lifeos/api. Keep both copies identical. */
+
+/** Requests a minute from one address. Normal use stays far below it. */
+const LIMIT = 300;
+const MINUTE = 60_000;
+const callers = new Map<string, { count: number; since: number }>();
+
+/**
+ * Seconds until this address may ask again, or 0. Every running copy of this function counts for
+ * itself, so this slows a flood down but does not replace a rule in the Vercel Firewall.
+ */
+function secondsToWait(req: VercelRequest): number {
+  const now = Date.now();
+  // Set by Vercel, so a caller can't make one up.
+  const address = String(req.headers['x-real-ip'] ?? 'unknown');
+  const caller = callers.get(address);
+  if (!caller || now - caller.since >= MINUTE) {
+    if (callers.size >= 5000) callers.clear();
+    callers.set(address, { count: 1, since: now });
+    return 0;
+  }
+  caller.count += 1;
+  return caller.count > LIMIT ? Math.ceil((caller.since + MINUTE - now) / 1000) : 0;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -14,6 +39,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
+  }
+
+  const wait = secondsToWait(req);
+  if (wait > 0) {
+    res.setHeader('Retry-After', String(wait));
+    return res.status(429).json({ message: `Too many requests. Try again in ${wait} seconds.` });
   }
 
   const url = req.url || '';

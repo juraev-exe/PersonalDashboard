@@ -89,7 +89,7 @@ export default function HomeHero({ accountName, onShowPanel }: { accountName?: s
             <SkyPill now={now} part={part} weather={weather} choice={choice} onChoose={setChoice} />
             {onShowPanel && <button type="button" className="scene-chip hero-panel" onClick={onShowPanel}><PanelRightOpen size={15} /> Assistant</button>}
           </div>
-          <h1 className="home-greeting scene-text font-serif-display">
+          <h1 className="home-greeting scene-text font-title">
             {greetingFor(now, name)}
             <button type="button" className="home-name" onClick={() => setNaming(true)} aria-label={name ? 'Change your name' : 'Add your name'} title={name ? 'Change your name' : 'Add your name'}>
               <PenLine size={15} />
