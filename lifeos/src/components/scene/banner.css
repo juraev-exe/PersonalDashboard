@@ -12,7 +12,7 @@
 .banner[data-tone='pink'] { --s1: #432678; --s2: #A94690; --s3: #FFC09D; --h1: #FFC6A0; --h2: #F18C9C; --h3: #B95594; --h4: #5E2F7F; --t1: #3E2468; --t2: #33A7A2; --t3: #F7C25E; }
 .banner[data-tone='slate'] { --s1: #28315A; --s2: #4F5D8F; --s3: #C6CFEA; --h1: #B3BEDE; --h2: #8997C2; --h3: #5D6C9C; --h4: #343F6B; --t1: #2A3459; --t2: #8FB8AB; --t3: #E3BC76; }
 
-.banner-title { font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif; font-size: clamp(38px, 4.6vw, 58px); font-weight: 400; line-height: 1; letter-spacing: -0.015em; text-shadow: 0 1px 14px rgba(8, 12, 40, 0.28); }
+.banner-title { font-family: var(--font-title); font-size: clamp(38px, 4.6vw, 58px); font-weight: 600; line-height: 1; letter-spacing: -0.02em; text-shadow: 0 1px 14px rgba(8, 12, 40, 0.28); }
 .banner-subtitle { max-width: 56ch; margin-top: 10px; font-size: 14.5px; font-weight: 500; line-height: 1.45; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.5), 0 0 16px rgba(8, 12, 40, 0.4); }
 .banner-subtitle a { text-decoration: underline; text-underline-offset: 3px; }
 .banner-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: none; max-width: 60%; }
@@ -92,4 +92,8 @@
   .banner-cloud:nth-of-type(3) { display: none; }
   .banner-subtitle { font-size: 14px; }
   .banner-actions { justify-content: flex-start; max-width: 100%; margin-top: auto; }
+}
+/* Long names would run into the sun or the moon. */
+@media (max-width: 360px) {
+  .banner-title { font-size: 36px; }
 }

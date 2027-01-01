@@ -14,6 +14,7 @@ import CardHead from '../components/ui/CardHead';
 import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
 import StatTile from '../components/ui/StatTile';
+import SwipeRow from '../components/ui/SwipeRow';
 import { PICK_COLORS, toneOf } from '../utils/pickColors';
 import { CHART_AXIS, CHART_COLORS, CHART_OTHER, CHART_TOOLTIP } from '../utils/tones';
 
@@ -202,8 +203,10 @@ export default function DetoxPage() {
             {screentimeLogs.length === 0 ? (
               <p className="text-[14px] text-muted-foreground">Nothing logged yet.</p>
             ) : (
-              [...screentimeLogs].reverse().map((log) => (
-                <div key={log.id} className="list-row">
+              [...screentimeLogs].reverse().map((log) => {
+                const remove = () => deleteWithUndo({ collection: 'screentime_logs', item: log, name: `${log.category}, ${log.hours}h`, remove: deleteScreentimeLog, reload: loadDetoxData });
+                return (
+                <SwipeRow key={log.id} name={`${log.category}, ${log.hours} hours on ${log.date}`} onDelete={remove} className="list-row">
                   <span className="size-2.5 rounded-full shrink-0" style={{ background: colorOf(log.category) }} />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[14px] font-medium text-foreground truncate">{log.category}</span>
@@ -213,13 +216,14 @@ export default function DetoxPage() {
                   <button
                     type="button"
                     aria-label={`Delete ${log.category}, ${log.hours} hours on ${log.date}`}
-                    onClick={() => void deleteWithUndo({ collection: 'screentime_logs', item: log, name: `${log.category}, ${log.hours}h`, remove: deleteScreentimeLog, reload: loadDetoxData })}
+                    onClick={() => void remove()}
                     className="btn btn-ghost btn-icon"
                   >
                     <Trash2 size={14} />
                   </button>
-                </div>
-              ))
+                </SwipeRow>
+                );
+              })
             )}
           </div>
         </section>

@@ -156,6 +156,16 @@ export const LANDMARKS: Record<string, ReactNode> = {
       <Window x={-17} y={-21} /><Window x={10} y={-21} /><rect x={-5} y={-17} width={10} height={17} rx={5} fill="#3a2788" />
     </g>
   ),
+  // An address without a page: a signpost that points both ways.
+  lost: (
+    <g>
+      <rect x={-2.5} y={-80} width={5} height={80} rx={1.5} fill="#7a4a3a" />
+      <path fill="#fff3dc" d="M-4 -74H30L40 -65L30 -56H-4Z" />
+      <path fill="#ffc86f" d="M4 -50H-28L-38 -41L-28 -32H4Z" />
+      <g stroke="#7a4a3a" strokeWidth={2.6} strokeLinecap="round" opacity={0.7}><path d="M4 -65H24M-22 -41H-4" /></g>
+      <path fill="#fff" opacity={0.85} d="M-14 0C-13 -9 -7 -9 -5 -4C-3 -10 5 -10 7 -4C10 -8 15 -6 15 0Z" />
+    </g>
+  ),
   '/settings': (
     <g>
       <rect x={-40} y={-30} width={50} height={30} fill="#f3e9da" />

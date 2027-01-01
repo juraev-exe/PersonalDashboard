@@ -48,6 +48,6 @@ it('knows every achievement the app can unlock', () => {
   }
 });
 
-it('offers the same schema file for download', () => {
-  expect(read('public/supabase_schema.sql')).toBe(schema);
+it('keeps the schema off the website', () => {
+  expect(readdirSync(resolve(process.cwd(), 'public')).filter((f) => f.endsWith('.sql'))).toEqual([]);
 });

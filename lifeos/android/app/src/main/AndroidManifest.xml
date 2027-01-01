@@ -40,4 +40,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Prayer, event and timer reminders are only useful on the minute. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- The short tick when a page or a tab changes. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

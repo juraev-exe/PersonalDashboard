@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise, WandSparkles } from 'lucide-react';
+import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import DayPlanCard from '../day/DayPlanCard';
-import type { Tone } from '../layout/navConfig';
+import { toneAt, type Tone } from '../layout/navConfig';
 import CardHead from '../ui/CardHead';
 import Modal from '../ui/Modal';
 import { useDay, type Day } from '../../hooks/useDay';
@@ -155,8 +154,8 @@ function PlanButtons({ day }: { day: Day }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <LateButton />
-      <button type="button" className="btn btn-magic btn-sm" onClick={() => tell(planMyDay())} disabled={day.todo.length === 0}>
-        <WandSparkles size={14} /> Plan my day
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => tell(planMyDay())} disabled={day.todo.length === 0}>
+        <CalendarClock size={14} /> Plan my day
       </button>
     </div>
   );
@@ -277,11 +276,6 @@ export default function DayTimeline() {
           <PlanButtons day={day} />
           <FullNotice tasks={left} />
         </div>
-        <DayPlanCard
-          date={day.today}
-          limit={6}
-          action={<button type="button" onClick={() => navigate('/day')} className="btn btn-secondary btn-sm">Open My Day</button>}
-        />
       </div>
     );
   }
@@ -289,7 +283,7 @@ export default function DayTimeline() {
   const chips = allChips ? todo : todo.slice(0, MAX_CHIPS);
 
   return (
-    <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Your day">
+    <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Your day" data-no-swipe>
       <CardHead
         icon={CalendarClock}
         tone="blue"
@@ -414,7 +408,7 @@ export default function DayTimeline() {
       </div>
 
       {drag?.kind === 'task' && createPortal(
-        <div className="plan-chip is-flying" style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)` }}>{drag.task.title}</div>,
+        <div className="plan-chip is-flying" data-tone={toneAt(window.location.pathname)} style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)` }}>{drag.task.title}</div>,
         document.body
       )}
       {open && <BlockDialog block={open} onClose={() => setOpen(null)} />}

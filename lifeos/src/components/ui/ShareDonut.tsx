@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { CHART_COLORS, CHART_OTHER, CHART_TOOLTIP } from '../../utils/tones';
+import Rolling from './Rolling';
 
 const OTHER = 'Other';
 
@@ -38,7 +39,7 @@ export default function ShareDonut({ parts, order, format, caption }: { parts: P
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="figure text-[32px] text-foreground">{format(total)}</span>
+          <span className="figure text-[32px] text-foreground"><Rolling text={format(total)} /></span>
           <span className="text-[12.5px] text-muted-foreground mt-1">{caption}</span>
         </div>
       </div>

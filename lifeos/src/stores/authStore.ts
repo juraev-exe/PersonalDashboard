@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from '../services/supabase';
+import { connectSupabase } from '../services/supabase';
 import { useSettingsStore } from './settingsStore';
 import type { User } from '../types';
 
@@ -37,15 +37,26 @@ export const useAuthStore = create<AuthState>((set) => ({
   initialized: true,
 
   watchConnection: () => {
-    if (!supabase) return () => {};
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      set({ session });
-      // Only present right after returning from Google.
-      if (session?.provider_token) {
-        useSettingsStore.getState().setGoogleSession(session.provider_token, session.user.email ?? '');
-      }
-    });
-    return () => subscription.unsubscribe();
+    let stopped = false;
+    let stop = () => {};
+    connectSupabase().then(
+      (client) => {
+        if (!client || stopped) return;
+        const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+          set({ session });
+          // Only present right after returning from Google.
+          if (session?.provider_token) {
+            useSettingsStore.getState().setGoogleSession(session.provider_token, session.user.email ?? '');
+          }
+        });
+        stop = () => subscription.unsubscribe();
+      },
+      (e) => console.warn('Could not load the Google connection:', e)
+    );
+    return () => {
+      stopped = true;
+      stop();
+    };
   },
 
   updateUserXp: async (level, xp) => set((s) => (s.user ? { user: { ...s.user, level, xp } } : {})),

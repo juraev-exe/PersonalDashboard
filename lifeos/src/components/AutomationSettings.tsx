@@ -114,7 +114,7 @@ export default function AutomationSettings() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
+      <div className="grid gap-3.5 md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
         <div>
           <label htmlFor="prayer-method" className="field-label">Prayer time method</label>
           <select

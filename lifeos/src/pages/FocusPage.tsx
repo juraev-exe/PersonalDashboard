@@ -67,7 +67,7 @@ function RunningTimer({ onSkip, showMusic, onToggleMusic }: { onSkip: () => void
       </div>
       <div className="focus-live-body">
         <div className="focus-live-main">
-          <h1 className="focus-live-task font-serif-display">{focusing ? currentNotes || 'One thing at a time' : 'Take a break'}</h1>
+          <h1 className="focus-live-task font-title">{focusing ? currentNotes || 'One thing at a time' : 'Take a break'}</h1>
           <div className="focus-ring">
             <svg viewBox="0 0 340 340" aria-hidden="true">
               <circle cx="170" cy="170" r={R} fill="none" stroke="rgba(12, 18, 62, 0.5)" strokeWidth="38" />
@@ -75,7 +75,7 @@ function RunningTimer({ onSkip, showMusic, onToggleMusic }: { onSkip: () => void
               <circle cx="170" cy="170" r="132" fill="var(--card)" />
             </svg>
             <div className="focus-ring-center">
-              <span role="timer" className="figure text-[76px]">{clockOf(timeRemaining)}</span>
+              <span role="timer" className="figure tabular-nums text-[76px]">{clockOf(timeRemaining)}</span>
               <span className="tone-pill">{isRunning ? (focusing ? currentCategory : 'Break') : 'Paused'}</span>
             </div>
           </div>
@@ -152,7 +152,7 @@ export default function FocusPage() {
           </div>
 
           <div className="flex flex-wrap items-end justify-between gap-5">
-            <p className="figure text-foreground text-[96px] max-sm:text-[80px]">{clockOf(timeRemaining)}</p>
+            <p className="figure tabular-nums text-foreground text-[96px] max-sm:text-[80px]">{clockOf(timeRemaining)}</p>
             <button type="button" onClick={() => startTimer(timeRemaining)} className="btn btn-primary h-[54px]! px-8! text-[15px]! max-sm:w-full">
               {focusing ? <Play size={17} fill="currentColor" /> : <Coffee size={17} />} {focusing ? 'Start' : 'Start the break'}
             </button>

@@ -3,6 +3,7 @@ import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ArrowUpRight, BookOpen, CalendarDays, Footprints, GlassWater, Pencil, Plus, Wallet, type LucideProps } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../ui/Modal';
+import Rolling from '../ui/Rolling';
 import { useDayGoals } from '../../hooks/useDayGoals';
 import { useToday } from '../../hooks/useToday';
 import { logPages, setSteps } from '../../services/dayActions';
@@ -36,7 +37,7 @@ function Card({ title, icon: Icon, tone, value, unit, note, progress, action }: 
         <h2 className="stat-title">{title}</h2>
         <button type="button" className="stat-act" aria-label={action.label} title={action.label} onClick={action.onClick}><ActionIcon size={16} strokeWidth={2.2} /></button>
       </div>
-      <div className="stat-value figure">{value}{unit && <small>{unit}</small>}</div>
+      <div className="stat-value figure"><Rolling text={value} />{unit && <small>{unit}</small>}</div>
       <div className="stat-note">{note}</div>
       {progress && <ProgressBar value={progress.value} goal={progress.goal} label={title} />}
     </section>

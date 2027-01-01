@@ -6,12 +6,13 @@ import { skyAt, skyWeather } from './sky';
 const at = (hours: number, minutes = 0) => new Date(2026, 11, 28, hours, minutes);
 const slots = [
   { prayer: PrayerName.FAJR, dateKey: '', start: at(6), end: at(7, 30) },
+  { prayer: PrayerName.ASR, dateKey: '', start: at(14), end: at(17) },
   { prayer: PrayerName.MAGHRIB, dateKey: '', start: at(17), end: at(18, 30) },
 ] as PrayerSlot[];
 
-it('follows the real sunrise and sunset', () => {
+it('brings a new sky with sunrise and the prayers', () => {
   const parts = [at(3), at(6, 30), at(8), at(12), at(16, 30), at(18), at(19)].map((now) => skyAt(now, slots).part);
-  expect(parts).toEqual(['night', 'dawn', 'dawn', 'day', 'dusk', 'dusk', 'night']);
+  expect(parts).toEqual(['night', 'dawn', 'dawn', 'day', 'afternoon', 'dusk', 'night']);
 });
 
 it('moves the sun across the day and the moon across the night', () => {

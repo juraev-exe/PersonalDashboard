@@ -83,25 +83,32 @@ const allItems = navGroups.flatMap((g) => g.items);
 const pick = (...paths: string[]) => paths.map((path) => allItems.find((i) => i.path === path)!);
 
 /** What the slim menu shows. The rest is one click away in "All sections". */
-export const railNav: NavItem[] = pick('/', '/day', '/tasks', '/habits', '/calendar', '/focus', '/notes', '/journal', '/finance');
+export const railNav: NavItem[] = pick('/', '/day', '/tasks', '/habits', '/calendar', '/prayers', '/focus', '/notes', '/journal', '/finance');
 
-/** The four destinations pinned to the mobile bottom bar; everything else lives behind "More". */
-export const primaryMobileNav: NavItem[] = pick('/', '/tasks', '/habits', '/calendar');
+/** How many pages fit in the phone's bottom bar next to "New" and "More". */
+export const BAR_LIMIT = 5;
+
+const usualTabs = ['/', '/day', '/tasks', '/habits', '/calendar'];
+
+/** The pages in the phone's bottom bar, always in the order of the menu. */
+export function barTabs(chosen?: string[]): NavItem[] {
+  const found = allItems.filter((i) => (chosen ?? usualTabs).includes(i.path)).slice(0, BAR_LIMIT);
+  return found.length > 0 ? found : pick(...usualTabs);
+}
 
 export const isActivePath = (pathname: string, path: string) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
 
 export const sectionAt = (pathname: string): NavItem | undefined => allItems.find((i) => isActivePath(pathname, i.path));
 
+/** The colour of a page. Dialogs are outside the page in the document, so they ask for it themselves. */
+export const toneAt = (pathname: string): Tone => sectionAt(pathname)?.tone ?? 'blue';
+
 /** Icon for the "More" tab that opens the full navigation sheet. */
 export const moreNavIcon = LayoutGrid;
 
-const primaryPaths = new Set(primaryMobileNav.map((i) => i.path));
-
-/** Everything not already pinned to the bottom bar, flattened for the "More" sheet. */
-export const secondaryNavGroups: NavGroup[] = navGroups
-  .map((group) => ({
-    ...group,
-    items: group.items.filter((item) => !primaryPaths.has(item.path)),
-  }))
-  .filter((group) => group.items.length > 0);
+/** Everything that is not in the bottom bar, for the "More" sheet. */
+export const groupsOutsideBar = (tabs: NavItem[]): NavGroup[] =>
+  navGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !tabs.includes(item)) }))
+    .filter((group) => group.items.length > 0);

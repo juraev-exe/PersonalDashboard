@@ -3,13 +3,13 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const cloud = vi.hoisted(() => ({ secrets: [] as string[], problem: '' }));
 vi.mock('../services/supabase', () => ({
   isSupabaseConfigured: true,
-  supabase: {
+  connectSupabase: async () => ({
     rpc: async (name: string, { p_secret }: { p_secret: string }) => {
       if (name === 'lifeos_sync_pull') return { data: [], error: null };
       cloud.secrets.push(p_secret);
       return { data: null, error: cloud.problem ? { message: cloud.problem } : null };
     },
-  },
+  }),
 }));
 
 import { useDeviceSyncStore } from './deviceSyncStore';

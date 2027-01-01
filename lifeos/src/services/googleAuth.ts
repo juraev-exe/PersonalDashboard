@@ -1,13 +1,13 @@
-import { supabase } from './supabase';
+import { connectSupabase } from './supabase';
 
 /**
  * Trigger Google OAuth with Calendar + Sheets scopes.
  * Redirects back to /settings so the token is captured on return.
  */
 export const connectGoogleCalendar = async () => {
-  if (!supabase) return { error: 'Supabase client not initialized' };
-
   try {
+    const supabase = await connectSupabase();
+    if (!supabase) return { error: 'Supabase client not initialized' };
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -37,7 +37,7 @@ export const connectGoogleCalendar = async () => {
  * Sign out from Supabase (clears the Google session too).
  */
 export const disconnectGoogle = async () => {
-  if (!supabase) return;
-  await supabase.auth.signOut();
+  const supabase = await connectSupabase().catch(() => null);
+  await supabase?.auth.signOut();
 };
 

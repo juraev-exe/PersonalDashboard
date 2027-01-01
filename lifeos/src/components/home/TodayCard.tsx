@@ -79,7 +79,7 @@ export default function TodayCard() {
           <span className="text-[12.5px] text-muted-foreground tabular-nums whitespace-nowrap">{done} of {done + due} done</span>
         </div>
       )}
-      <ul className="flex flex-col">
+      <ul className="flex flex-col comes-in">
         {open.slice(0, SHOWN).map((t) => {
           const top = starred.includes(t.id);
           const late = isDueBy(t.dueDate, today) && toLocalDateKey(t.dueDate) !== today;

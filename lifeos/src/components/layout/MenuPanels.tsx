@@ -59,6 +59,8 @@ export function SectionsPanel({ groups = navGroups, onDone }: { groups?: NavGrou
       {groups.map((group) => (
         <div key={group.title}>
           <p className="px-2.5 pb-1 text-[12px] font-medium text-muted-foreground">{group.title}</p>
+          {/* Two next to each other on a phone, so the whole list fits in the sheet. */}
+          <div className="max-sm:grid max-sm:grid-cols-2">
           {group.items.map(({ path, label, icon: Icon, tone }) => (
             <button
               key={path}
@@ -72,6 +74,7 @@ export function SectionsPanel({ groups = navGroups, onDone }: { groups?: NavGrou
               <span className="text-[13.5px] font-medium text-foreground">{label}</span>
             </button>
           ))}
+          </div>
         </div>
       ))}
     </div>

@@ -127,7 +127,7 @@ export default function HabitsPage() {
             </div>
           </div>
 
-          <ul className="pb-3">
+          <ul className="pb-3 comes-in">
             {active.map((habit) => (
               <li key={habit.id} data-tone={toneFor(habit.name)} className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5">
                 <button

@@ -2,6 +2,9 @@ import React, { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useMediaQuery';
+import { toneAt } from '../layout/navConfig';
+import { Grip, useKeyboardHeight, useSheetDrag } from './sheet';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -14,6 +17,7 @@ export interface ModalProps {
   className?: string;
 }
 
+/** A card in the middle of the screen. On phones a sheet from the bottom, which a drag down closes. */
 export default function Modal({
   isOpen,
   onClose,
@@ -24,6 +28,12 @@ export default function Modal({
   maxWidth = 500,
   className = '',
 }: ModalProps) {
+  const phone = useIsMobile();
+  const { panel, handle } = useSheetDrag(onClose);
+  const keyboard = useKeyboardHeight(phone && isOpen);
+  const side = phone ? 20 : 26;
+  const safeBottom = 'env(safe-area-inset-bottom, 0px)';
+
   // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
@@ -54,6 +64,7 @@ export default function Modal({
       {isOpen && (
         <div
           role="dialog"
+          data-tone={toneAt(window.location.pathname)}
           aria-modal="true"
           aria-label={typeof title === 'string' ? title : undefined}
           style={{
@@ -61,10 +72,11 @@ export default function Modal({
             inset: 0,
             zIndex: 9999,
             display: 'flex',
-            alignItems: 'center',
+            alignItems: phone ? 'flex-end' : 'center',
             justifyContent: 'center',
-            padding: '24px 16px',
-            overflowY: 'auto',
+            padding: phone ? `calc(28px + env(safe-area-inset-top, 0px)) 0 ${keyboard}px` : '24px 16px',
+            // Clipped, not hidden: focusing a field while the sheet comes up would scroll a hidden one.
+            overflow: phone ? 'clip' : 'hidden auto',
           }}
         >
           {/* Backdrop */}
@@ -72,7 +84,7 @@ export default function Modal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: phone ? 0.25 : 0.15 }}
             onClick={onClose}
             style={{
               position: 'fixed',
@@ -83,35 +95,41 @@ export default function Modal({
 
           {/* Modal Card Window */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            key={phone ? 'sheet' : 'card'}
+            initial={phone ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={phone ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={phone ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={phone ? { duration: 0.3, ease: [0.32, 0.72, 0, 1] } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className={className}
+            className={`${phone ? 'modal-sheet ' : ''}${className}`}
+            {...(phone ? panel : {})}
             style={{
               position: 'relative',
               zIndex: 10000,
-              margin: 'auto',
+              margin: phone ? 0 : 'auto',
               width: '100%',
-              maxWidth,
-              maxHeight: 'calc(100dvh - 48px)',
+              maxWidth: phone ? 620 : maxWidth,
+              maxHeight: phone ? '100%' : 'calc(100dvh - 48px)',
               display: 'flex',
               flexDirection: 'column',
               background: 'var(--color-bg-secondary)',
-              borderRadius: 24,
+              borderRadius: phone ? '28px 28px 0 0' : 24,
               boxShadow: 'var(--shadow-pop)',
-              overflow: 'hidden',
+              // The strip below a sheet that is pulled up has to show.
+              overflow: phone ? 'visible' : 'hidden',
             }}
           >
             {/* Header */}
+            {phone && !title && !subtitle && <div {...handle}><Grip /></div>}
             {(title || subtitle) && (
+              <div {...(phone ? handle : {})}>
+              {phone && <Grip />}
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
                   justifyContent: 'space-between',
-                  padding: '24px 26px 4px',
+                  padding: phone ? `4px ${side}px 4px` : '24px 26px 4px',
                 }}
               >
                 <div>
@@ -151,14 +169,17 @@ export default function Modal({
                   <X size={16} />
                 </button>
               </div>
+              </div>
             )}
 
             {/* Scrollable Content Body */}
             <div
               style={{
-                padding: '18px 26px 24px',
+                padding: phone ? `14px ${side}px ${footer ? '20px' : `calc(24px + ${safeBottom})`}` : '18px 26px 24px',
                 overflowY: 'auto',
+                overscrollBehavior: 'contain',
                 flex: 1,
+                minHeight: 0,
               }}
             >
               {children}
@@ -172,7 +193,7 @@ export default function Modal({
                   alignItems: 'center',
                   justifyContent: 'flex-end',
                   gap: 10,
-                  padding: '14px 26px 20px',
+                  padding: phone ? `12px ${side}px calc(16px + ${safeBottom})` : '14px 26px 20px',
                   borderTop: '1px solid var(--color-border)',
                 }}
               >

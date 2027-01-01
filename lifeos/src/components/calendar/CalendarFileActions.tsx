@@ -91,7 +91,7 @@ export default function CalendarFileActions() {
         </button>
       </div>
       {(result || added.length > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5 }}>
+        <div className="flex items-center gap-2.5 text-[12.5px] max-md:flex-wrap">
           {result && (
             <p role={result.failed ? 'alert' : 'status'} style={{ color: result.failed ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>
               {result.message}

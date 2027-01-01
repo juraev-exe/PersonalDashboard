@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { ChevronDown, Cloud, CloudRain, CloudSnow, Moon, Sun } from 'lucide-react';
 import { DAY_PARTS, SKY_WEATHERS, type DayPart, type SkyWeather } from '../../services/sky';
+import { clockOf } from '../../services/dayPlanner';
 import { useWeatherStore } from '../../stores/weatherStore';
 
 export interface SkyChoice {
   part: DayPart | null;
   weather: SkyWeather | null;
+  /** A time dragged to, in minutes since midnight. */
+  minute: number | null;
 }
 
 const LABELS: Record<DayPart | SkyWeather, string> = {
-  dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow',
+  dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', dusk: 'Dusk', night: 'Night', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow',
 };
 
 function Choices<T extends DayPart | SkyWeather>({ name, options, value, onChange }: { name: string; options: T[]; value: T | null; onChange: (value: T | null) => void }) {
@@ -51,14 +54,26 @@ export default function SkyPill({ now, part, weather, choice, onChoose }: { now:
     <div ref={ref} className="md:relative">
       <button type="button" className="scene-chip" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Change the scene">
         <Icon size={14} />
-        {format(now, 'HH:mm')}{report && <span>{report.temp}°</span>}
+        {choice.minute === null ? format(now, 'HH:mm') : clockOf(choice.minute)}{report && <span>{report.temp}°</span>}
         <ChevronDown size={13} />
       </button>
       {open && (
         <div className="sky-picker home-pop" role="dialog" aria-label="Change the scene">
-          <Choices name="Time of day" options={DAY_PARTS} value={choice.part} onChange={(p) => onChoose({ ...choice, part: p })} />
+          <Choices name="Time of day" options={DAY_PARTS} value={choice.part} onChange={(p) => onChoose({ ...choice, part: p, minute: null })} />
+          <label className="flex flex-col gap-1.5 text-[12px] text-muted-foreground">
+            <span>Drag through the day <output className="tabular-nums text-foreground">{clockOf(choice.minute ?? now.getHours() * 60 + now.getMinutes())}</output></span>
+            <input
+              type="range"
+              className="sky-slider"
+              min={0}
+              max={1435}
+              step={5}
+              value={choice.minute ?? now.getHours() * 60 + now.getMinutes()}
+              onChange={(e) => onChoose({ ...choice, part: null, minute: Number(e.target.value) })}
+            />
+          </label>
           <Choices name="Weather" options={SKY_WEATHERS} value={choice.weather} onChange={(w) => onChoose({ ...choice, weather: w })} />
-          <p className="text-[12px] text-muted-foreground leading-snug">Live follows the real sunrise, sunset and weather where you are.</p>
+          <p className="text-[12px] text-muted-foreground leading-snug">Live follows the prayer times, sunrise and weather where you are.</p>
         </div>
       )}
     </div>

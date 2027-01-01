@@ -2,74 +2,28 @@
 // LifeOS — Shared UI pieces that move
 // ============================================
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useMediaQuery';
+import Rolling from './Rolling';
 
-/**
- * Smooth tabular-nums counter that interpolates cleanly whenever `value` changes.
- * Respects `prefers-reduced-motion` by jumping straight to target.
- */
+/** A number whose digits roll to the new value. */
 export function AnimatedNumber({
   value,
   decimals = 0,
   prefix = '',
   suffix = '',
-  duration = 520,
   className = '',
 }: {
   value: number;
   decimals?: number;
   prefix?: string;
   suffix?: string;
-  duration?: number;
   className?: string;
 }) {
-  const shouldReduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(value);
-  const prevRef = useRef(value);
-
-  useEffect(() => {
-    const from = prevRef.current;
-    const to = value;
-    prevRef.current = to;
-
-    if (shouldReduceMotion || from === to) {
-      setDisplay(to);
-      return;
-    }
-
-    let raf = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const elapsed = now - start;
-      const t = Math.min(1, elapsed / duration);
-      // Cubic ease-out matching --ease-out feel
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(from + (to - from) * eased);
-      if (t < 1) {
-        raf = requestAnimationFrame(step);
-      } else {
-        setDisplay(to);
-      }
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration, shouldReduceMotion]);
-
-  const formatted =
-    decimals > 0
-      ? display.toFixed(decimals)
-      : Math.round(display).toLocaleString();
-
-  return (
-    <span className={`tabular-nums ${className}`}>
-      {prefix}
-      {formatted}
-      {suffix}
-    </span>
-  );
+  const formatted = decimals > 0 ? value.toFixed(decimals) : Math.round(value).toLocaleString();
+  return <Rolling text={`${prefix}${formatted}${suffix}`} className={`tabular-nums ${className}`} />;
 }
 
 /** One choice out of a few. The raised pill slides to the one you pick. */

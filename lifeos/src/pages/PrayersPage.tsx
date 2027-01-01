@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { format, parseISO, subDays } from 'date-fns';
 import { CalendarCheck, Check, Moon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import PrayerCard from '../components/home/PrayerCard';
 import PageBanner from '../components/scene/PageBanner';
 import CardHead from '../components/ui/CardHead';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
@@ -41,6 +42,8 @@ export default function PrayersPage() {
       />
 
       <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="flex flex-col gap-5 min-w-0">
+      <PrayerCard />
       <section className="tendly-card overflow-hidden" aria-label="Today">
         <div className="p-5 pb-3"><CardHead icon={Moon} title="Today" subtitle={`${doneToday} of 5 done`} /></div>
         <ul className="pb-2">
@@ -66,6 +69,7 @@ export default function PrayersPage() {
           })}
         </ul>
       </section>
+      </div>
 
       <section className="tendly-card p-5" aria-label="Last 7 days">
         <div className="mb-4">

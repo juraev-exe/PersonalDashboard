@@ -28,7 +28,7 @@ import {
 	type PointerEvent as ReactPointerEvent,
 	type ReactNode,
 } from 'react'
-import { MotionConfig, motion, useDragControls } from 'motion/react'
+import { MotionConfig, motion, useDragControls } from 'framer-motion'
 
 /* ------------------------------------------------------------------ *
  * Types

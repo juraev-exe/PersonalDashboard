@@ -20,6 +20,7 @@ import { PillTabs } from '../components/ui/BotanicalPrimitives';
 import CardHead from '../components/ui/CardHead';
 import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
+import SwipeRow from '../components/ui/SwipeRow';
 import PageBanner from '../components/scene/PageBanner';
 import type { Tone } from '../components/layout/navConfig';
 import { categoryTone } from '../utils/tones';
@@ -272,7 +273,8 @@ export default function TasksPage() {
     const due = dueLabel(task);
     const urgent = task.priority === TaskPriority.URGENT;
     return (
-      <li key={task.id} data-tone={categoryTone(task.category)} className="group flex items-start gap-0.5 py-0.5">
+      <li key={task.id} data-tone={categoryTone(task.category)} className="group">
+        <SwipeRow name={task.title} onDelete={() => handleDeleteTask(task)} className="flex items-start gap-0.5 py-0.5">
         <button
           type="button"
           onClick={() => void toggleDone(task)}
@@ -298,6 +300,7 @@ export default function TasksPage() {
           <button type="button" onClick={() => handleOpenEditModal(task)} className="btn btn-ghost btn-icon" aria-label={`Edit ${task.title}`}><Pencil size={15} /></button>
           <button type="button" onClick={() => void handleDeleteTask(task)} className="btn btn-ghost btn-icon" aria-label={`Delete ${task.title}`}><Trash2 size={15} /></button>
         </div>
+        </SwipeRow>
       </li>
     );
   };
@@ -394,14 +397,14 @@ export default function TasksPage() {
                     {column.map((g) => (
                       <section key={g.name} aria-label={g.name} className="tendly-card pt-5 pb-3 px-3" data-tone={g.tone}>
                         <div className="px-2 pb-2.5"><CardHead icon={g.icon} title={g.name} subtitle={`${g.tasks.length} ${g.tasks.length === 1 ? 'task' : 'tasks'}`} /></div>
-                        <ul>{g.tasks.map(row)}</ul>
+                        <ul className="comes-in">{g.tasks.map(row)}</ul>
                       </section>
                     ))}
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="tendly-card p-3"><ul>{filteredTasks.map(row)}</ul></div>
+              <div className="tendly-card p-3"><ul className="comes-in">{filteredTasks.map(row)}</ul></div>
             )}
           </motion.div>
         ) : (

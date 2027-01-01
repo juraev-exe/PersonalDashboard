@@ -3,7 +3,7 @@
 // ============================================
 
 import { create } from 'zustand';
-import { supabase } from '../services/supabase';
+import { connectSupabase, isSupabaseConfigured } from '../services/supabase';
 import { getValue, setValue } from '../services/storage';
 import { createSyncCode, deriveKeys, type SyncKeys } from '../services/syncCrypto';
 import {
@@ -93,12 +93,12 @@ function reload(changed: Iterable<Collection>): void {
 
 const remote = (keys: SyncKeys): Remote => ({
   pull: async (since) => {
-    const { data, error } = await supabase!.rpc('lifeos_sync_pull', { p_secret: keys.secret, p_since: since });
+    const { data, error } = await (await connectSupabase())!.rpc('lifeos_sync_pull', { p_secret: keys.secret, p_since: since });
     if (error) throw error;
     return data;
   },
   push: async (rows) => {
-    const { error } = await supabase!.rpc('lifeos_sync_push', { p_secret: keys.secret, p_rows: rows });
+    const { error } = await (await connectSupabase())!.rpc('lifeos_sync_push', { p_secret: keys.secret, p_rows: rows });
     if (error) throw error;
   },
 });
@@ -141,7 +141,7 @@ export const useDeviceSyncStore = create<DeviceSyncState>((set, get) => {
 
   const link = async (code: string, mustExist: boolean): Promise<boolean> => {
     if (get().syncing) return false;
-    if (!supabase) {
+    if (!isSupabaseConfigured) {
       set({ error: 'This copy of LifeOS has no sync server.' });
       return false;
     }
@@ -184,7 +184,7 @@ export const useDeviceSyncStore = create<DeviceSyncState>((set, get) => {
     },
     syncNow: () => {
       const { code } = get();
-      if (!code || !supabase || get().syncing) return running ?? Promise.resolve();
+      if (!code || !isSupabaseConfigured || get().syncing) return running ?? Promise.resolve();
       set({ syncing: true });
       running = round(code, false)
         .catch((e) => {

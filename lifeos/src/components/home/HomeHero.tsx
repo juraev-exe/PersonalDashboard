@@ -6,8 +6,9 @@ import Modal from '../ui/Modal';
 import { useDay } from '../../hooks/useDay';
 import { formatMinutes } from '../../services/dayLog';
 import { freeMinutes, PLAN_UNTIL } from '../../services/dayPlanner';
-import { formatDuration } from '../../services/prayerTimes';
+import { formatDuration, hijriDate } from '../../services/prayerTimes';
 import { skyAt, skyWeather, type DayPart } from '../../services/sky';
+import { usePrayerStore } from '../../stores/prayerStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useWeatherStore } from '../../stores/weatherStore';
 import AskBar from './AskBar';
@@ -17,7 +18,7 @@ import SkyPill, { type SkyChoice } from './SkyPill';
 import './home.css';
 
 /** Where the sun stands when looking at another time of day. */
-const PREVIEW_PROGRESS: Record<DayPart, number> = { dawn: 0.07, day: 0.42, dusk: 0.93, night: 0.62 };
+const PREVIEW_PROGRESS: Record<DayPart, number> = { dawn: 0.07, day: 0.42, afternoon: 0.78, dusk: 0.97, night: 0.62 };
 
 function NameDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
@@ -56,17 +57,22 @@ export default function HomeHero({ accountName, onShowPanel }: { accountName?: s
   const { now, minute, slots, items, blocks } = day;
   const code = useWeatherStore((s) => s.weather?.code);
   const displayName = useSettingsStore((s) => s.displayName);
-  const [choice, setChoice] = useState<SkyChoice>({ part: null, weather: null });
+  const [choice, setChoice] = useState<SkyChoice>({ part: null, weather: null, minute: null });
   const [closing, setClosing] = useState(false);
   const [naming, setNaming] = useState(false);
 
-  const live = skyAt(now, slots);
+  const seen = choice.minute === null ? now : new Date(new Date(now).setHours(0, choice.minute, 0, 0));
+  const live = skyAt(seen, slots);
   const part = choice.part ?? live.part;
   const progress = choice.part ? PREVIEW_PROGRESS[choice.part] : live.progress;
   const weather = choice.weather ?? skyWeather(code);
   const name = displayName || accountName;
+  const prayed = usePrayerStore((s) => s.logs.filter((l) => l.completed && l.date === day.today).length);
+  const hijri = hijriDate(now, slots);
 
   const checkable = items.filter((i) => i.source !== 'event');
+  // The flower grows with the five prayers and everything on the plan.
+  const growth = (checkable.filter((i) => i.done).length + prayed) / (checkable.length + 5);
   const free = freeMinutes(blocks, minute, PLAN_UNTIL);
   const prayer = slots.find((s) => s.start > now);
   const facts = [
@@ -78,7 +84,7 @@ export default function HomeHero({ accountName, onShowPanel }: { accountName?: s
   return (
     <section className="hero" aria-label="Today">
       <div className="hero-scene">
-        <LivingScene part={part} progress={progress} weather={weather} />
+        <LivingScene part={part} progress={progress} weather={weather} growth={Math.min(1, growth)} />
         <div className="hero-scrim" />
       </div>
 
@@ -89,7 +95,8 @@ export default function HomeHero({ accountName, onShowPanel }: { accountName?: s
             <SkyPill now={now} part={part} weather={weather} choice={choice} onChoose={setChoice} />
             {onShowPanel && <button type="button" className="scene-chip hero-panel" onClick={onShowPanel}><PanelRightOpen size={15} /> Assistant</button>}
           </div>
-          <h1 className="home-greeting scene-text font-serif-display">
+          {hijri && <p className="scene-text text-[13px] font-medium mt-1">{hijri}</p>}
+          <h1 className="home-greeting scene-text font-title">
             {greetingFor(now, name)}
             <button type="button" className="home-name" onClick={() => setNaming(true)} aria-label={name ? 'Change your name' : 'Add your name'} title={name ? 'Change your name' : 'Add your name'}>
               <PenLine size={15} />
