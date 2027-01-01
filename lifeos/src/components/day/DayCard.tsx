@@ -5,6 +5,8 @@ import { useToastStore } from '../../stores/toastStore';
 import type { DayEntry } from '../../types';
 import type { Tone } from '../layout/navConfig';
 import CardHead from '../ui/CardHead';
+import Rolling from '../ui/Rolling';
+import SwipeRow from '../ui/SwipeRow';
 
 /** Removes an entry and offers to bring it back. */
 export function removeWithUndo(entry: DayEntry, name = entry.title) {
@@ -53,7 +55,7 @@ export default function DayCard({
       <CardHead icon={icon} title={title}>{action}</CardHead>
       <div>
         <div className="flex flex-wrap items-baseline gap-x-2 mb-3">
-          <span className="figure text-[38px] text-foreground">{format(value)}</span>
+          <span className="figure text-[38px] text-foreground"><Rolling text={format(value)} /></span>
           <span className="text-[13.5px] text-muted-foreground tabular-nums">of {format(goal)}</span>
         </div>
         <ProgressBar value={value} goal={goal} label={title} />
@@ -69,7 +71,8 @@ export function EntryList({ entries, unit }: { entries: DayEntry[]; unit: string
   return (
     <ul className="flex flex-col">
       {entries.map((entry) => (
-        <li key={entry.id} className="flex items-center gap-3 py-1.5 text-[14px]">
+        <li key={entry.id}>
+        <SwipeRow name={entry.title} onDelete={() => removeWithUndo(entry)} className="flex items-center gap-3 py-1.5 text-[14px]">
           <span className="min-w-0 flex-1 truncate text-foreground" title={entry.title}>{entry.title}</span>
           <span className="shrink-0 text-muted-foreground tabular-nums">{entry.amount.toLocaleString()} {unit}</span>
           <button
@@ -81,6 +84,7 @@ export function EntryList({ entries, unit }: { entries: DayEntry[]; unit: string
           >
             <Trash2 size={14} />
           </button>
+        </SwipeRow>
         </li>
       ))}
     </ul>

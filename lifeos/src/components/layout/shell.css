@@ -39,20 +39,56 @@
 }
 
 /* ---- Page area ---- */
-.app-main { min-height: 100dvh; padding: 16px 24px 48px; transition: margin-left 240ms var(--ease-out); }
+.app-main { position: relative; min-height: 100dvh; transition: margin-left 240ms var(--ease-out); }
 .app-main.has-rail { margin-left: calc(var(--spacing-rail) + 16px); }
 .app-main.has-wide-rail { margin-left: calc(var(--spacing-rail-wide) + 16px); }
+.app-pane { padding: 16px 24px 48px; }
+.app-pane.is-bare { padding: 0; }
 .app-page { max-width: 1320px; margin: 0 auto; }
+/* The page next to the current one, while a finger or a tap moves them. */
+.app-pane.is-beside { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; }
+.app-main[data-moving] { overflow-x: clip; }
+.app-main[data-moving] > .app-pane { will-change: transform; }
 
-/* ---- Phones ---- */
-.dock { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; align-items: center; height: calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px)); padding: 0 6px env(safe-area-inset-bottom, 0px); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -10px 30px -20px rgba(14, 21, 48, 0.4); }
-.dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex: 1; min-width: 48px; min-height: 52px; border-radius: 16px; color: var(--ink-3); font-size: 11px; font-weight: 550; cursor: pointer; transition: color 150ms ease; }
+/* ---- Phones: a bar that floats over the page ---- */
+.dock { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; padding: 22px 12px max(12px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--background) 12%, transparent); pointer-events: none; }
+.dock.is-over { background: linear-gradient(to top, var(--card) 40%, transparent); }
+.dock-bar { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; max-width: 460px; height: calc(var(--spacing-bottomnav) - 12px); margin: 0 auto; padding: 0 6px; border-radius: 26px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 1px 2px rgba(14, 21, 48, 0.06), 0 16px 34px -14px rgba(14, 21, 48, 0.42); pointer-events: auto; user-select: none; -webkit-user-select: none; }
+.dock-side { display: flex; min-width: 0; }
+.dock-on { position: absolute; left: 0; top: 6px; bottom: 6px; border-radius: 20px; background: var(--tone-soft); transition: transform 300ms var(--ease-drawer), width 300ms var(--ease-drawer), background-color 200ms ease; }
+.dock-on.is-held { transition: background-color 200ms ease; }
+.dock-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1 1 0; min-width: 0; height: 52px; border-radius: 20px; color: var(--ink-3); font-size: 10.5px; font-weight: 550; letter-spacing: -0.01em; cursor: pointer; transition: color 200ms ease, transform 160ms var(--ease-out); }
+.dock-btn:active { transform: scale(0.92); }
+.dock-btn svg { transition: transform 300ms var(--ease-out); }
 .dock-btn[aria-current='page'] { color: var(--tone-ink); }
-.dock-new { display: flex; align-items: center; justify-content: center; flex: none; width: 50px; height: 50px; margin: 0 4px; border-radius: 50%; background: var(--primary); color: #fff; cursor: pointer; transition: transform 150ms var(--ease-out); }
-.dock-new:active { transform: scale(0.94); }
+.dock-btn[aria-current='page'] svg { transform: translateY(-1px) scale(1.06); }
+.dock-new { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: #fff; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 150ms ease; }
+.dock-new:active { transform: scale(0.92); }
+.dock-new svg { transition: transform 260ms var(--ease-out); }
+.dock-new[aria-expanded='true'] svg { transform: rotate(45deg); }
+/* Six names do not fit on the smallest phones. */
+@media (max-width: 339px) { .dock-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* ---- Sheets ---- */
 .sheet-back { position: fixed; inset: 0; z-index: 48; background: var(--color-overlay-backdrop); }
-.sheet { position: fixed; z-index: 49; left: 0; right: 0; bottom: 0; max-height: 84dvh; overflow-y: auto; padding: 20px 14px calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px) + 16px); border-radius: 26px 26px 0 0; background: var(--card); box-shadow: var(--shadow-pop); }
+.sheet { position: fixed; z-index: 49; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 84dvh; border-radius: 28px 28px 0 0; background: var(--card); box-shadow: var(--shadow-pop); }
+/* Pulled up a little, there is still sheet below it. */
+.sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 60px; background: inherit; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px) + 18px); }
+.bar-pick { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 16px; background: var(--sunken); color: var(--ink-2); font-size: 13.5px; font-weight: 550; cursor: pointer; transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease, transform 160ms var(--ease-out); }
+.bar-pick:active { transform: scale(0.97); }
+.bar-pick[aria-pressed='true'] { background: var(--tone-soft); color: var(--tone-ink); }
+.bar-pick:disabled { cursor: default; }
+.bar-pick[aria-pressed='false']:disabled { opacity: 0.45; }
 
 @media (max-width: 767px) {
-  .app-main { padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px) + 20px); }
+  .app-main { touch-action: pan-y pinch-zoom; }
+  .app-pane { min-height: 100dvh; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(var(--spacing-bottomnav) + env(safe-area-inset-bottom, 0px) + 24px); }
+  /* The page slides in as a whole. Fading as well would leave nothing to see under the finger. */
+  .app-page > .animate-fade-in { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-on, .dock-btn, .dock-btn svg, .dock-new, .dock-new svg, .bar-pick { transition-duration: 0.01ms; }
+  .dock-btn:active, .dock-new:active, .bar-pick:active { transform: none; }
 }

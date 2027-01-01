@@ -347,6 +347,12 @@ export interface AppSettings {
   notificationsEnabled: boolean;
   /** The side menu shows names next to its icons. */
   menuLabels?: boolean;
+  /** Pages in the phone's bottom bar. */
+  barTabs?: string[];
+  /** The bottom bar shows icons without their names. */
+  barIconsOnly?: boolean;
+  /** Short vibrations on phones. On unless it is false. */
+  vibration?: boolean;
   /** Hides the assistant beside the home page. */
   homePanelHidden?: boolean;
   githubUsername?: string;

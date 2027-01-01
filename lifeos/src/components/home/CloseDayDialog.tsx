@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
+import { toneAt } from '../layout/navConfig';
 import LivingScene from '../scene/LivingScene';
 import type { Day } from '../../hooks/useDay';
 import { dayStats, gratitudeIn, withGratitude } from '../../services/closeDay';
@@ -92,7 +93,7 @@ export default function CloseDayDialog({ day, onClose }: { day: Day; onClose: ()
   };
 
   return createPortal(
-    <div className="close-day" role="dialog" aria-modal="true" aria-label="Close the day">
+    <div className="close-day" data-tone={toneAt(window.location.pathname)} role="dialog" aria-modal="true" aria-label="Close the day">
       <div className="close-day-scene"><LivingScene part={step === 'review' ? 'dusk' : 'night'} progress={step === 'review' ? 0.94 : 0.3} /></div>
 
       {step === 'review' ? (

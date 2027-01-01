@@ -18,6 +18,7 @@ import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
 import ShareDonut from '../components/ui/ShareDonut';
 import StatTile from '../components/ui/StatTile';
+import SwipeRow from '../components/ui/SwipeRow';
 
 const money = (value: number) => value.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 const wholeMoney = (value: number) => value.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -149,8 +150,10 @@ export default function FinancePage() {
                 {filteredTransactions.map((t) => {
                   const name = t.description || t.category;
                   const income = t.type === 'income';
+                  const remove = () => deleteWithUndo({ collection: 'transactions', item: t, name, remove: deleteTransaction, reload: useFinanceStore.getState().loadTransactions });
                   return (
-                    <motion.li key={t.id} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -50 }} transition={{ duration: 0.15 }} className="list-row" data-tone={income ? 'green' : 'coral'}>
+                    <motion.li key={t.id} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -50 }} transition={{ duration: 0.15 }} data-tone={income ? 'green' : 'coral'}>
+                      <SwipeRow name={name} onDelete={remove} className="list-row">
                       <span className="tone-icon">{income ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-[14px] font-medium text-foreground truncate">{name}</span>
@@ -160,11 +163,12 @@ export default function FinancePage() {
                       <button
                         type="button"
                         aria-label={`Delete ${name}`}
-                        onClick={() => void deleteWithUndo({ collection: 'transactions', item: t, name, remove: deleteTransaction, reload: useFinanceStore.getState().loadTransactions })}
+                        onClick={() => void remove()}
                         className="btn btn-ghost btn-icon shrink-0"
                       >
                         <Trash2 size={14} />
                       </button>
+                      </SwipeRow>
                     </motion.li>
                   );
                 })}

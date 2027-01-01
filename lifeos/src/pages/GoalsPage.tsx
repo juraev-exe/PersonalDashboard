@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import PageBanner from '../components/scene/PageBanner';
 import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
+import Rolling from '../components/ui/Rolling';
 import { toneFor } from '../utils/tones';
 
 export default function GoalsPage() {
@@ -117,7 +118,7 @@ export default function GoalsPage() {
                 {goal.description && <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>{goal.description}</p>}
                 <div className="mt-auto">
                   <div className="flex items-baseline justify-between gap-3 mb-2.5">
-                    <span className="figure text-[38px] text-foreground">{progress}%</span>
+                    <span className="figure text-[38px] text-foreground"><Rolling text={`${progress}%`} /></span>
                     <span className="text-[13px] text-muted-foreground tabular-nums">{goal.currentValue.toLocaleString()} of {goal.targetValue.toLocaleString()} {goal.unit}</span>
                   </div>
                   <div className="progress-bar" style={{ height: 9 }}><div className="progress-bar-fill" style={{ width: `${progress}%` }} /></div>

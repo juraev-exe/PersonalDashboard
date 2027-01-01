@@ -99,7 +99,8 @@
 
   --spacing-rail: 68px;
   --spacing-rail-wide: 232px;
-  --spacing-bottomnav: 64px;
+  /* The bar and the gap under it. */
+  --spacing-bottomnav: 76px;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -204,6 +205,8 @@
 }
 
 /* What an element is about. Set on the page, a card or a single row. */
+/* Each page has its own shades for squares like the ones in the habit history. */
+.app-pane { --color-heat-1: color-mix(in srgb, var(--tone) 24%, var(--card)); --color-heat-2: color-mix(in srgb, var(--tone) 48%, var(--card)); --color-heat-3: color-mix(in srgb, var(--tone) 74%, var(--card)); --color-heat-4: var(--tone); }
 [data-tone='blue'] { --tone: var(--blue); --tone-soft: var(--blue-soft); --tone-ink: var(--blue-ink); --tone-tile: var(--blue-tile); --tone-block: var(--blue-block); }
 [data-tone='violet'] { --tone: var(--violet); --tone-soft: var(--violet-soft); --tone-ink: var(--violet-ink); --tone-tile: var(--violet-tile); --tone-block: var(--violet-block); }
 [data-tone='green'] { --tone: var(--green); --tone-soft: var(--green-soft); --tone-ink: var(--green-ink); --tone-tile: var(--green-tile); --tone-block: var(--green-block); }
@@ -377,8 +380,8 @@ kbd,
 .card-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 /* On a phone two or more buttons go under the title instead of squeezing it. */
 @media (max-width: 480px) {
-  .card-head:has(.card-head-actions > :nth-child(2)) { flex-wrap: wrap; }
-  .card-head:has(.card-head-actions > :nth-child(2)) .card-head-actions { width: 100%; }
+  .card-head { flex-wrap: wrap; }
+  .card-head-actions:has(> :nth-child(2)) { width: 100%; }
 }
 
 /* A coloured tile with one number on it. */
@@ -838,6 +841,49 @@ select.input {
 }
 
 /* ============================================
+   Things that move with a finger
+   ============================================ */
+.sheet-handle { flex: none; touch-action: none; cursor: grab; }
+.sheet-handle:active { cursor: grabbing; }
+.sheet-grip { display: block; height: 24px; }
+.sheet-grip::before { content: ''; display: block; width: 38px; height: 5px; margin: 0 auto; border-radius: 99px; background: var(--line-2); transform: translateY(10px); }
+.modal-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 60px; background: inherit; }
+
+/* Delete waits behind the row and shows when the row is pulled to the left. */
+.swipe-row { position: relative; overflow: hidden; border-radius: 14px; }
+.swipe-row.is-list { margin: 0 -10px; }
+.swipe-row > .list-row { margin: 0; }
+.swipe-row-front { position: relative; background: var(--card); }
+.swipe-row-delete { position: absolute; inset: 1px 1px 1px auto; width: 90px; padding-left: 14px; display: flex; align-items: center; justify-content: center; border-radius: 13px; background: var(--coral-block); color: #fff; cursor: pointer; }
+
+/* Its small bin steps aside for the big one. */
+.swipe-row-front .btn-icon:last-child { transition: opacity 150ms ease; }
+.swipe-row[data-swipe-row='open'] .btn-icon:last-child { opacity: 0; }
+
+/* Digits that roll. The real text is under them, unseen, for screen readers and copying. */
+.roll { position: relative; display: inline-block; white-space: pre; }
+.roll-text { opacity: 0; }
+.roll-show { position: absolute; left: 0; top: 0; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.roll-show > span { position: relative; display: inline-block; clip-path: inset(0 -0.04em); }
+.roll-show > span::before { content: attr(data-c); }
+.roll-show > .is-digit::before { visibility: hidden; }
+.roll-show > .is-digit::after { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; position: absolute; left: 50%; top: 0; white-space: pre; text-align: center; transform: translate(-50%, calc(var(--digit) * -10%)); transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Rows and tiles give a little when they are pressed. */
+.menu-row, .note-row, .habit-tile, .habit-day { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out); }
+.menu-row:active, .note-row:active, .habit-tile:active { transform: scale(0.975); }
+.habit-day:not(:disabled):active { transform: scale(0.9); }
+
+/* A list comes in one row after another. From the sixth on together, so nobody waits for the last. */
+.comes-in > * { animation: comes-in 320ms var(--ease-out) backwards; animation-delay: 150ms; }
+.comes-in > :nth-child(1) { animation-delay: 0ms; }
+.comes-in > :nth-child(2) { animation-delay: 30ms; }
+.comes-in > :nth-child(3) { animation-delay: 60ms; }
+.comes-in > :nth-child(4) { animation-delay: 90ms; }
+.comes-in > :nth-child(5) { animation-delay: 120ms; }
+@keyframes comes-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ============================================
    Scrolling areas and the menu that hides
    ============================================ */
 .custom-scrollbar {
@@ -930,29 +976,11 @@ select.input {
     display: none;
   }
 
-  /* Seven columns are the days of a week, which only make sense side by side. */
-  main [style*="grid-template-columns"]:not([style*="repeat(7"]) {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Only rows. A wrapping column with a fixed height would continue next to itself. */
-  main [style*="display: flex"]:not([style*="flex-direction: column"]) {
-    flex-wrap: wrap;
-  }
-
   main .glass-card,
   main .glass,
   main .tendly-card {
     max-width: 100%;
   }
-
-  main [style*="display: flex"] > *,
-  main [style*="display:flex"] > *,
-  main [style*="display: grid"] > *,
-  main [style*="display:grid"] > * {
-    min-width: 0;
-  }
-
 }
 
 /* Reduced motion: gentler opacity/color feedback, drop positional transforms */
@@ -965,8 +993,18 @@ select.input {
     scroll-behavior: auto !important;
   }
   .btn:active,
+  .menu-row:active,
+  .note-row:active,
+  .habit-tile:active,
+  .habit-day:active,
   .scene-chip:active {
     transform: none !important;
+  }
+  .comes-in > * {
+    animation: none;
+  }
+  .roll-show > span::after {
+    transition: none !important;
   }
 }
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise, WandSparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import DayPlanCard from '../day/DayPlanCard';
-import type { Tone } from '../layout/navConfig';
+import { toneAt, type Tone } from '../layout/navConfig';
 import CardHead from '../ui/CardHead';
 import Modal from '../ui/Modal';
 import { useDay, type Day } from '../../hooks/useDay';
@@ -289,7 +289,7 @@ export default function DayTimeline() {
   const chips = allChips ? todo : todo.slice(0, MAX_CHIPS);
 
   return (
-    <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Your day">
+    <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Your day" data-no-swipe>
       <CardHead
         icon={CalendarClock}
         tone="blue"
@@ -414,7 +414,7 @@ export default function DayTimeline() {
       </div>
 
       {drag?.kind === 'task' && createPortal(
-        <div className="plan-chip is-flying" style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)` }}>{drag.task.title}</div>,
+        <div className="plan-chip is-flying" data-tone={toneAt(window.location.pathname)} style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)` }}>{drag.task.title}</div>,
         document.body
       )}
       {open && <BlockDialog block={open} onClose={() => setOpen(null)} />}

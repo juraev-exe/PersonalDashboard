@@ -39,7 +39,7 @@ export default function NotionSyncButton({ onSync, label = 'Sync Notion' }: Prop
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div className="flex items-center gap-2 max-md:flex-wrap">
       {result && (
         <span
           role="status"

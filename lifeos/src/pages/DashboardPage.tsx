@@ -59,6 +59,7 @@ import DailyBrief from '../components/DailyBrief';
 import DaySaveNotice from '../components/day/DaySaveNotice';
 import FoodCard from '../components/day/FoodCard';
 import CardHead from '../components/ui/CardHead';
+import Rolling from '../components/ui/Rolling';
 import type { Tone } from '../components/layout/navConfig';
 import DeveloperActivityPanels from '../components/DeveloperActivityPanels';
 import { ASK_ID } from '../components/home/AskBar';
@@ -656,7 +657,7 @@ export default function DashboardPage() {
           <Shell title="Weekly momentum" meta={<span className="tabular-nums">{weekFocusTotal}h total</span>}>
             <div className="flex items-baseline justify-between mb-2">
               <div className="figure text-[36px] text-foreground">
-                {weekFocusTotal} <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs</span>
+                <Rolling text={String(weekFocusTotal)} /> <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs</span>
               </div>
               <span className="text-[12px] text-muted-foreground tabular-nums">{weekTasksDone} tasks done</span>
             </div>
@@ -684,7 +685,7 @@ export default function DashboardPage() {
         return (
           <Shell title="Focus session" meta={<span className="tabular-nums">{todaySessions.length} logged</span>}>
             <div className="figure text-[36px] text-foreground">
-              {focusHoursToday} <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs today</span>
+              <Rolling text={String(focusHoursToday)} /> <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs today</span>
             </div>
             <div className="mt-auto space-y-2">
               <div className="progress-bar">
@@ -710,7 +711,7 @@ export default function DashboardPage() {
         return (
           <Shell title="Tasks" meta={<span className="tabular-nums">{tasksCompletionRate}%</span>}>
             <div className="figure text-[36px] text-foreground">
-              {pendingTasks.length} <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">open</span>
+              <Rolling text={String(pendingTasks.length)} /> <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">open</span>
             </div>
             <div className="mt-auto space-y-2">
               <div className="progress-bar">
@@ -740,7 +741,7 @@ export default function DashboardPage() {
             }
           >
             <div className="figure text-[36px] text-foreground">
-              {habitsCompletedToday}/{activeHabits.length}
+              <Rolling text={`${habitsCompletedToday}/${activeHabits.length}`} />
             </div>
             <div className="mt-auto space-y-1">
               {activeHabits.slice(0, 3).map((h) => {
@@ -973,7 +974,7 @@ export default function DashboardPage() {
                             </motion.span>
                           )}
                         </AnimatePresence>
-                        <span className="tone-pill tabular-nums" title={`Best: ${bestStreak}`}><Flame size={14} /> <AnimatedNumber value={streak} duration={360} /></span>
+                        <span className="tone-pill tabular-nums" title={`Best: ${bestStreak}`}><Flame size={14} /> <AnimatedNumber value={streak} /></span>
                       </div>
                     </CardHead>
                     <div className="grid grid-cols-3 gap-2.5">
