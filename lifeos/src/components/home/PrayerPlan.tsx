@@ -38,7 +38,7 @@ export default function PrayerPlan() {
 
   return (
     <section className="tendly-card p-5 flex flex-col gap-3 min-w-0" aria-label="Plan your day">
-      <CardHead icon={CalendarClock} tone="blue" title="Plan your day" subtitle="Around your prayers">
+      <CardHead icon={CalendarClock} tone="brand" title="Plan your day" subtitle="Around your prayers">
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/day')}>Open My Day</button>
       </CardHead>
 

@@ -7,7 +7,7 @@
 
 .prayer-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px 18px; border-radius: 26px; background: linear-gradient(160deg, #34408f, #0e1530); color: #fff; text-align: center; font-variant-numeric: tabular-nums; }
 .prayer-quiet { color: rgba(255, 255, 255, 0.72); font-size: 13px; font-weight: 500; }
-.prayer-name { font-size: 48px; line-height: 1.1; animation: prayer-in 600ms var(--ease-out); }
+.prayer-name { font-size: 38px; line-height: 1.1; animation: prayer-in 600ms var(--ease-out); }
 @keyframes prayer-in { from { opacity: 0; transform: translateY(8px); } }
 .prayer-count { font-size: 15px; font-weight: 600; }
 .prayer-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-self: stretch; margin-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
@@ -20,10 +20,10 @@
 .prayer-place { margin-top: 12px; color: rgba(255, 255, 255, 0.72); font-size: 12.5px; }
 
 .plan-head, .plan-item, .plan-add { display: flex; align-items: center; gap: 10px; }
-.plan-head h3 { font-size: 18px; color: var(--foreground); }
+.plan-head h3 { font-size: 16px; color: var(--foreground); }
 .plan-head i { flex: 1; height: 1px; background: var(--line); }
 .plan-head.is-now i { background: var(--primary); }
-.plan-now { padding: 2px 8px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 650; }
+.plan-now { padding: 2px 8px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; font-weight: 650; }
 .plan-time { flex: none; width: 40px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .plan-plus { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: var(--ink-2); cursor: pointer; }
 .plan-plus:hover { background: var(--hover); }

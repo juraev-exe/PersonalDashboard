@@ -14,9 +14,8 @@ import { keepDevicesInSync } from './stores/deviceSyncStore';
 import { keepAccountData } from './services/accountData';
 import { refreshAndroidPermission } from './services/notifications';
 import { isAndroidApp } from './services/platform';
-import '@fontsource-variable/geist/index.css';
-import '@fontsource-variable/jetbrains-mono/index.css';
 import './index.css';
+import './look.css';
 
 // Before the stores load and before anything syncs.
 keepAccountData();

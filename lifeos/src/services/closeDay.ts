@@ -7,6 +7,7 @@ import type { Transaction } from '../stores/financeStore';
 import { toLocalDateKey } from '../utils/activityDates';
 import { formatMinutes, GLASS_ML, sumOf, type ScheduleItem } from './dayLog';
 import { isAutoJournalText } from './habitAutomation';
+import { money } from './money';
 
 export interface DayStat {
   label: string;
@@ -43,7 +44,7 @@ export function dayStats({ date, tasks, items, habits, habitLogs, sessions, entr
     ['Water', glasses, `${glasses} ${glasses === 1 ? 'glass' : 'glasses'}`],
     ['Steps', steps, steps.toLocaleString()],
     ['Read', pages, `${pages} ${pages === 1 ? 'page' : 'pages'}`],
-    ['Spent', spent, `$${spent.toFixed(2)}`],
+    ['Spent', spent, money(spent)],
   ];
   return stats.filter(([, amount]) => amount > 0).map(([label, , value]) => ({ label, value }));
 }

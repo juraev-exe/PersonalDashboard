@@ -26,7 +26,8 @@ import {
 } from 'lucide-react';
 
 /** The colour a section owns. Its values are in index.css. */
-export type Tone = 'blue' | 'violet' | 'green' | 'coral' | 'sun' | 'sky' | 'pink' | 'slate';
+/** "brand" is the colour picked in Settings. */
+export type Tone = 'brand' | 'blue' | 'violet' | 'green' | 'coral' | 'sun' | 'sky' | 'pink' | 'slate';
 
 export interface NavItem {
   path: string;
@@ -44,9 +45,9 @@ export const navGroups: NavGroup[] = [
   {
     title: 'Every day',
     items: [
-      { path: '/', label: 'Home', icon: House, tone: 'blue' },
+      { path: '/', label: 'Home', icon: House, tone: 'brand' },
       { path: '/day', label: 'My Day', icon: Sun, tone: 'sun' },
-      { path: '/tasks', label: 'Tasks', icon: SquareCheckBig, tone: 'blue' },
+      { path: '/tasks', label: 'Tasks', icon: SquareCheckBig, tone: 'brand' },
       { path: '/habits', label: 'Habits', icon: Repeat, tone: 'green' },
       { path: '/calendar', label: 'Calendar', icon: CalendarDays, tone: 'coral' },
       { path: '/prayers', label: 'Prayers', icon: MoonStar, tone: 'sky' },
@@ -66,7 +67,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { path: '/journal', label: 'Journal', icon: PenLine, tone: 'pink' },
       { path: '/finance', label: 'Finance', icon: Wallet, tone: 'green' },
-      { path: '/review', label: 'Weekly review', icon: ClipboardCheck, tone: 'blue' },
+      { path: '/review', label: 'Weekly review', icon: ClipboardCheck, tone: 'brand' },
       { path: '/detox', label: 'Detox', icon: Smartphone, tone: 'coral' },
     ],
   },
@@ -102,7 +103,7 @@ export const isActivePath = (pathname: string, path: string) =>
 export const sectionAt = (pathname: string): NavItem | undefined => allItems.find((i) => isActivePath(pathname, i.path));
 
 /** The colour of a page. Dialogs are outside the page in the document, so they ask for it themselves. */
-export const toneAt = (pathname: string): Tone => sectionAt(pathname)?.tone ?? 'blue';
+export const toneAt = (pathname: string): Tone => sectionAt(pathname)?.tone ?? 'brand';
 
 /** Icon for the "More" tab that opens the full navigation sheet. */
 export const moreNavIcon = LayoutGrid;

@@ -104,7 +104,7 @@ export default function DayPlanCard({ date, limit, action }: { date: string; lim
 
   return (
     <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Daily plan">
-      <CardHead icon={CalendarClock} tone="blue" title="Daily plan" subtitle={checkable.length > 0 ? `${doneCount} of ${checkable.length} done` : undefined}>{action}</CardHead>
+      <CardHead icon={CalendarClock} tone="brand" title="Daily plan" subtitle={checkable.length > 0 ? `${doneCount} of ${checkable.length} done` : undefined}>{action}</CardHead>
 
       {!limit && (
         <form onSubmit={submit} className="tendly-subtile p-3 flex flex-wrap items-end gap-2">

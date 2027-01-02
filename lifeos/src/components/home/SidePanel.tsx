@@ -27,7 +27,7 @@ function Assistant() {
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center gap-6 px-1 py-4">
         <div>
           <span className={`orb${ask.busy ? ' is-busy' : ''}`} aria-hidden="true" />
-          <h2 className="font-title text-[34px] leading-[1.05] text-foreground mt-7">What's next?</h2>
+          <h2 className="font-title text-[27px] leading-[1.05] text-foreground mt-7">What's next?</h2>
           <p className="text-[14px] text-muted-foreground mt-2">
             {current ? `"${current.item.title}" is on until ${clockOf(current.end)}.` : next ? `Next is "${next.item.title}" at ${clockOf(next.start)}.` : 'Nothing is planned from here on.'}
           </p>

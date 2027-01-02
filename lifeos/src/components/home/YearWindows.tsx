@@ -16,7 +16,7 @@ export default function YearWindows({ activeDays, today }: { activeDays: Set<str
   return (
     <section className="year-card" aria-label="Your year">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-title text-[26px]">Your {year}</h2>
+        <h2 className="font-title text-[21px]">Your {year}</h2>
         <p className="year-count">{lit} {lit === 1 ? 'window' : 'windows'} lit</p>
       </div>
       <div className="year-street">

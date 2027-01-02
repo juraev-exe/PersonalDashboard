@@ -8,6 +8,7 @@ import { useDayGoals } from '../../hooks/useDayGoals';
 import { useToday } from '../../hooks/useToday';
 import { logPages, setSteps } from '../../services/dayActions';
 import { entriesOf, GLASS_ML, sumOf } from '../../services/dayLog';
+import { money } from '../../services/money';
 import { useCalendarStore } from '../../stores/calendarStore';
 import { useDayStore } from '../../stores/dayStore';
 import { useFinanceStore } from '../../stores/financeStore';
@@ -177,8 +178,8 @@ function ReadingStat({ date }: { date: string }) {
         title="Reading"
         icon={BookOpen}
         tone="violet"
-        value={book ? (done ? 'Finished' : `Page ${read.toLocaleString()}`) : String(today)}
-        unit={book ? (done ? undefined : `of ${book.totalPages.toLocaleString()}`) : today === 1 ? 'page' : 'pages'}
+        value={book ? (done ? 'Finished' : read.toLocaleString()) : String(today)}
+        unit={book ? (done ? undefined : `of ${book.totalPages.toLocaleString()} pages`) : today === 1 ? 'page' : 'pages'}
         note={<Link label={book ? 'Edit the book' : undefined} onClick={() => setDialog('book')}>{book?.title ?? 'Add a book'}</Link>}
         progress={book ? { value: read, goal: book.totalPages } : undefined}
         action={{ label: !book ? 'Pick a book' : done ? 'Next book' : 'Add pages', icon: Plus, onClick: () => setDialog(book && !done ? 'pages' : 'next') }}
@@ -188,8 +189,6 @@ function ReadingStat({ date }: { date: string }) {
     </>
   );
 }
-
-const money = (amount: number) => `${amount < 0 ? '-' : ''}$${Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: amount % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 function BudgetStat({ date }: { date: string }) {
   const [editing, setEditing] = useState(false);
@@ -202,8 +201,8 @@ function BudgetStat({ date }: { date: string }) {
         title={budget ? 'Left' : 'Spent'}
         icon={Wallet}
         tone="sun"
-        value={money(budget ? budget - spent : spent)}
-        note={<Link label={budget ? 'Change the daily budget' : undefined} onClick={() => setEditing(true)}>{budget ? `${money(spent)} of ${money(budget)}` : 'Set a budget'}</Link>}
+        value={money(budget ? budget - spent : spent, 'short')}
+        note={<Link label={budget ? 'Change the daily budget' : undefined} onClick={() => setEditing(true)}>{budget ? `${money(spent, 'short')} of ${money(budget, 'short')}` : 'Set a budget'}</Link>}
         progress={budget ? { value: spent, goal: budget } : undefined}
         action={{ label: 'Open Finance', icon: ArrowUpRight, onClick: () => navigate('/finance') }}
       />

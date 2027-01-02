@@ -53,6 +53,7 @@ import { startFocusOnTask } from '../services/focusTask';
 import { useToastStore } from '../stores/toastStore';
 import { toLocalDateKey, isDueBy } from '../utils/activityDates';
 import { mergeGoogleEvents } from '../utils/calendarEvents';
+import { dayNames, useFirstDay } from '../utils/firstDay';
 import { categoryTone, toneFor } from '../utils/tones';
 import { getDailyQuote } from '../data/quotes';
 import DailyBrief from '../components/DailyBrief';
@@ -452,10 +453,10 @@ export default function DashboardPage() {
   );
 
   // Build 30/31-day monthly progress grid from real habit logs, focus sessions, and check-ins
+  const firstDay = useFirstDay();
   const monthCalendar = useMemo(() => {
     const first = startOfMonth(now);
-    // Monday-first offset: Sun(0) -> 6, Mon(1) -> 0 ... Sat(6) -> 5
-    const leadingBlanks = (getDay(first) + 6) % 7;
+    const leadingBlanks = (getDay(first) - firstDay + 7) % 7;
 
     const habitDates = new Map<string, number>();
     for (const log of habitLogs) {
@@ -489,7 +490,7 @@ export default function DashboardPage() {
 
     const cleanCount = cells.filter((c) => c.status === 'active').length;
     return { leadingBlanks, cells, cleanCount };
-  }, [now, daysInMonth, dayOfMonth, habitLogs, sessions, checkins, activeDays, activeHabits.length]);
+  }, [now, firstDay, daysInMonth, dayOfMonth, habitLogs, sessions, checkins, activeDays, activeHabits.length]);
 
   const isOverdue = (dueDate?: string) => Boolean(dueDate && dueDate < today);
   const monthPct = Math.round((dayOfMonth / daysInMonth) * 100);
@@ -659,7 +660,7 @@ export default function DashboardPage() {
         return (
           <Shell title="Weekly momentum" meta={<span className="tabular-nums">{weekFocusTotal}h total</span>}>
             <div className="flex items-baseline justify-between mb-2">
-              <div className="figure text-[36px] text-foreground">
+              <div className="figure text-[29px] text-foreground">
                 <Rolling text={String(weekFocusTotal)} /> <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs</span>
               </div>
               <span className="text-[12px] text-muted-foreground tabular-nums">{weekTasksDone} tasks done</span>
@@ -674,7 +675,7 @@ export default function DashboardPage() {
                       className="w-full rounded-full transition-colors duration-300"
                       style={{
                         height: `${heightPct}%`,
-                        background: d.hours > 0 ? 'var(--blue-tile)' : 'var(--track)',
+                        background: d.hours > 0 ? 'var(--brand-tile)' : 'var(--track)',
                       }}
                     />
                     <span className="text-[10.5px] text-muted-foreground">{d.dayLabel}</span>
@@ -687,7 +688,7 @@ export default function DashboardPage() {
       case 'focus-time':
         return (
           <Shell title="Focus session" meta={<span className="tabular-nums">{todaySessions.length} logged</span>}>
-            <div className="figure text-[36px] text-foreground">
+            <div className="figure text-[29px] text-foreground">
               <Rolling text={String(focusHoursToday)} /> <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">hrs today</span>
             </div>
             <div className="mt-auto space-y-2">
@@ -713,7 +714,7 @@ export default function DashboardPage() {
       case 'tasks-progress':
         return (
           <Shell title="Tasks" meta={<span className="tabular-nums">{tasksCompletionRate}%</span>}>
-            <div className="figure text-[36px] text-foreground">
+            <div className="figure text-[29px] text-foreground">
               <Rolling text={String(pendingTasks.length)} /> <span className="font-sans text-[13px] font-normal tracking-normal text-muted-foreground">open</span>
             </div>
             <div className="mt-auto space-y-2">
@@ -743,7 +744,7 @@ export default function DashboardPage() {
               </span>
             }
           >
-            <div className="figure text-[36px] text-foreground">
+            <div className="figure text-[29px] text-foreground">
               <Rolling text={`${habitsCompletedToday}/${activeHabits.length}`} />
             </div>
             <div className="mt-auto space-y-1">
@@ -884,7 +885,7 @@ export default function DashboardPage() {
       case 'weather':
         return (
           <Shell title="Local weather" meta={placeName}>
-            <div className="figure text-[36px] my-auto">
+            <div className="figure text-[29px] my-auto">
               {weather ? `${weather.temp}°C` : '--'}
             </div>
             <div className="text-[12px] text-muted-foreground">{weather ? `${weather.text}, ${weather.low}° to ${weather.high}°` : 'No reading yet'}</div>
@@ -1003,7 +1004,7 @@ export default function DashboardPage() {
                   </section>
 
                   <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="Last 7 days">
-                    <CardHead icon={ChartColumn} tone="blue" title="Last 7 days" subtitle={`${weekFocusTotal}h of focus, your goal is ${weeklyGoalHours}h`} />
+                    <CardHead icon={ChartColumn} tone="brand" title="Last 7 days" subtitle={`${weekFocusTotal}h of focus, your goal is ${weeklyGoalHours}h`} />
                     <WeekBars days={weekHistory} goal={weeklyGoalHours / 7} />
                   </section>
                 </div>
@@ -1048,9 +1049,9 @@ export default function DashboardPage() {
 
                 <div className="home-pair">
                   <section className="tendly-card p-5 flex flex-col gap-4 min-w-0" aria-label="This month">
-                    <CardHead icon={CalendarCheck} tone="blue" title={format(now, 'MMMM')} subtitle={`${monthCalendar.cleanCount} active ${monthCalendar.cleanCount === 1 ? 'day' : 'days'}, ${daysLeft} still to come`} />
+                    <CardHead icon={CalendarCheck} tone="brand" title={format(now, 'MMMM')} subtitle={`${monthCalendar.cleanCount} active ${monthCalendar.cleanCount === 1 ? 'day' : 'days'}, ${daysLeft} still to come`} />
                     <div className="grid grid-cols-7 gap-x-1 gap-y-1.5 text-center">
-                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="text-[12px] text-muted-foreground pb-1">{d}</span>)}
+                      {dayNames(firstDay).map((d) => <span key={d} className="text-[12px] text-muted-foreground pb-1">{d}</span>)}
                       {Array.from({ length: monthCalendar.leadingBlanks }, (_, i) => <span key={`blank-${i}`} />)}
                       {monthCalendar.cells.map((cell) => {
                         const title = `${format(parseISO(cell.dateStr), 'd MMMM')}: ${DAY_LABELS[cell.status]}`;
@@ -1063,7 +1064,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted-foreground">
                       <span className="inline-flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: 'var(--primary)' }} /> Active day</span>
-                      <span className="inline-flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: 'var(--blue-soft)', boxShadow: 'inset 0 0 0 1px var(--blue-ink)' }} /> Some activity</span>
+                      <span className="inline-flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: 'var(--brand-soft)', boxShadow: 'inset 0 0 0 1px var(--brand-ink)' }} /> Some activity</span>
                       <span>Best row: {bestStreak} {bestStreak === 1 ? 'day' : 'days'}</span>
                     </div>
                   </section>
@@ -1197,7 +1198,7 @@ export default function DashboardPage() {
                   <section className="tendly-card p-5 flex flex-col gap-4 min-w-0">
                     <CardHead icon={WeatherIcon} tone="sky" title={weather ? `${weather.temp}°, ${weather.text.toLowerCase()}` : 'Weather'} subtitle={weather ? `${placeName}, ${weather.low}° to ${weather.high}° today` : 'No reading yet'} />
                     <blockquote className="tendly-subtile p-4 mt-auto">
-                      <p className="font-title text-[20px] leading-snug text-foreground">{dailyQuote.text}</p>
+                      <p className="font-title text-[17px] leading-snug text-foreground">{dailyQuote.text}</p>
                       <footer className="text-[13px] text-muted-foreground mt-2">{dailyQuote.author}</footer>
                     </blockquote>
                   </section>

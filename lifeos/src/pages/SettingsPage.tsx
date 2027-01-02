@@ -3,8 +3,12 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { useNotionConnectionStore } from '../stores/notionConnectionStore';
 import { pomodoroPresets } from '../data/seed';
 import { exportAllData, importAllData, clearAllData } from '../services/storage';
-import { Bell, CalendarDays, ChevronDown, Download, FileSpreadsheet, MapPin, Moon, Palette, Plug, RefreshCw, Sun, Timer, Trash2, Upload, type LucideIcon } from 'lucide-react';
-import type { Tone } from '../components/layout/navConfig';
+import { Bell, CalendarDays, ChevronDown, Coins, Download, FileSpreadsheet, MapPin, Palette, PanelBottom, Plug, RefreshCw, Timer, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import BarOptions from '../components/layout/BarOptions';
+import { barTabs, type Tone } from '../components/layout/navConfig';
+import { Check } from '../components/settings/controls';
+import LookSettings from '../components/settings/LookSettings';
+import MoneyAndCalendar from '../components/settings/MoneyAndCalendar';
 import PageBanner from '../components/scene/PageBanner';
 import CardHead from '../components/ui/CardHead';
 import Field from '../components/ui/Field';
@@ -34,7 +38,7 @@ const say = (message: string, warning = false) =>
 const counted = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;
 
 export default function SettingsPage() {
-  const theme = useSettingsStore((s) => s.theme);
+  const chosenTabs = useSettingsStore((s) => s.barTabs);
   const selectedPreset = useSettingsStore((s) => s.pomodoroPreset);
   const autoStartBreaks = useSettingsStore((s) => s.autoStartBreaks);
   const autoStartFocus = useSettingsStore((s) => s.autoStartFocus);
@@ -54,9 +58,6 @@ export default function SettingsPage() {
   const clearGoogleSession = useSettingsStore((s) => s.clearGoogleSession);
 
 
-  const setTheme = useSettingsStore((s) => s.setTheme);
-  const sidebarAutoHide = useSettingsStore((s) => s.sidebarAutoHide);
-  const setSidebarAutoHide = useSettingsStore((s) => s.setSidebarAutoHide);
   const setPreset = useSettingsStore((s) => s.setPomodoroPreset);
   const setAutoStartBreaks = useSettingsStore((s) => s.setAutoStartBreaks);
   const setAutoStartFocus = useSettingsStore((s) => s.setAutoStartFocus);
@@ -212,18 +213,20 @@ export default function SettingsPage() {
 
   return (
     <div className="animate-fade-in flex flex-col gap-5 max-md:gap-3.5">
-      <PageBanner title="Settings" subtitle="Sync, reminders, connected apps and backups." />
+      <PageBanner title="Settings" subtitle="Colours, fonts, reminders, connected apps and backups." />
 
       <div className="grid gap-5 items-start max-md:gap-3.5 xl:grid-cols-2">
         <div className="flex flex-col gap-5 min-w-0 max-md:gap-3.5">
-          <Section icon={RefreshCw} tone="blue" title="Sync your devices"><DeviceSync /></Section>
-
-          <Section icon={Palette} tone="pink" title="Appearance">
-            <Choice label="Theme" options={[{ on: theme === 'light', set: () => setTheme('light'), text: 'Light', icon: Sun }, { on: theme === 'dark', set: () => setTheme('dark'), text: 'Dark', icon: Moon }]} />
-            <div className="max-md:hidden">
-              <Choice label="Menu" options={[{ on: !sidebarAutoHide, set: () => setSidebarAutoHide(false), text: 'Always visible' }, { on: !!sidebarAutoHide, set: () => setSidebarAutoHide(true), text: 'Hide until hovered' }]} />
-            </div>
+          <Section icon={Palette} tone="pink" title="Appearance" subtitle="On this device only">
+            <LookSettings />
           </Section>
+
+          {/* A computer has the menu at the side instead. */}
+          <div className="md:hidden">
+            <Section icon={PanelBottom} tone="brand" title="Bottom bar" subtitle="On this phone only"><BarOptions tabs={barTabs(chosenTabs)} /></Section>
+          </div>
+
+          <Section icon={Coins} tone="green" title="Money and calendar"><MoneyAndCalendar /></Section>
 
           <Section icon={Timer} tone="violet" title="Focus timer">
             <div>
@@ -252,6 +255,8 @@ export default function SettingsPage() {
         </div>
 
         <div className="flex flex-col gap-5 min-w-0 max-md:gap-3.5">
+          <Section icon={RefreshCw} tone="brand" title="Sync your devices"><DeviceSync /></Section>
+
           <Section icon={MapPin} tone="sky" title="Place and prayer times"><AutomationSettings /></Section>
 
           <Section icon={Plug} tone="violet" title="Connected apps" subtitle="Keys you enter here stay on this device and are never synced">
@@ -347,26 +352,6 @@ function Section({ icon, tone, title, subtitle, children }: { icon: LucideIcon; 
       <CardHead icon={icon} tone={tone} title={title} subtitle={subtitle} />
       {children}
     </section>
-  );
-}
-
-function Choice({ label, options }: { label: string; options: { on: boolean; set: () => void; text: string; icon?: LucideIcon }[] }) {
-  return (
-    <div>
-      <p className="field-label">{label}</p>
-      <div className="segmented" role="group" aria-label={label}>
-        {options.map(({ on, set, text, icon: Icon }) => <button key={text} type="button" className="flex-1" aria-pressed={on} onClick={set}>{Icon && <Icon size={15} />} {text}</button>)}
-      </div>
-    </div>
-  );
-}
-
-function Check({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label className="flex items-center gap-2.5 text-[14px] text-foreground cursor-pointer">
-      <input type="checkbox" className="size-5! shrink-0 cursor-pointer" style={{ accentColor: 'var(--primary)' }} {...input} />
-      {label}
-    </label>
   );
 }
 

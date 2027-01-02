@@ -1,0 +1,96 @@
+/* ============================================
+   What can be picked in Settings. Each choice is an attribute on <html>, set in services/look.ts.
+   ============================================ */
+
+/* ---- Fonts, the ones from WhereDidItGo. Only a font that is used gets loaded. ---- */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/outfit/index.css';
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
+@import '@fontsource-variable/manrope/index.css';
+@import '@fontsource-variable/space-grotesk/index.css';
+@import '@fontsource-variable/fraunces/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-ext-400.css';
+@import '@fontsource/poppins/latin-ext-500.css';
+@import '@fontsource/poppins/latin-ext-600.css';
+
+:root[data-font='system'] { --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+:root[data-font='outfit'] { --font-sans: 'Outfit Variable', system-ui, sans-serif; }
+:root[data-font='jakarta'] { --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif; }
+:root[data-font='poppins'] { --font-sans: 'Poppins', system-ui, sans-serif; }
+:root[data-font='manrope'] { --font-sans: 'Manrope Variable', system-ui, sans-serif; }
+:root[data-font='space-grotesk'] { --font-sans: 'Space Grotesk Variable', system-ui, sans-serif; }
+:root[data-font='jetbrains-mono'] { --font-sans: 'JetBrains Mono Variable', ui-monospace, monospace; --title-spacing: -0.05em; }
+/* A serif is for titles and big numbers. Small text stays in Inter. */
+:root[data-font='fraunces'] { --font-title: 'Fraunces Variable', Georgia, serif; }
+
+/* ---- Colours. --deep is the colour itself, --lit is how it looks on a dark page. ---- */
+:root[data-accent='teal'] { --deep: #0b6e6a; --lit: #2dd4bf; --on-lit: #07221f; }
+:root[data-accent='blue'] { --deep: #1d4ed8; --lit: #60a5fa; --on-lit: #0b1c36; }
+:root[data-accent='amber'] { --deep: #b45309; --lit: #fbbf24; --on-lit: #2d1403; }
+:root[data-accent='obsidian'] { --deep: #334155; --lit: #e2e6ee; --on-lit: #141415; }
+:root[data-accent='midnight-coral'] { --deep: #c2410c; --lit: #fb923c; --on-lit: #290e04; }
+:root[data-accent='navy-cyan'] { --deep: #0e7490; --lit: #22d3ee; --on-lit: #062129; }
+:root[data-accent='rose'] { --deep: #be123c; --lit: #fda4af; --on-lit: #3b0816; }
+
+:root[data-accent] {
+  --primary: var(--deep);
+  --primary-hover: color-mix(in srgb, var(--deep) 84%, #000);
+  --primary-foreground: #fff;
+  --accent: var(--deep);
+  --accent-foreground: #fff;
+  --focus-glow: color-mix(in srgb, var(--deep) 18%, transparent);
+  --brand: var(--deep);
+  --brand-soft: color-mix(in srgb, var(--deep) 12%, #fff);
+  --brand-ink: color-mix(in srgb, var(--deep) 88%, #000);
+  --brand-tile: linear-gradient(150deg, color-mix(in oklab, var(--deep) 74%, #fff), var(--deep));
+  --brand-block: linear-gradient(150deg, var(--deep), color-mix(in oklab, var(--deep) 80%, #000));
+}
+:root[data-accent][data-theme='dark'] {
+  --primary: var(--lit);
+  --primary-hover: color-mix(in srgb, var(--lit) 86%, #fff);
+  --primary-foreground: var(--on-lit);
+  --accent: var(--lit);
+  --accent-foreground: var(--on-lit);
+  --focus-glow: color-mix(in srgb, var(--lit) 24%, transparent);
+  --brand: var(--lit);
+  --brand-soft: color-mix(in srgb, var(--lit) 17%, var(--card));
+  --brand-ink: color-mix(in srgb, var(--lit) 78%, #fff);
+}
+/* The picture at the top of a page that has no colour of its own. */
+:root[data-accent] .banner[data-tone='brand'] {
+  --s1: color-mix(in oklab, var(--deep) 76%, #0a0f2e); --s2: color-mix(in oklab, var(--deep) 92%, #fff); --s3: color-mix(in oklab, var(--deep) 30%, #fff);
+  --h1: color-mix(in oklab, var(--deep) 36%, #fff); --h2: color-mix(in oklab, var(--deep) 54%, #fff); --h3: color-mix(in oklab, var(--deep) 82%, #fff); --h4: color-mix(in oklab, var(--deep) 80%, #0a0f2e);
+  --t1: color-mix(in oklab, var(--deep) 62%, #0a0f2e);
+}
+
+/* ---- Backgrounds. Paper and its dark side are WhereDidItGo's. ---- */
+:root[data-paper='warm'] {
+  --background: #F7F4EE; --foreground: #1A1815; --card: #FFFEFB; --sunken: #F6F1E8; --hover: #EFE9DF; --track: #ECE5D9;
+  --line: #E9E2D6; --line-2: #D5CBBA; --ink-2: #4F4A42; --ink-3: #686259;
+}
+:root[data-paper='warm'][data-theme='dark'] {
+  --background: #0F0F10; --foreground: #EDEDED; --card: #17171A; --sunken: #1F1F22; --hover: #29292D; --track: #2D2D31;
+  --line: #2B2B2F; --line-2: #434349; --ink-2: #BDBDC3; --ink-3: #9A9AA2; --seg-on: #3A3A40;
+}
+/* Black saves power on OLED screens. Last, so it also wins over Paper. */
+:root[data-black][data-theme='dark'] {
+  --background: #000; --foreground: #EDEDED; --card: #0C0C0E; --sunken: #151518; --hover: #1F1F23; --track: #26262B;
+  --line: #222226; --line-2: #3D3D44; --ink-2: #BDBDC3; --ink-3: #96969E; --seg-on: #34343A;
+}
+
+/* ---- The choices themselves, in Settings ---- */
+.look-colors, .look-fonts { display: grid; gap: 8px; }
+.look-colors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.look-fonts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.look-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 12px 4px 10px; border: 1.5px solid var(--line); border-radius: 16px; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; color: var(--ink-2); cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out); }
+.look-pick:active { transform: scale(0.97); }
+.look-pick[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
+.look-dot { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--dot); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24); color: #fff; }
+.look-sample { font-size: 19px; line-height: 1.3; white-space: nowrap; color: var(--foreground); }
+@media (hover: hover) and (pointer: fine) { .look-pick[aria-pressed='false']:hover { border-color: var(--line-2); background: var(--hover); } }
+@media (max-width: 360px) { .look-colors, .look-fonts { gap: 6px; } .look-pick { font-size: 11px; } .look-sample { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .look-pick { transition-duration: 0.01ms; } .look-pick:active { transform: none; } }

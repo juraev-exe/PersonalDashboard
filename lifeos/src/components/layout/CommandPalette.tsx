@@ -35,7 +35,7 @@ import { navGroups, type NavItem, type Tone } from './navConfig';
 
 const CAPTURE_ICONS = { task: CheckSquare, event: Calendar, transaction: DollarSign, note: FileText };
 
-const CAPTURE_TONES: Record<Capture['kind'], Tone> = { task: 'blue', event: 'coral', transaction: 'green', note: 'sun' };
+const CAPTURE_TONES: Record<Capture['kind'], Tone> = { task: 'brand', event: 'coral', transaction: 'green', note: 'sun' };
 
 const EXAMPLES = ['Call mom tomorrow 5pm', 'Spent 25 on lunch', 'Water plants every day', 'Note: gift ideas'];
 
@@ -156,7 +156,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
         title: 'New task',
         subtitle: 'With a date, category and priority',
         category: 'Do',
-        tone: 'blue',
+        tone: 'brand',
         icon: Plus,
         action: () => {
           navigate('/tasks', CREATE_REQUEST);
@@ -224,7 +224,7 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
         title: t.title,
         subtitle: t.status === 'completed' ? 'Done' : `${t.priority[0].toUpperCase()}${t.priority.slice(1)} priority`,
         category: 'Tasks',
-        tone: 'blue',
+        tone: 'brand',
         icon: CheckSquare,
         action: () => {
           navigate('/tasks');

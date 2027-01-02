@@ -16,7 +16,7 @@
 .rail-dot { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); border: 2px solid var(--card); }
 .rail-count { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: var(--tone-soft); color: var(--tone-ink); font-size: 11.5px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 
-.rail-new { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; width: 44px; height: 44px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 550; cursor: pointer; transition: background-color 150ms ease, transform 150ms var(--ease-out); }
+.rail-new { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; width: 44px; height: 44px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 14px; font-weight: 550; cursor: pointer; transition: background-color 150ms ease, transform 150ms var(--ease-out); }
 .rail-new:hover { background: var(--primary-hover); }
 .rail-new:active { transform: scale(0.95); }
 .rail-new svg { transition: transform 200ms var(--ease-out); }
@@ -51,9 +51,9 @@
 .app-main[data-moving] > .app-pane { will-change: transform; }
 
 /* ---- Phones: a bar that floats over the page ---- */
-.dock { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; padding: 22px 12px max(12px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--background) 12%, transparent); pointer-events: none; }
+.dock { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; padding: 22px 12px max(12px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--bar-scrim, 80%), transparent) 12%, transparent); pointer-events: none; }
 .dock.is-over { background: linear-gradient(to top, var(--card) 40%, transparent); }
-.dock-bar { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; max-width: 460px; height: calc(var(--spacing-bottomnav) - 12px); margin: 0 auto; padding: 0 6px; border-radius: 26px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 1px 2px rgba(14, 21, 48, 0.06), 0 16px 34px -14px rgba(14, 21, 48, 0.42); pointer-events: auto; user-select: none; -webkit-user-select: none; }
+.dock-bar { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; max-width: 460px; height: calc(var(--spacing-bottomnav) - 12px); margin: 0 auto; padding: 0 6px; border-radius: 26px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) var(--bar-fill, 80%), transparent); -webkit-backdrop-filter: blur(var(--bar-blur, 26px)) saturate(1.6); backdrop-filter: blur(var(--bar-blur, 26px)) saturate(1.6); box-shadow: 0 1px 2px rgba(14, 21, 48, 0.06), 0 16px 34px -14px rgba(14, 21, 48, 0.42); pointer-events: auto; user-select: none; -webkit-user-select: none; }
 .dock-side { display: flex; min-width: 0; }
 .dock-on { position: absolute; left: 0; top: 6px; bottom: 6px; border-radius: 20px; background: var(--tone-soft); transition: transform 300ms var(--ease-drawer), width 300ms var(--ease-drawer), background-color 200ms ease; }
 .dock-on.is-held { transition: background-color 200ms ease; }
@@ -62,7 +62,7 @@
 .dock-btn svg { transition: transform 300ms var(--ease-out); }
 .dock-btn[aria-current='page'] { color: var(--tone-ink); }
 .dock-btn[aria-current='page'] svg { transform: translateY(-1px) scale(1.06); }
-.dock-new { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: #fff; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 150ms ease; }
+.dock-new { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); cursor: pointer; transition: transform 160ms var(--ease-out), background-color 150ms ease; }
 .dock-new:active { transform: scale(0.92); }
 .dock-new svg { transition: transform 260ms var(--ease-out); }
 .dock-new[aria-expanded='true'] svg { transform: rotate(45deg); }

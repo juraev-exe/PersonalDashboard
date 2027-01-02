@@ -3,7 +3,7 @@
    Only transform and opacity move, so it stays cheap to draw.
    ============================================ */
 .banner { position: relative; isolation: isolate; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; min-height: 208px; padding: 26px 30px; border-radius: 28px; overflow: hidden; color: #fff; --banner-ink: #fff; background: var(--s1); }
-.banner[data-tone='blue'] { --s1: #2639B8; --s2: #4A66EA; --s3: #B4C6FF; --h1: #A9BBFA; --h2: #7C95F2; --h3: #4E68DE; --h4: #2B3FAE; --t1: #1F3192; --t2: #FFB070; --t3: #F2F5FF; }
+.banner[data-tone='brand'] { --s1: #2639B8; --s2: #4A66EA; --s3: #B4C6FF; --h1: #A9BBFA; --h2: #7C95F2; --h3: #4E68DE; --h4: #2B3FAE; --t1: #1F3192; --t2: #FFB070; --t3: #F2F5FF; }
 .banner[data-tone='violet'] { --s1: #33227F; --s2: #6648D8; --s3: #DDBBF3; --h1: #D0B2F3; --h2: #A184E8; --h3: #6E50CD; --h4: #3F2B90; --t1: #2E1F70; --t2: #F387B5; --t3: #FFC86F; }
 .banner[data-tone='green'] { --s1: #0B5552; --s2: #2B8F78; --s3: #CBE3A4; --h1: #F5D478; --h2: #ABD57E; --h3: #54B587; --h4: #127A5B; --t1: #0A6049; --t2: #F28E5E; --t3: #F6BD48; }
 .banner[data-tone='coral'] { --s1: #A22C55; --s2: #DE5C72; --s3: #FFC7A1; --h1: #FFBD96; --h2: #F69389; --h3: #DB6079; --h4: #9B3460; --t1: #7C2650; --t2: #FFD27A; --t3: #2F9E87; }
@@ -12,7 +12,7 @@
 .banner[data-tone='pink'] { --s1: #432678; --s2: #A94690; --s3: #FFC09D; --h1: #FFC6A0; --h2: #F18C9C; --h3: #B95594; --h4: #5E2F7F; --t1: #3E2468; --t2: #33A7A2; --t3: #F7C25E; }
 .banner[data-tone='slate'] { --s1: #28315A; --s2: #4F5D8F; --s3: #C6CFEA; --h1: #B3BEDE; --h2: #8997C2; --h3: #5D6C9C; --h4: #343F6B; --t1: #2A3459; --t2: #8FB8AB; --t3: #E3BC76; }
 
-.banner-title { font-family: var(--font-title); font-size: clamp(38px, 4.6vw, 58px); font-weight: 600; line-height: 1; letter-spacing: -0.02em; text-shadow: 0 1px 14px rgba(8, 12, 40, 0.28); }
+.banner-title { font-family: var(--font-title); font-size: clamp(32px, 3.6vw, 46px); font-weight: 500; line-height: 1.08; letter-spacing: var(--title-spacing); text-shadow: 0 1px 14px rgba(8, 12, 40, 0.28); }
 .banner-subtitle { max-width: 56ch; margin-top: 10px; font-size: 14.5px; font-weight: 500; line-height: 1.45; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.5), 0 0 16px rgba(8, 12, 40, 0.4); }
 .banner-subtitle a { text-decoration: underline; text-underline-offset: 3px; }
 .banner-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: none; max-width: 60%; }
@@ -85,7 +85,7 @@
 
 @media (max-width: 767px) {
   .banner { flex-direction: column; gap: 16px; min-height: 184px; padding: 20px; border-radius: 26px; }
-  .banner-title { font-size: 42px; }
+  .banner-title { font-size: 33px; }
   /* A phone sees a third of the picture: the part with the landmark, with the sun above it. */
   .banner-scene svg { position: absolute; right: -248px; width: 1040px; }
   .banner-light { transform: translate(946px, 62px); }
@@ -95,5 +95,5 @@
 }
 /* Long names would run into the sun or the moon. */
 @media (max-width: 360px) {
-  .banner-title { font-size: 36px; }
+  .banner-title { font-size: 28px; }
 }

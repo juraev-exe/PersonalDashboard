@@ -12,7 +12,7 @@ export function NewPanel({ onSearch, onDone }: { onSearch: () => void; onDone: (
   const openIntegrationsModal = useSettingsStore((s) => s.openIntegrationsModal);
   const actions: { label: string; hint: string; icon: typeof Search; tone: Tone; run: () => void }[] = [
     { label: 'Type anything', hint: '“Call mom tomorrow 5pm”', icon: Search, tone: 'slate', run: onSearch },
-    { label: 'New task', hint: 'With a date and priority', icon: SquareCheckBig, tone: 'blue', run: () => navigate('/tasks', CREATE_REQUEST) },
+    { label: 'New task', hint: 'With a date and priority', icon: SquareCheckBig, tone: 'brand', run: () => navigate('/tasks', CREATE_REQUEST) },
     { label: 'Start focusing', hint: 'Open the timer', icon: Timer, tone: 'violet', run: () => navigate('/focus') },
     { label: 'Tick a habit', hint: 'Go to your habits', icon: Repeat, tone: 'green', run: () => navigate('/habits') },
     { label: 'Expense or income', hint: 'Add it to Finance', icon: Wallet, tone: 'sun', run: () => navigate('/finance', CREATE_REQUEST) },

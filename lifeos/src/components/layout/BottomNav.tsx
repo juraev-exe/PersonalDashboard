@@ -35,7 +35,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       <div {...handle}>
         <Grip />
         <div className="flex items-center justify-between gap-3 pl-6 pr-3.5 pb-3">
-          <h2 className="card-title" style={{ fontSize: 27 }}>{title}</h2>
+          <h2 className="card-title" style={{ fontSize: 22 }}>{title}</h2>
           <button type="button" className="btn btn-ghost btn-icon" aria-label="Close" onClick={onClose}><X size={20} /></button>
         </div>
       </div>
@@ -59,7 +59,7 @@ function useHighlight(active: string) {
       const next = button(to) ?? from;
       const between = (a: number, b: number) => a + (b - a) * (to ? progress : 0);
       const near = progress > 0.5 ? next : from;
-      mark.current.dataset.tone = near.dataset.tone ?? 'blue';
+      mark.current.dataset.tone = near.dataset.tone ?? 'brand';
       // The first time there is nothing to slide from.
       mark.current.classList.toggle('is-held', held || !mark.current.style.width);
       mark.current.style.width = `${between(from.offsetWidth, next.offsetWidth)}px`;

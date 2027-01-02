@@ -2,6 +2,9 @@
 // LifeOS — Type Definitions
 // ============================================
 
+import type { Accent, AppFont, Paper } from '../services/look';
+import type { Currency } from '../services/money';
+
 // --- Enums ---
 
 export enum TaskStatus {
@@ -340,6 +343,18 @@ export interface DayActivity {
 
 export interface AppSettings {
   theme: 'dark' | 'light';
+  /** The dark theme on a black background. */
+  blackDark?: boolean;
+  /** The app's own colour. */
+  accent?: Accent;
+  paper?: Paper;
+  font?: AppFont;
+  /** How see-through the phone's bottom bar is, 0 to 100. */
+  barClear?: number;
+  currency?: Currency;
+  hideCents?: boolean;
+  /** First day in the calendars: 0 is Sunday, 1 is Monday. */
+  firstDay?: 0 | 1;
   pomodoroPreset: PomodoroPreset;
   autoStartBreaks: boolean;
   autoStartFocus: boolean;
