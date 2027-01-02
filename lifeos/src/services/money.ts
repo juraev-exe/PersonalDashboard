@@ -8,6 +8,9 @@ import { useSettingsStore } from '../stores/settingsStore';
 export const CURRENCIES = ['TJS', 'RUB', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'INR', 'BRL', 'MXN', 'CHF', 'SEK', 'PLN', 'TRY', 'UAH', 'KZT'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
+/** A backup file or another device can bring anything, and a wrong code would stop the page. */
+export const knownCurrency = (code: unknown): Currency => CURRENCIES.find((c) => c === code) ?? 'USD';
+
 /** Browsers only know the letters TJS for it. */
 const SIGNS: Partial<Record<Currency, string>> = { TJS: 'с.' };
 
@@ -16,7 +19,8 @@ const SIGNS: Partial<Record<Currency, string>> = { TJS: 'с.' };
  * does, and "exact" never does, for an amount that is about to be saved.
  */
 export function money(amount: number, cents: 'usual' | 'short' | 'none' | 'exact' = 'usual'): string {
-  const { currency = 'USD', hideCents = false } = useSettingsStore.getState();
+  const { currency: saved, hideCents = false } = useSettingsStore.getState();
+  const currency = knownCurrency(saved);
   const without = cents === 'none' || (cents !== 'exact' && hideCents) || (cents === 'short' && Number.isInteger(amount));
   return new Intl.NumberFormat(undefined, {
     style: 'currency',

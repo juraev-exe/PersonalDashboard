@@ -1,11 +1,11 @@
-import { CURRENCIES, currencyName, type Currency } from '../../services/money';
+import { CURRENCIES, currencyName, knownCurrency, type Currency } from '../../services/money';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useFirstDay } from '../../utils/firstDay';
 import Field from '../ui/Field';
 import { Check, Choice } from './controls';
 
 export default function MoneyAndCalendar() {
-  const currency = useSettingsStore((s) => s.currency ?? 'USD');
+  const currency = useSettingsStore((s) => knownCurrency(s.currency));
   const hideCents = useSettingsStore((s) => s.hideCents ?? false);
   const firstDay = useFirstDay();
   const { updateSettings } = useSettingsStore.getState();
