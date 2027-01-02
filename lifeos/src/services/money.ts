@@ -26,7 +26,8 @@ export function money(amount: number, cents: 'usual' | 'short' | 'none' | 'exact
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol',
-    ...(without && { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+    // Yen has no cents of its own, but an amount saved with them must not be rounded.
+    ...(without ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : !Number.isInteger(amount) && { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   })
     .formatToParts(amount)
     .map((part) => (part.type === 'currency' ? SIGNS[currency] ?? part.value : part.value))

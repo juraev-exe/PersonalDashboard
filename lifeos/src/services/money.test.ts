@@ -26,6 +26,15 @@ it('hides cents, but not on an amount that is about to be saved', () => {
   expect(money(40.25, 'exact')).toBe('$40.25');
 });
 
+it('does not round a yen amount that was saved with cents', () => {
+  use({ currency: 'JPY' });
+  expect(money(12)).toBe('¥12');
+  expect(money(12.5)).toBe('¥12.50');
+  use({ hideCents: true });
+  expect(money(12.5)).toBe('¥13');
+  expect(money(12.5, 'exact')).toBe('¥12.50');
+});
+
 it('can write every currency in the list', () => {
   for (const currency of CURRENCIES) {
     use({ currency });
