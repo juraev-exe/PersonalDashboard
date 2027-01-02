@@ -872,7 +872,8 @@ select.input {
 .swipe-row[data-swipe-row='open'] .btn-icon:last-child { opacity: 0; }
 
 /* Digits that roll. The real text is under them, unseen, for screen readers and copying. */
-.roll { position: relative; display: inline-block; white-space: pre; }
+/* Whole pixels, or on some screens a digit stands one pixel lower than the one beside it. */
+.roll { position: relative; display: inline-block; white-space: pre; line-height: round(1lh, 1px); }
 .roll-text { opacity: 0; }
 .roll-show { position: absolute; left: 0; top: 0; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .roll-show > span { position: relative; display: inline-block; }

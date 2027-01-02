@@ -86,24 +86,66 @@ const PINES: [number, Ground, number][] = [
   [1290, middle, 58], [1322, middle, 74], [1356, middle, 52], [1398, middle, 64],
 ];
 /** Where it stands, how tall it is and which colour it has. */
-const POPLARS: [number, number, number][] = [[588, 84, 3], [612, 100, 2], [640, 122, 0], [668, 104, 3], [872, 92, 2], [896, 112, 3], [1180, 96, 2], [1204, 116, 3], [300, 92, 3], [326, 112, 2]];
-const ROUND: [number, number, number][] = [[170, 70, 0], [206, 88, 1], [244, 66, 3], [548, 62, 1], [704, 68, 1], [846, 62, 0], [926, 76, 0], [1150, 72, 1], [1236, 84, 0], [1270, 64, 1]];
+const POPLARS: [number, number, number][] = [[640, 122, 0], [668, 104, 3], [896, 112, 3], [1180, 96, 2], [1204, 116, 3], [300, 92, 3], [326, 112, 2]];
+const ROUND: [number, number, number][] = [[170, 70, 0], [206, 88, 1], [244, 66, 3], [520, 62, 1], [692, 68, 1], [882, 62, 0], [926, 76, 0], [1150, 72, 1], [1236, 84, 0], [1270, 64, 1]];
 
-const HOUSE_X = 760;
-const HOUSE_Y = near(HOUSE_X) + 6;
+const MOSQUE_X = 790;
+/** The rise the mosque and the flower stand on, high enough to clear the box at the foot of the page. */
+const CREST = 446;
+const RISE = `M440 ${H}V560C510 520 530 ${CREST} 610 ${CREST}H840C920 ${CREST} 940 520 1010 560V${H}Z`;
+const MOSQUE_Y = CREST;
 
-function House() {
+function Minaret({ x, h }: { x: number; h: number }) {
   return (
-    <g transform={`translate(${HOUSE_X} ${HOUSE_Y})`}>
-      <rect className="scene-chimney" x={18} y={-62} width={9} height={24} />
-      <rect className="scene-wall" x={-34} y={-34} width={68} height={36} />
-      <rect className="scene-wall-shade" x={12} y={-34} width={22} height={36} />
-      <path className="scene-roof" d="M-42 -32L-24 -58H24L42 -32Z" />
-      <path className="scene-roof-snow" d="M-42 -32L-24 -58H24L42 -32H34L20 -52H-20L-34 -32Z" />
-      <rect className="scene-door" x={-6} y={-22} width={13} height={24} rx={1.5} />
-      <rect className="scene-window" x={-26} y={-24} width={13} height={12} rx={1} />
-      <rect className="scene-window" x={16} y={-24} width={13} height={12} rx={1} />
-      <path className="scene-bar" d="M-19.5 -24V-12M-26 -18H-13M22.5 -24V-12M16 -18H29" />
+    <>
+      <rect className="scene-wall" x={x - 5} y={-h} width={10} height={h} />
+      <rect className="scene-roof" x={x - 8} y={-h * 0.72} width={16} height={5} rx={2} />
+      <path className="scene-roof" d={`M${x - 7} ${-h}Q${x - 7} ${-h - 12} ${x} ${-h - 24}Q${x + 7} ${-h - 12} ${x + 7} ${-h}Z`} />
+      <rect className="scene-window" x={-2 + x} y={-h * 0.9} width={4} height={9} rx={2} />
+    </>
+  );
+}
+
+function Mosque() {
+  return (
+    <g transform={`translate(${MOSQUE_X} ${MOSQUE_Y})`}>
+      <Minaret x={-58} h={104} />
+      <Minaret x={58} h={104} />
+      <rect className="scene-wall" x={-46} y={-40} width={92} height={42} />
+      <rect className="scene-wall-shade" x={18} y={-40} width={28} height={42} />
+      <path className="scene-roof" d="M-30 -40C-40 -62 -22 -80 0 -92C22 -80 40 -62 30 -40Z" />
+      <path className="scene-roof-snow" d="M-18 -74C-12 -82 -6 -87 0 -92C6 -87 12 -82 18 -74C8 -78 -8 -78 -18 -74Z" />
+      <path className="scene-finial" d="M0 -92V-104M5 -111A5 5 0 1 0 5 -103" />
+      <path className="scene-door" d="M-10 2V-16Q-10 -26 0 -30Q10 -26 10 -16V2Z" />
+      <path className="scene-window" d="M-34 -8V-20Q-34 -26 -28 -28Q-22 -26 -22 -20V-8ZM22 -8V-20Q22 -26 28 -28Q34 -26 34 -20V-8Z" />
+    </g>
+  );
+}
+
+const FLOWER_X = 625;
+const FLOWER_Y = CREST + 4;
+
+/** From a sprout to three blooms, as `growth` goes from 0 to 1. */
+function Flower({ growth }: { growth: number }) {
+  const grown = (from: number) => (growth >= from ? '' : ' is-hidden');
+  const bloom = (x: number, y: number, r: number, from: number) => (
+    <g transform={`translate(${x} ${y})`}>
+      <g className={`scene-bloom${grown(from)}`}>
+        {[0, 72, 144, 216, 288].map((turn) => <circle key={turn} className="scene-petal" cy={-r} r={r * 0.78} transform={`rotate(${turn})`} />)}
+        <circle className="scene-heart" r={r * 0.62} />
+      </g>
+    </g>
+  );
+  return (
+    <g className="scene-flower" transform={`translate(${FLOWER_X} ${FLOWER_Y})`}>
+      <g className="scene-plant" style={{ transform: `scale(${0.6 + growth * 0.5})` }}>
+        <path className="scene-stem" d="M0 0C-3 -30 3 -54 0 -92" />
+        <path className="scene-leaf" d="M-1 -18Q-22 -18 -28 -36Q-6 -38 -1 -18ZM1 -28Q22 -28 28 -46Q6 -48 1 -28Z" />
+        <path className={`scene-leaf${grown(0.25)}`} d="M0 -50Q-20 -50 -26 -66Q-6 -68 0 -50ZM0 -60Q18 -60 24 -76Q4 -78 0 -60Z" />
+        {bloom(0, -98, 13, 0.5)}
+        {bloom(-27, -70, 8, 0.75)}
+        {bloom(26, -80, 8, 1)}
+      </g>
     </g>
   );
 }
@@ -151,12 +193,15 @@ function LivingScene({
   part,
   progress = 0.5,
   weather = 'clear',
+  growth,
   className = '',
 }: {
   part: DayPart;
   /** How far the sun or moon is across the sky, 0 to 1. */
   progress?: number;
   weather?: SkyWeather;
+  /** How much of the day is done, 0 to 1. Without it there is no flower. */
+  growth?: number;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -196,6 +241,7 @@ function LivingScene({
     <div ref={ref} className={`scene ${className}`} data-part={part} data-weather={weather} aria-hidden="true">
       <div className="scene-sky scene-sky-dawn" />
       <div className="scene-sky scene-sky-day" />
+      <div className="scene-sky scene-sky-afternoon" />
       <div className="scene-sky scene-sky-dusk" />
       <div className="scene-sky scene-sky-night" />
 
@@ -271,12 +317,11 @@ function LivingScene({
       <Layer depth={40}>
         {POPLARS.map(([px, h, tint]) => <Poplar key={px} x={px} ground={near} h={h} tint={tint} />)}
         {ROUND.map(([px, h, tint]) => <RoundTree key={px} x={px} ground={near} h={h} tint={tint} />)}
-        <g transform={`translate(${HOUSE_X + 22} ${HOUSE_Y - 66})`}>
-          {[0, 1, 2].map((i) => <circle key={i} className="scene-smoke" style={{ animationDelay: `${-i * 2}s` }} r={4} />)}
-        </g>
         <path className="scene-hill-near" d={NEAR} />
-        <path className="scene-path" d={`M${HOUSE_X - 6} ${HOUSE_Y}C${HOUSE_X - 10} ${HOUSE_Y + 26} ${HOUSE_X + 40} ${HOUSE_Y + 36} ${HOUSE_X + 20} ${H}H${HOUSE_X + 58}C${HOUSE_X + 76} ${HOUSE_Y + 34} ${HOUSE_X + 6} ${HOUSE_Y + 24} ${HOUSE_X + 7} ${HOUSE_Y}Z`} />
-        <House />
+        <path className="scene-hill-near" d={RISE} />
+        <path className="scene-path" d={`M${MOSQUE_X - 10} ${MOSQUE_Y}C${MOSQUE_X - 14} ${MOSQUE_Y + 26} ${MOSQUE_X + 36} ${MOSQUE_Y + 36} ${MOSQUE_X + 16} ${H}H${MOSQUE_X + 54}C${MOSQUE_X + 72} ${MOSQUE_Y + 34} ${MOSQUE_X + 8} ${MOSQUE_Y + 24} ${MOSQUE_X + 10} ${MOSQUE_Y}Z`} />
+        <Mosque />
+        {growth !== undefined && <Flower growth={growth} />}
       </Layer>
 
       {FIREFLIES.map(([fx, fy, fs], i) => (

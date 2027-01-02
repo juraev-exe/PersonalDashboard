@@ -69,6 +69,9 @@ import FocusCard from '../components/home/FocusCard';
 import SidePanel from '../components/home/SidePanel';
 import HabitsCard from '../components/home/HabitsCard';
 import HomeHero from '../components/home/HomeHero';
+import PrayerCard from '../components/home/PrayerCard';
+import PrayerPlan from '../components/home/PrayerPlan';
+import YearWindows from '../components/home/YearWindows';
 import StatCards from '../components/home/StatCards';
 import TodayCard from '../components/home/TodayCard';
 import UpkeepCard from '../components/home/UpkeepCard';
@@ -953,6 +956,10 @@ export default function DashboardPage() {
           <AnimatePresence mode="wait">
             {activeTab === 'overview' && (
               <motion.div key="tab-overview" {...tabMotion} className="flex flex-col gap-5 max-md:gap-3.5">
+                <div className="prayer-pair">
+                  <PrayerCard />
+                  <PrayerPlan />
+                </div>
                 <StatCards />
                 <DaySaveNotice />
                 <DayTimeline />
@@ -1001,6 +1008,8 @@ export default function DashboardPage() {
                     <WeekBars days={weekHistory} goal={weeklyGoalHours / 7} />
                   </section>
                 </div>
+
+                <YearWindows activeDays={activeDays} today={today} />
 
                 <div className="home-pair">
                   <TodayCard />

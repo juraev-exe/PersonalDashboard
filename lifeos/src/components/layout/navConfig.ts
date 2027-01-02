@@ -84,7 +84,7 @@ const allItems = navGroups.flatMap((g) => g.items);
 const pick = (...paths: string[]) => paths.map((path) => allItems.find((i) => i.path === path)!);
 
 /** What the slim menu shows. The rest is one click away in "All sections". */
-export const railNav: NavItem[] = pick('/', '/day', '/tasks', '/habits', '/calendar', '/focus', '/notes', '/journal', '/finance');
+export const railNav: NavItem[] = pick('/', '/day', '/tasks', '/habits', '/calendar', '/prayers', '/focus', '/notes', '/journal', '/finance');
 
 /** How many pages fit in the phone's bottom bar next to "New" and "More". */
 export const BAR_LIMIT = 5;

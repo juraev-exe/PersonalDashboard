@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { createPortal } from 'react-dom';
 import { AlarmClock, CalendarClock, Check, Moon, Sun, Sunrise } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import DayPlanCard from '../day/DayPlanCard';
 import { toneAt, type Tone } from '../layout/navConfig';
 import CardHead from '../ui/CardHead';
 import Modal from '../ui/Modal';
@@ -277,11 +276,6 @@ export default function DayTimeline() {
           <PlanButtons day={day} />
           <FullNotice tasks={left} />
         </div>
-        <DayPlanCard
-          date={day.today}
-          limit={6}
-          action={<button type="button" onClick={() => navigate('/day')} className="btn btn-secondary btn-sm">Open My Day</button>}
-        />
       </div>
     );
   }
